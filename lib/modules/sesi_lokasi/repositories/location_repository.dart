@@ -11,21 +11,17 @@ class LocationException implements Exception {
 
 /// Data layer lokasi (M3: lapisan Data pada MVVM).
 ///
-/// SEMENTARA: data disimpan di MEMORI (sebuah List), belum di database.
-/// Daftar dimulai kosong dan akan kosong lagi setiap aplikasi dijalankan ulang.
-/// Nanti cukup isi kelas ini yang diganti ke SQLite; ViewModel & UI tidak berubah.
+/// Penyimpanan sementara selama aplikasi berjalan.
 class LocationRepository {
+  LocationRepository({List<Location> initialLocations = const []})
+    : _locations = List.of(initialLocations);
   // ── Penyimpanan di memori ──
   // Bukan `static`: list ikut hilang saat aplikasi ditutup.
-  final List<Location> _locations = [];
+  final List<Location> _locations;
 
-  // ── Read ──
-
-  /// Mengambil semua lokasi tersimpan.
+  // ── Read ──\
   Future<List<Location>> fetchAll() async {
-    // Simulasi waktu proses agar loading state di UI bisa terlihat.
     await Future.delayed(const Duration(milliseconds: 300));
-    // Kirim salinan agar list asli tidak bisa diubah dari luar repository.
     return List.unmodifiable(_locations);
   }
 
@@ -36,11 +32,11 @@ class LocationRepository {
   }
 
   // ── Create ──
-
-  /// Menyimpan lokasi baru lalu mengembalikan data yang tersimpan.
-  /// Melempar [LocationException] jika nama sudah dipakai.
   Future<Location> add({required String name, String? note}) async {
     await Future.delayed(const Duration(milliseconds: 600));
+    if (name.trim().isEmpty) {
+      throw const LocationException('Nama tempat wajib diisi');
+    }
 
     // Aturan data: nama lokasi harus unik (pengaman kedua setelah validasi form).
     if (isNameTaken(name)) {
@@ -58,7 +54,7 @@ class LocationRepository {
     return location;
   }
 
-  /// "  CFD  Jam Gadang " → "cfd jam gadang" (untuk membandingkan nama).
-  static String _normalize(String name) =>
-      name.trim().toLowerCase().replaceAll(RegExp(r'\s+'), ' ');
+  /// " CFD Jam Gadang " → "cfd jam gadang" (untuk membandingkan nama:
+  /// spasi di awal/akhir dibuang, huruf besar/kecil dianggap sama).
+  static String _normalize(String name) => name.trim().toLowerCase();
 }
