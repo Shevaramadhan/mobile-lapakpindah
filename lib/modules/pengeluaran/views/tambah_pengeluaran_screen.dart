@@ -88,6 +88,7 @@ class _TambahPengeluaranScreenState extends State<TambahPengeluaranScreen> {
       Navigator.pop(context, saved);
     }
   }
+
   @override
   Widget build(BuildContext context) {
     final textTheme = Theme.of(context).textTheme;
@@ -115,27 +116,17 @@ class _TambahPengeluaranScreenState extends State<TambahPengeluaranScreen> {
                     onFieldSubmitted: (_) => FocusScope.of(context).nextFocus(),
                   ),
                   const SizedBox(height: AppSpacing.md),
-                  _buildCategoryDropdown(vm),
-                  const SizedBox(height: AppSpacing.md),
-                  Text('Jumlah biaya', style: textTheme.labelLarge),
-                  const SizedBox(height: 6),
-                  TextFormField(
-                    controller: _amountController,
-                    enabled: !vm.isSaving,
-                    keyboardType: TextInputType.number,
-                    textInputAction: TextInputAction.done,
-                    onChanged: _onAmountChanged,
-                    autovalidateMode: AutovalidateMode.onUserInteraction,
-                    // ═══ [VALIDATION] Validator nominal dipasang ke field ═══
-                    validator: vm.validateAmount,
-                    // ═══ [VALIDATION] Input formatter: hanya angka ═══
-                    inputFormatters: [
-                      FilteringTextInputFormatter.allow(RegExp(r'[0-9]')),
+                  Row(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Expanded(
+                        child: _buildCategoryDropdown(vm),
+                      ),
+                      const SizedBox(width: AppSpacing.md),
+                      Expanded(
+                        child: _buildAmountField(vm, textTheme),
+                      ),
                     ],
-                    decoration: const InputDecoration(
-                      hintText: '0',
-                      prefixText: 'Rp  ',
-                    ),
                   ),
                   const SizedBox(height: AppSpacing.md),
                   _buildReceiptBox(vm),
@@ -165,6 +156,34 @@ class _TambahPengeluaranScreenState extends State<TambahPengeluaranScreen> {
           ),
         );
       },
+    );
+  }
+
+  Widget _buildAmountField(TambahPengeluaranViewModel vm, TextTheme textTheme) {
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Text('Jumlah biaya', style: textTheme.labelLarge),
+        const SizedBox(height: 6),
+        TextFormField(
+          controller: _amountController,
+          enabled: !vm.isSaving,
+          keyboardType: TextInputType.number,
+          textInputAction: TextInputAction.done,
+          onChanged: _onAmountChanged,
+          autovalidateMode: AutovalidateMode.onUserInteraction,
+          // ═══ [VALIDATION] Validator nominal dipasang ke field ═══
+          validator: vm.validateAmount,
+          // ═══ [VALIDATION] Input formatter: hanya angka ═══
+          inputFormatters: [
+            FilteringTextInputFormatter.allow(RegExp(r'[0-9]')),
+          ],
+          decoration: const InputDecoration(
+            hintText: '0',
+            prefixText: 'Rp  ',
+          ),
+        ),
+      ],
     );
   }
 
@@ -287,7 +306,7 @@ class _TambahPengeluaranScreenState extends State<TambahPengeluaranScreen> {
           items: ExpenseCategory.values.map((cat) {
             return DropdownMenuItem(
               value: cat,
-              child: Text(cat.label),
+              child: Text(cat.label, overflow: TextOverflow.ellipsis),
             );
           }).toList(),
           onChanged: vm.isSaving
