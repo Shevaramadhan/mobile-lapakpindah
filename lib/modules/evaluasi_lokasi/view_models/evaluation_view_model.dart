@@ -1,3 +1,6 @@
+import 'dart:async';
+import 'dart:io';
+
 import 'package:flutter/foundation.dart';
 
 import '../../../core/network/api_exception.dart';
@@ -10,19 +13,27 @@ import '../models/profit_series.dart';
 import '../models/profit_target.dart';
 import '../repositories/evaluation_repository.dart';
 import '../repositories/profit_target_repository.dart';
+import '../services/evaluation_pdf_service.dart';
+import '../services/weekly_reminder_service.dart';
 
-/// State halaman Evaluasi: lokasi, peringkat, grafik tren, target, dan status memuat.
+/// State halaman Evaluasi: lokasi, peringkat, grafik tren, target, PDF, dan pengingat mingguan.
 class EvaluationViewModel extends ChangeNotifier {
   EvaluationViewModel({
     required this.locationsRepository,
     required this.repository,
     required this.targetsRepository,
+    EvaluationPdfService? pdfService,
+    WeeklyReminderService? reminderService,
     DateTime Function()? now,
-  }) : _now = now ?? DateTime.now;
+  }) : _pdfService = pdfService ?? const EvaluationPdfService(),
+       _reminderService = reminderService ?? DefaultWeeklyReminderService(),
+       _now = now ?? DateTime.now;
 
   final LocationRepository locationsRepository;
   final EvaluationRepository repository;
   final ProfitTargetRepository targetsRepository;
+  final EvaluationPdfService _pdfService;
+  final WeeklyReminderService _reminderService;
   final DateTime Function() _now;
 
   ViewStatus status = ViewStatus.loading;
@@ -37,7 +48,16 @@ class EvaluationViewModel extends ChangeNotifier {
   TrendGrouping get grouping => period == EvaluationPeriod.week
       ? TrendGrouping.daily
       : TrendGrouping.weekly;
+  String get periodLabel => switch (period) {
+    EvaluationPeriod.week => '7 Hari Terakhir',
+    EvaluationPeriod.month => 'Bulan Ini',
+    EvaluationPeriod.all => 'Semua Riwayat',
+  };
   bool deleting = false;
+  bool exportingPdf = false;
+  String? lastExportedPdfPath;
+  bool weeklyReminderEnabled = false;
+  bool updatingReminder = false;
   int _request = 0;
   int _trendRequest = 0;
   bool _disposed = false;
@@ -108,7 +128,12 @@ class EvaluationViewModel extends ChangeNotifier {
         }
       }
 
+      if (_disposed || request != _request) return;
       status = ViewStatus.success;
+      notifyListeners();
+      // Sinkronkan preferensi notifikasi mingguan tanpa menahan render layar evaluasi.
+      unawaited(refreshWeeklyReminder());
+      return;
     } on ApiException catch (e, st) {
       if (_disposed || request != _request) return;
       AppLogger.error(
@@ -280,6 +305,105 @@ class EvaluationViewModel extends ChangeNotifier {
       from: range.from,
       to: range.to,
     );
+  }
+
+  /// FR-19: Ekspor laporan evaluasi ke file PDF di penyimpanan perangkat.
+  /// Menahan tombol dengan `exportingPdf` agar tidak ditekan beruntun.
+  Future<File?> exportPdf({required String ownerName}) async {
+    if (exportingPdf) return null;
+    exportingPdf = true;
+    notifyListeners();
+    try {
+      final report = await fetchReport();
+      final file = await _pdfService.saveReportPdf(
+        report,
+        ownerName: ownerName,
+        periodLabel: periodLabel,
+        generatedAt: _now(),
+      );
+      if (_disposed) return null;
+      lastExportedPdfPath = file.path;
+      return file;
+    } catch (e, st) {
+      AppLogger.error(
+        'Gagal mengekspor laporan PDF',
+        tag: 'evaluasi.pdf',
+        error: e,
+        stackTrace: st,
+      );
+      return null;
+    } finally {
+      exportingPdf = false;
+      if (!_disposed) notifyListeners();
+    }
+  }
+
+  /// Membagikan file PDF hasil ekspor (FR-19).
+  Future<bool> sharePdf(File file) async {
+    try {
+      await _pdfService.shareReportPdf(file, periodLabel: periodLabel);
+      return true;
+    } catch (e, st) {
+      AppLogger.error(
+        'Gagal membagikan laporan PDF',
+        tag: 'evaluasi.pdf',
+        error: e,
+        stackTrace: st,
+      );
+      return false;
+    }
+  }
+
+  /// Membaca status tersimpan pengingat mingguan (FR-20) secara aman.
+  Future<void> refreshWeeklyReminder() async {
+    try {
+      final enabled = await _reminderService.isEnabled();
+      if (_disposed || enabled == weeklyReminderEnabled) return;
+      weeklyReminderEnabled = enabled;
+      notifyListeners();
+    } catch (_) {
+      // Abaikan jika SharedPreferences belum tersedia di environment pengujian terisolasi.
+    }
+  }
+
+  /// FR-20: Mengaktifkan atau menonaktifkan pengingat evaluasi mingguan (Minggu 21:00).
+  Future<bool> toggleWeeklyReminder(bool enabled) async {
+    if (updatingReminder) return false;
+    updatingReminder = true;
+    notifyListeners();
+    try {
+      await _reminderService.setEnabled(enabled);
+      if (_disposed) return false;
+      weeklyReminderEnabled = enabled;
+      return true;
+    } catch (e, st) {
+      AppLogger.error(
+        'Gagal mengubah jadwal pengingat mingguan',
+        tag: 'evaluasi.reminder',
+        error: e,
+        stackTrace: st,
+      );
+      return false;
+    } finally {
+      updatingReminder = false;
+      if (!_disposed) notifyListeners();
+    }
+  }
+
+  /// FR-20: Mengirim notifikasi evaluasi sekarang untuk uji di perangkat.
+  Future<bool> sendWeeklyReminderPreview() async {
+    try {
+      await _reminderService.sendPreview();
+      return true;
+    } catch (e, st) {
+      AppLogger.error(
+        'Gagal menampilkan pratinjau notifikasi mingguan',
+        tag: 'evaluasi.reminder',
+        error: e,
+        stackTrace: st,
+      );
+      return false;
+    }
   }
 
   /// Hapus target, bukan lokasi atau riwayat laba.
