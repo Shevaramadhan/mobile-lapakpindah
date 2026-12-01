@@ -1,29 +1,28 @@
 // foundation.dart (bukan material.dart): ViewModel tidak bergantung widget UI.
 import 'package:flutter/foundation.dart';
+import 'package:lapakpindah/core/network/api_client.dart';
+import 'package:lapakpindah/core/network/api_exception.dart';
+import 'package:lapakpindah/core/services/notification_service.dart';
 import 'package:lapakpindah/core/utils/view_status.dart';
 import 'package:lapakpindah/modules/pengeluaran/models/expense.dart';
 import 'package:lapakpindah/modules/pengeluaran/models/expense_limit.dart';
 import 'package:lapakpindah/modules/pengeluaran/models/location_fixed_cost.dart';
 import 'package:lapakpindah/modules/pengeluaran/models/session_info.dart';
 import 'package:lapakpindah/modules/pengeluaran/repositories/pengeluaran_repository.dart';
+import 'package:lapakpindah/modules/pengeluaran/repositories/remote_pengeluaran_repository.dart';
 
 /// ViewModel DAFTAR Pengeluaran (M3: MVVM, Modul 2).
-///
-/// Menyediakan state untuk Frame 1 / 10 / 11:
-/// - sesi aktif (null → Frame 11 "Belum ada sesi berjalan")
-/// - daftar pengeluaran sesi aktif
-/// - total pengeluaran, batas, sisa batas, dan persentase terpakai
-///
-/// Setelah form berhasil menyimpan (Frame 10), layar memanggil
-/// [applyNewExpense] supaya item baru langsung muncul di urutan teratas
-/// tanpa memuat ulang seluruh data.
 class PengeluaranViewModel extends ChangeNotifier {
   PengeluaranViewModel({PengeluaranRepository? repository})
-      : _repository = repository ?? PengeluaranRepository();
+    : _repository =
+          repository ??
+          (ApiClient.shared != null
+              ? RemotePengeluaranRepository(ApiClient.shared!)
+              : LocalPengeluaranRepository());
 
   final PengeluaranRepository _repository;
 
-// ── State layar ──
+  // ── State layar ──
   ViewStatus _status = ViewStatus.loading;
   String _errorMessage = '';
   SessionInfo? _activeSession;
@@ -51,30 +50,22 @@ class PengeluaranViewModel extends ChangeNotifier {
   ExpenseLimit? get limit => _limit;
   bool get hasLimit => _limit != null;
 
-  /// Kategori terpilih untuk filter (null = semua).
   ExpenseCategory? get selectedCategory => _selectedCategory;
 
-  /// Daftar pengeluaran sesi aktif setelah difilter kategori (FR-07).
   List<Expense> get filteredExpenses {
     if (_selectedCategory == null) return _expenses;
     return _expenses.where((e) => e.category == _selectedCategory).toList();
   }
 
-  /// Riwayat seluruh sesi (FR-10).
   List<ExpenseHistoryGroup> get historyGroups => _historyGroups;
   ViewStatus get historyStatus => _historyStatus;
 
-  /// Daftar biaya tetap lokasi (FR-08).
   List<LocationFixedCost> get fixedCosts => _fixedCosts;
   ViewStatus get fixedCostsStatus => _fixedCostsStatus;
 
-  // ═══ [STATE] Kalkulasi total pengeluaran sesi ═══
-  /// Total seluruh pengeluaran sesi aktif.
   double get totalExpense =>
       _expenses.fold(0, (sum, expense) => sum + expense.amount);
 
-  // ═══ [STATE] Kalkulasi sisa batas ═══
-  /// Sisa batas pengeluaran (tidak pernah negatif).
   double get remainingLimit {
     final limitAmount = _limit?.limitAmount;
     if (limitAmount == null) return 0;
@@ -82,8 +73,6 @@ class PengeluaranViewModel extends ChangeNotifier {
     return sisa < 0 ? 0 : sisa;
   }
 
-  // ═══ [STATE] Kalkulasi persentase pemakaian batas (0-100) ═══
-  /// Persentase pemakaian batas (0–100). 0 jika belum ada batas.
   double get usagePercent {
     final limitAmount = _limit?.limitAmount;
     if (limitAmount == null || limitAmount <= 0) return 0;
@@ -91,8 +80,6 @@ class PengeluaranViewModel extends ChangeNotifier {
     return percent > 100 ? 100 : percent;
   }
 
-  // ═══ [STATE] Flag: apakah total sudah tembus batas? (FR-09) ═══
-  /// true jika total pengeluaran sudah mencapai/melewati batas (FR-10).
   bool get isLimitReached {
     final limitAmount = _limit?.limitAmount;
     if (limitAmount == null) return false;
@@ -109,7 +96,6 @@ class PengeluaranViewModel extends ChangeNotifier {
       _activeSession = await _repository.getActiveSession();
 
       if (_activeSession == null) {
-        // Frame 11: tidak ada sesi berjalan
         _expenses = [];
         _limit = null;
       } else {
@@ -118,6 +104,9 @@ class PengeluaranViewModel extends ChangeNotifier {
         _limit = await _repository.getLimit(sessionId);
       }
       _status = ViewStatus.success;
+    } on ApiException catch (e) {
+      _errorMessage = e.message;
+      _status = ViewStatus.error;
     } catch (e) {
       _errorMessage = e.toString();
       _status = ViewStatus.error;
@@ -125,31 +114,62 @@ class PengeluaranViewModel extends ChangeNotifier {
     notifyListeners();
   }
 
-  /// Mengatur sesi aktif baru dan otomatis mengaplikasikan biaya tetap lokasi (FR-08).
-  Future<void> setActiveSession(SessionInfo? session, {bool autoApplyFixedCosts = true}) async {
-    await _repository.setActiveSession(session, autoApplyFixedCosts: autoApplyFixedCosts);
+  Future<void> setActiveSession(
+    SessionInfo? session, {
+    bool autoApplyFixedCosts = true,
+  }) async {
+    await _repository.setActiveSession(
+      session,
+      autoApplyFixedCosts: autoApplyFixedCosts,
+    );
     await loadData();
   }
 
-  // ── Setelah form berhasil menyimpan (Frame 10) ──
-
-  // ═══ [RESULT] Item baru langsung diselipkan ke daftar tanpa reload ═══
-  /// Menambahkan pengeluaran baru ke state sehingga daftar & total langsung
-  /// berubah tanpa memuat ulang dari repository (feedback instan).
   void applyNewExpense(Expense expense) {
     _expenses = [expense, ..._expenses];
     _status = ViewStatus.success;
     notifyListeners();
   }
 
-  /// Memuat ulang daftar dari repository (dipakai saat mau menyegarkan).
   Future<void> refresh() async {
     await loadData();
   }
 
+  /// Menandai notifikasi batas tercapai 1x per sesi (FR-10).
+  Future<void> markLimitNotifiedIfNeeded() async {
+    final session = _activeSession;
+    final currentLimit = _limit;
+    if (session == null ||
+        currentLimit == null ||
+        !isLimitReached ||
+        currentLimit.notified) {
+      return;
+    }
+
+    _limit = ExpenseLimit(
+      sessionId: currentLimit.sessionId,
+      limitAmount: currentLimit.limitAmount,
+      notified: true,
+    );
+
+    try {
+      await _repository.markLimitNotified(session.id);
+    } catch (_) {}
+
+    if (_repository is RemotePengeluaranRepository) {
+      try {
+        await NotificationService().showExpenseLimitWarning(
+          sessionId: session.id,
+          locationName: session.locationName,
+          total: totalExpense,
+          limit: currentLimit.limitAmount,
+        );
+      } catch (_) {}
+    }
+  }
+
   // ── Ubah batas (FR-08/FR-09) ──
 
-  /// Menyimpan batas pengeluaran baru. Mengembalikan true jika berhasil.
   Future<bool> setLimit(double limitAmount) async {
     final sessionId = _activeSession?.id;
     if (sessionId == null) return false;
@@ -161,6 +181,10 @@ class PengeluaranViewModel extends ChangeNotifier {
       );
       notifyListeners();
       return true;
+    } on ApiException catch (e) {
+      _errorMessage = e.message;
+      notifyListeners();
+      return false;
     } on PengeluaranException catch (e) {
       _errorMessage = e.message;
       notifyListeners();
@@ -170,7 +194,6 @@ class PengeluaranViewModel extends ChangeNotifier {
 
   // ── Update & Delete pengeluaran (FR-06) ──
 
-  /// Mengubah pengeluaran. Mengembalikan true jika berhasil.
   Future<bool> updateExpense({
     required String id,
     required String description,
@@ -178,6 +201,11 @@ class PengeluaranViewModel extends ChangeNotifier {
     ExpenseCategory? category,
     String? receiptPhotoPath,
   }) async {
+    final index = _expenses.indexWhere((e) => e.id == id);
+    final previousReceipt = index != -1
+        ? _expenses[index].receiptPhotoPath
+        : null;
+
     try {
       final updated = await _repository.updateExpense(
         id: id,
@@ -185,13 +213,17 @@ class PengeluaranViewModel extends ChangeNotifier {
         amount: amount,
         category: category,
         receiptPhotoPath: receiptPhotoPath,
+        previousReceiptPhotoPath: previousReceipt,
       );
-      final index = _expenses.indexWhere((e) => e.id == id);
       if (index != -1) {
         _expenses = [..._expenses]..[index] = updated;
       }
       notifyListeners();
       return true;
+    } on ApiException catch (e) {
+      _errorMessage = e.message;
+      notifyListeners();
+      return false;
     } on PengeluaranException catch (e) {
       _errorMessage = e.message;
       notifyListeners();
@@ -199,13 +231,16 @@ class PengeluaranViewModel extends ChangeNotifier {
     }
   }
 
-  /// Menghapus pengeluaran. Mengembalikan true jika berhasil.
   Future<bool> deleteExpense(String id) async {
     try {
       await _repository.deleteExpense(id);
       _expenses = _expenses.where((e) => e.id != id).toList();
       notifyListeners();
       return true;
+    } on ApiException catch (e) {
+      _errorMessage = e.message;
+      notifyListeners();
+      return false;
     } on PengeluaranException catch (e) {
       _errorMessage = e.message;
       notifyListeners();
@@ -215,7 +250,6 @@ class PengeluaranViewModel extends ChangeNotifier {
 
   // ── Filter kategori (FR-07) ──
 
-  /// Memilih kategori filter. null = tampilkan semua.
   void setCategoryFilter(ExpenseCategory? category) {
     if (_selectedCategory == category) return;
     _selectedCategory = category;
@@ -224,7 +258,6 @@ class PengeluaranViewModel extends ChangeNotifier {
 
   // ── Riwayat seluruh sesi (FR-10) ──
 
-  /// Memuat riwayat pengeluaran seluruh sesi, dikelompokkan per sesi.
   Future<void> loadHistory() async {
     _historyStatus = ViewStatus.loading;
     notifyListeners();
@@ -232,6 +265,9 @@ class PengeluaranViewModel extends ChangeNotifier {
     try {
       _historyGroups = await _repository.fetchHistoryGroupedBySession();
       _historyStatus = ViewStatus.success;
+    } on ApiException catch (e) {
+      _errorMessage = e.message;
+      _historyStatus = ViewStatus.error;
     } catch (e) {
       _errorMessage = e.toString();
       _historyStatus = ViewStatus.error;
@@ -241,7 +277,6 @@ class PengeluaranViewModel extends ChangeNotifier {
 
   // ── Biaya Tetap Lokasi (FR-08) ──
 
-  /// Memuat daftar biaya tetap seluruh lokasi.
   Future<void> loadFixedCosts() async {
     _fixedCostsStatus = ViewStatus.loading;
     notifyListeners();
@@ -249,6 +284,9 @@ class PengeluaranViewModel extends ChangeNotifier {
     try {
       _fixedCosts = await _repository.fetchAllFixedCosts();
       _fixedCostsStatus = ViewStatus.success;
+    } on ApiException catch (e) {
+      _errorMessage = e.message;
+      _fixedCostsStatus = ViewStatus.error;
     } catch (e) {
       _errorMessage = e.toString();
       _fixedCostsStatus = ViewStatus.error;
@@ -256,7 +294,8 @@ class PengeluaranViewModel extends ChangeNotifier {
     notifyListeners();
   }
 
-  /// Menambah biaya tetap baru untuk lokasi. Mengembalikan true jika berhasil.
+  Future<List<LocationOption>> fetchLocations() => _repository.fetchLocations();
+
   Future<bool> addFixedCost({
     required String locationId,
     required String locationName,
@@ -273,6 +312,10 @@ class PengeluaranViewModel extends ChangeNotifier {
       _fixedCosts = [..._fixedCosts, newFc];
       notifyListeners();
       return true;
+    } on ApiException catch (e) {
+      _errorMessage = e.message;
+      notifyListeners();
+      return false;
     } on PengeluaranException catch (e) {
       _errorMessage = e.message;
       notifyListeners();
@@ -280,13 +323,16 @@ class PengeluaranViewModel extends ChangeNotifier {
     }
   }
 
-  /// Menghapus biaya tetap lokasi. Mengembalikan true jika berhasil.
   Future<bool> deleteFixedCost(String id) async {
     try {
       await _repository.deleteLocationFixedCost(id);
       _fixedCosts = _fixedCosts.where((fc) => fc.id != id).toList();
       notifyListeners();
       return true;
+    } on ApiException catch (e) {
+      _errorMessage = e.message;
+      notifyListeners();
+      return false;
     } on PengeluaranException catch (e) {
       _errorMessage = e.message;
       notifyListeners();

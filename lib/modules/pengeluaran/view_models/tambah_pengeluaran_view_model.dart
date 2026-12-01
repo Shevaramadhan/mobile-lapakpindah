@@ -1,6 +1,9 @@
 import 'package:flutter/foundation.dart';
+import 'package:lapakpindah/core/network/api_client.dart';
+import 'package:lapakpindah/core/network/api_exception.dart';
 import 'package:lapakpindah/modules/pengeluaran/models/expense.dart';
 import 'package:lapakpindah/modules/pengeluaran/repositories/pengeluaran_repository.dart';
+import 'package:lapakpindah/modules/pengeluaran/repositories/remote_pengeluaran_repository.dart';
 
 /// ViewModel FORM Tambah Pengeluaran (M3: MVVM).
 ///
@@ -10,8 +13,14 @@ import 'package:lapakpindah/modules/pengeluaran/repositories/pengeluaran_reposit
 /// - [isSaving]                    : proses simpan sedang berjalan (Frame 8)
 /// - [saveError]                   : pesan gagal (Frame 9)
 class TambahPengeluaranViewModel extends ChangeNotifier {
-  TambahPengeluaranViewModel({required this.sessionId, PengeluaranRepository? repository})
-      : _repository = repository ?? PengeluaranRepository();
+  TambahPengeluaranViewModel({
+    required this.sessionId,
+    PengeluaranRepository? repository,
+  }) : _repository =
+           repository ??
+           (ApiClient.shared != null
+               ? RemotePengeluaranRepository(ApiClient.shared!)
+               : LocalPengeluaranRepository());
 
   final PengeluaranRepository _repository;
 
@@ -121,6 +130,9 @@ class TambahPengeluaranViewModel extends ChangeNotifier {
         receiptPhotoPath: _receiptPhotoPath,
       );
       return saved;
+    } on ApiException catch (e) {
+      _saveError = e.message;
+      return null;
     } on PengeluaranException catch (e) {
       _saveError = e.message;
       return null;

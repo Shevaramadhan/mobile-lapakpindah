@@ -1,3 +1,11 @@
+/// Pilihan lokasi minimal untuk form tambah biaya tetap (FR-08).
+class LocationOption {
+  final String id;
+  final String name;
+
+  const LocationOption({required this.id, required this.name});
+}
+
 /// Biaya tetap lokasi (entitas `LocationFixedCost` di PRD v2).
 ///
 /// Biaya tetap adalah pengeluaran berulang yang pasti muncul setiap berjualan

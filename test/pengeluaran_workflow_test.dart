@@ -11,7 +11,7 @@ import 'package:lapakpindah/modules/pengeluaran/views/tambah_pengeluaran_screen.
 
 void main() {
   setUp(() {
-    PengeluaranRepository().resetForTesting();
+    LocalPengeluaranRepository().resetForTesting();
   });
 
   group('TambahPengeluaranViewModel (Form State & Validation)', () {
@@ -81,9 +81,9 @@ void main() {
       expect(results[1], isNull); // Panggilan kedua harus diblokir oleh guard
     });
 
-    test('PengeluaranRepository adalah singleton dan tersinkronisasi antar ViewModel', () async {
-      final repo1 = PengeluaranRepository();
-      final repo2 = PengeluaranRepository();
+    test('LocalPengeluaranRepository adalah singleton dan tersinkronisasi antar ViewModel', () async {
+      final repo1 = LocalPengeluaranRepository();
+      final repo2 = LocalPengeluaranRepository();
       expect(identical(repo1, repo2), isTrue);
 
       final formVm = TambahPengeluaranViewModel(sessionId: 'session-cfd-01');
@@ -131,7 +131,7 @@ void main() {
 
   group('PengeluaranRepository & Notifikasi (FR-08, FR-09, FR-10)', () {
     test('FR-08 auto-apply fixed costs saat sesi baru diaktifkan', () async {
-      final repo = PengeluaranRepository();
+      final repo = LocalPengeluaranRepository();
       final newSession = SessionInfo(
         id: 'new-session-99',
         locationId: 'loc-cfd',
@@ -151,7 +151,7 @@ void main() {
     });
 
     test('FR-10 notifikasi hanya dipicu 1x per sesi (flag _notifiedSessions)', () async {
-      final repo = PengeluaranRepository();
+      final repo = LocalPengeluaranRepository();
       // session-cfd-01 awal total: 160.000, limit: 200.000
       expect(repo.isSessionNotified('session-cfd-01'), isFalse);
 
@@ -173,7 +173,7 @@ void main() {
     });
 
     test('updateExpense dan setLimit memicu pengecekan batas dan notifikasi', () async {
-      final repo = PengeluaranRepository();
+      final repo = LocalPengeluaranRepository();
       // session-cfd-01 limit awal: 200.000, total: 160.000
       expect(repo.isSessionNotified('session-cfd-01'), isFalse);
 

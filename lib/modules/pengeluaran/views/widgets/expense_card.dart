@@ -47,13 +47,17 @@ class ExpenseCard extends StatelessWidget {
                 width: 44,
                 height: 44,
                 decoration: BoxDecoration(
-                  color: isFixed ? AppColors.primarySoft : const Color(0xFFE5E7EB),
+                  color: isFixed
+                      ? AppColors.primarySoft
+                      : const Color(0xFFE5E7EB),
                   borderRadius: BorderRadius.circular(8),
                 ),
                 child: Icon(
                   isFixed ? Icons.receipt_outlined : Icons.description_outlined,
                   size: 22,
-                  color: isFixed ? colorScheme.primary : const Color(0xFF9CA3AF),
+                  color: isFixed
+                      ? colorScheme.primary
+                      : const Color(0xFF9CA3AF),
                 ),
               ),
               const SizedBox(width: AppSpacing.sm),
@@ -213,9 +217,16 @@ class ExpenseCard extends StatelessWidget {
                             value: 'delete',
                             child: Row(
                               children: [
-                                Icon(Icons.delete_outline, size: 18, color: Color(0xFFB91C1C)),
+                                Icon(
+                                  Icons.delete_outline,
+                                  size: 18,
+                                  color: Color(0xFFB91C1C),
+                                ),
                                 SizedBox(width: 8),
-                                Text('Hapus', style: TextStyle(color: Color(0xFFB91C1C))),
+                                Text(
+                                  'Hapus',
+                                  style: TextStyle(color: Color(0xFFB91C1C)),
+                                ),
                               ],
                             ),
                           ),

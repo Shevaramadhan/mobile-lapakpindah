@@ -20,7 +20,8 @@ class TambahPengeluaranScreen extends StatefulWidget {
   final String sessionId;
 
   @override
-  State<TambahPengeluaranScreen> createState() => _TambahPengeluaranScreenState();
+  State<TambahPengeluaranScreen> createState() =>
+      _TambahPengeluaranScreenState();
 }
 
 class _TambahPengeluaranScreenState extends State<TambahPengeluaranScreen> {
@@ -119,13 +120,9 @@ class _TambahPengeluaranScreenState extends State<TambahPengeluaranScreen> {
                   Row(
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
-                      Expanded(
-                        child: _buildCategoryDropdown(vm),
-                      ),
+                      Expanded(child: _buildCategoryDropdown(vm)),
                       const SizedBox(width: AppSpacing.md),
-                      Expanded(
-                        child: _buildAmountField(vm, textTheme),
-                      ),
+                      Expanded(child: _buildAmountField(vm, textTheme)),
                     ],
                   ),
                   const SizedBox(height: AppSpacing.md),
@@ -145,10 +142,12 @@ class _TambahPengeluaranScreenState extends State<TambahPengeluaranScreen> {
                     label: vm.isSaving
                         ? 'Menyimpan...'
                         : vm.saveError != null
-                            ? 'Coba simpan lagi'
-                            : 'Simpan pengeluaran',
+                        ? 'Coba simpan lagi'
+                        : 'Simpan pengeluaran',
                     isLoading: vm.isSaving,
-                    onPressed: _canSave && !vm.isSaving ? () => _save(vm) : null,
+                    onPressed: _canSave && !vm.isSaving
+                        ? () => _save(vm)
+                        : null,
                   ),
                 ],
               ),
@@ -178,10 +177,7 @@ class _TambahPengeluaranScreenState extends State<TambahPengeluaranScreen> {
           inputFormatters: [
             FilteringTextInputFormatter.allow(RegExp(r'[0-9]')),
           ],
-          decoration: const InputDecoration(
-            hintText: '0',
-            prefixText: 'Rp  ',
-          ),
+          decoration: const InputDecoration(hintText: '0', prefixText: 'Rp  '),
         ),
       ],
     );
@@ -197,12 +193,18 @@ class _TambahPengeluaranScreenState extends State<TambahPengeluaranScreen> {
       child: Row(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          const Icon(Icons.lightbulb_outline, size: 18, color: Color(0xFF92600A)),
+          const Icon(
+            Icons.lightbulb_outline,
+            size: 18,
+            color: Color(0xFF92600A),
+          ),
           const SizedBox(width: 8),
           Expanded(
             child: Text(
               'Foto nota membantu pencocokan biaya.',
-              style: textTheme.bodySmall?.copyWith(color: const Color(0xFF92600A)),
+              style: textTheme.bodySmall?.copyWith(
+                color: const Color(0xFF92600A),
+              ),
             ),
           ),
         ],
@@ -255,7 +257,11 @@ class _TambahPengeluaranScreenState extends State<TambahPengeluaranScreen> {
         child: hasPhoto
             ? Column(
                 children: [
-                  const Icon(Icons.check_circle, size: 28, color: Color(0xFF16A34A)),
+                  const Icon(
+                    Icons.check_circle,
+                    size: 28,
+                    color: Color(0xFF16A34A),
+                  ),
                   const SizedBox(height: 8),
                   Text('Foto nota terpasang', style: textTheme.labelLarge),
                   const SizedBox(height: 4),
@@ -264,14 +270,31 @@ class _TambahPengeluaranScreenState extends State<TambahPengeluaranScreen> {
                     children: [
                       TextButton.icon(
                         icon: const Icon(Icons.camera_alt_outlined, size: 16),
-                        label: const Text('Ganti foto', style: TextStyle(fontSize: 12)),
-                        onPressed: vm.isSaving ? null : () => _pickReceiptPhoto(vm),
+                        label: const Text(
+                          'Ganti foto',
+                          style: TextStyle(fontSize: 12),
+                        ),
+                        onPressed: vm.isSaving
+                            ? null
+                            : () => _pickReceiptPhoto(vm),
                       ),
                       const SizedBox(width: 8),
                       TextButton.icon(
-                        icon: const Icon(Icons.delete_outline, size: 16, color: Color(0xFFB91C1C)),
-                        label: const Text('Hapus foto', style: TextStyle(fontSize: 12, color: Color(0xFFB91C1C))),
-                        onPressed: vm.isSaving ? null : () => vm.setReceiptPhotoPath(null),
+                        icon: const Icon(
+                          Icons.delete_outline,
+                          size: 16,
+                          color: Color(0xFFB91C1C),
+                        ),
+                        label: const Text(
+                          'Hapus foto',
+                          style: TextStyle(
+                            fontSize: 12,
+                            color: Color(0xFFB91C1C),
+                          ),
+                        ),
+                        onPressed: vm.isSaving
+                            ? null
+                            : () => vm.setReceiptPhotoPath(null),
                       ),
                     ],
                   ),
@@ -279,11 +302,18 @@ class _TambahPengeluaranScreenState extends State<TambahPengeluaranScreen> {
               )
             : Column(
                 children: [
-                  const Icon(Icons.camera_alt_outlined, size: 28, color: Color(0xFF9CA3AF)),
+                  const Icon(
+                    Icons.camera_alt_outlined,
+                    size: 28,
+                    color: Color(0xFF9CA3AF),
+                  ),
                   const SizedBox(height: 8),
                   Text('Bukti nota (opsional)', style: textTheme.labelLarge),
                   const SizedBox(height: 2),
-                  Text('Tekan untuk mengambil foto', style: textTheme.bodySmall),
+                  Text(
+                    'Tekan untuk mengambil foto',
+                    style: textTheme.bodySmall,
+                  ),
                 ],
               ),
       ),
@@ -300,9 +330,7 @@ class _TambahPengeluaranScreenState extends State<TambahPengeluaranScreen> {
         DropdownButtonFormField<ExpenseCategory>(
           initialValue: vm.category,
           isExpanded: true,
-          decoration: const InputDecoration(
-            border: OutlineInputBorder(),
-          ),
+          decoration: const InputDecoration(border: OutlineInputBorder()),
           items: ExpenseCategory.values.map((cat) {
             return DropdownMenuItem(
               value: cat,
