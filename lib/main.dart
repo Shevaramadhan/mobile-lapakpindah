@@ -50,8 +50,8 @@ class _LapakPindahAppState extends State<LapakPindahApp> {
               ]
             : [],
       );
-  late final _targets = ProfitTargetRepository();
-  late final _evaluation = EvaluationRepository(demo: _demo);
+  late final _targets = ProfitTargetRepository.auto();
+  late final _evaluation = EvaluationRepository.auto(demo: _demo);
 
   @override
   Widget build(BuildContext context) {
