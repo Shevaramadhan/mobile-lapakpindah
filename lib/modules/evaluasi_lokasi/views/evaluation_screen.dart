@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:path/path.dart' as p;
 import 'package:provider/provider.dart';
 
 import '../../../core/utils/format_rupiah.dart';
@@ -91,6 +92,67 @@ class _EvaluationScreenState extends State<EvaluationScreen> {
           success
               ? 'Target berhasil dihapus'
               : 'Target gagal dihapus. Coba lagi.',
+        ),
+      ),
+    );
+  }
+
+  /// Event FR-19: ekspor laporan evaluasi ke PDF dan tawarkan aksi Bagikan.
+  Future<void> _exportPdf(EvaluationViewModel vm, String ownerName) async {
+    final file = await vm.exportPdf(ownerName: ownerName);
+    if (!mounted) return;
+    final messenger = ScaffoldMessenger.of(context);
+    messenger.hideCurrentSnackBar();
+    if (file == null) {
+      messenger.showSnackBar(
+        const SnackBar(
+          content: Text('Gagal mengekspor laporan PDF. Coba lagi.'),
+        ),
+      );
+      return;
+    }
+    final fileName = p.basename(file.path);
+    messenger.showSnackBar(
+      SnackBar(
+        content: Text('Laporan PDF tersimpan: $fileName'),
+        action: SnackBarAction(
+          label: 'Bagikan',
+          onPressed: () => vm.sharePdf(file),
+        ),
+      ),
+    );
+  }
+
+  /// Event FR-20: aktifkan / matikan notifikasi pengingat mingguan.
+  Future<void> _toggleReminder(EvaluationViewModel vm, bool enabled) async {
+    final ok = await vm.toggleWeeklyReminder(enabled);
+    if (!mounted) return;
+    final messenger = ScaffoldMessenger.of(context);
+    messenger.hideCurrentSnackBar();
+    messenger.showSnackBar(
+      SnackBar(
+        content: Text(
+          !ok
+              ? 'Gagal mengatur pengingat mingguan.'
+              : enabled
+              ? 'Pengingat mingguan aktif: setiap Minggu pukul 21:00 WIB'
+              : 'Pengingat evaluasi mingguan dinonaktifkan',
+        ),
+      ),
+    );
+  }
+
+  Future<void> _testReminder(EvaluationViewModel vm) async {
+    final ok = await vm.sendWeeklyReminderPreview();
+    if (!mounted) return;
+    final messenger = ScaffoldMessenger.of(context);
+    messenger.hideCurrentSnackBar();
+    messenger.showSnackBar(
+      SnackBar(
+        content: Text(
+          ok
+              ? 'Notifikasi pengingat evaluasi dikirim.'
+              : 'Gagal mengirim notifikasi uji.',
         ),
       ),
     );
@@ -196,6 +258,10 @@ class _EvaluationScreenState extends State<EvaluationScreen> {
                     _targetCard(vm),
                     const SizedBox(height: 8),
                     _manageCard(vm),
+                    const SizedBox(height: 8),
+                    _exportPdfCard(vm, displayName),
+                    const SizedBox(height: 8),
+                    _weeklyReminderCard(vm),
                   ],
                 ),
               ),
@@ -414,6 +480,148 @@ class _EvaluationScreenState extends State<EvaluationScreen> {
             ),
           ],
         ),
+      ),
+    ),
+  );
+
+  /// FR-19: Ekspor laporan evaluasi ke PDF dengan indikator loading anti double-tap.
+  Widget _exportPdfCard(EvaluationViewModel vm, String ownerName) => _card(
+    child: InkWell(
+      borderRadius: BorderRadius.circular(16),
+      onTap: vm.exportingPdf ? null : () => _exportPdf(vm, ownerName),
+      child: Padding(
+        padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 16),
+        child: Row(
+          children: [
+            Container(
+              width: 40,
+              height: 40,
+              decoration: BoxDecoration(
+                color: const Color(0xFFECFDF5),
+                borderRadius: BorderRadius.circular(8),
+              ),
+              child: const Icon(
+                Icons.picture_as_pdf_outlined,
+                color: _green,
+                size: 20,
+              ),
+            ),
+            const SizedBox(width: 16),
+            Expanded(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  const Text(
+                    'Ekspor Laporan PDF',
+                    style: TextStyle(
+                      fontSize: 14,
+                      fontWeight: FontWeight.w700,
+                      color: _ink,
+                    ),
+                  ),
+                  Text(
+                    vm.exportingPdf
+                        ? 'Menyusun dokumen PDF...'
+                        : 'Simpan & bagikan rapor periode ${vm.periodLabel}.',
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                    style: const TextStyle(
+                      fontSize: 10,
+                      color: Color(0xFF6B7280),
+                    ),
+                  ),
+                ],
+              ),
+            ),
+            const SizedBox(width: 8),
+            if (vm.exportingPdf)
+              const SizedBox(
+                width: 24,
+                height: 24,
+                child: CircularProgressIndicator(strokeWidth: 2.5),
+              )
+            else
+              Container(
+                width: 32,
+                height: 32,
+                decoration: BoxDecoration(
+                  color: _green,
+                  borderRadius: BorderRadius.circular(8),
+                ),
+                child: const Icon(
+                  Icons.download_outlined,
+                  color: Colors.white,
+                  size: 18,
+                ),
+              ),
+          ],
+        ),
+      ),
+    ),
+  );
+
+  /// FR-20: Pengaturan notifikasi lokal mingguan (Minggu pukul 21:00 WIB).
+  Widget _weeklyReminderCard(EvaluationViewModel vm) => _card(
+    child: Padding(
+      padding: const EdgeInsets.fromLTRB(20, 14, 14, 14),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          Row(
+            children: [
+              Container(
+                width: 40,
+                height: 40,
+                decoration: BoxDecoration(
+                  color: const Color(0xFFF0F3FF),
+                  borderRadius: BorderRadius.circular(8),
+                ),
+                child: const Icon(
+                  Icons.notifications_active_outlined,
+                  color: _ink,
+                  size: 20,
+                ),
+              ),
+              const SizedBox(width: 16),
+              const Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(
+                      'Pengingat Mingguan',
+                      style: TextStyle(
+                        fontSize: 14,
+                        fontWeight: FontWeight.w700,
+                        color: _ink,
+                      ),
+                    ),
+                    Text(
+                      'Setiap Minggu, pukul 21:00 WIB',
+                      style: TextStyle(fontSize: 10, color: Color(0xFF6B7280)),
+                    ),
+                  ],
+                ),
+              ),
+              Switch(
+                value: vm.weeklyReminderEnabled,
+                onChanged: vm.updatingReminder
+                    ? null
+                    : (val) => _toggleReminder(vm, val),
+              ),
+            ],
+          ),
+          Align(
+            alignment: Alignment.centerRight,
+            child: TextButton.icon(
+              onPressed: () => _testReminder(vm),
+              icon: const Icon(Icons.notifications_outlined, size: 15),
+              label: const Text(
+                'Tes Notifikasi',
+                style: TextStyle(fontSize: 11),
+              ),
+            ),
+          ),
+        ],
       ),
     ),
   );
