@@ -28,6 +28,12 @@ class ProfitPoint {
   const ProfitPoint(this.date, this.profit);
   final DateTime date;
   final int profit;
+
+  /// Konversi dari JSON kontrak API backend (`GET /evaluation/trend`).
+  factory ProfitPoint.fromJson(Map<String, dynamic> json) => ProfitPoint(
+    DateTime.parse(json['periodStart'] as String),
+    (json['profit'] as num).toInt(),
+  );
 }
 
 /// Hari tanpa sesi tidak dibuat menjadi laba nol. Minggu dimulai Senin.

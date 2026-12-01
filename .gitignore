@@ -46,3 +46,7 @@ app.*.map.json
 
 # Widget Preview related
 .widget_preview/
+
+# Local lecture slides (large binary PPTX files; summary lives in docs/PANDUAN_ARSITEKTUR_DAN_STANDAR_KODE.md)
+docs/materi kuliah/
+

@@ -1,5 +1,7 @@
 import 'package:flutter/foundation.dart';
 
+import '../../../core/network/api_exception.dart';
+import '../../../core/utils/app_logger.dart';
 import '../../../core/utils/rupiah_input_formatter.dart';
 import '../../../core/utils/validators.dart';
 import '../../../core/utils/view_status.dart';
@@ -43,7 +45,9 @@ class ProfitTargetViewModel extends ChangeNotifier {
     amountText = '';
     notifyListeners();
     try {
-      final loadedLocations = await locationsRepository.fetchAll();
+      final loadedLocations =
+          await repository.fetchLocations() ??
+          await locationsRepository.fetchAll();
       final loadedTargets = await repository.fetchAll();
       if (_disposed || request != _request) return;
       locations = loadedLocations;
@@ -53,8 +57,14 @@ class ProfitTargetViewModel extends ChangeNotifier {
         amountText = _existingAmount(initialLocationId!);
       }
       status = ViewStatus.success;
-    } catch (_) {
+    } catch (e, st) {
       if (_disposed || request != _request) return;
+      AppLogger.error(
+        'Gagal memuat form target laba',
+        tag: 'evaluasi.target',
+        error: e,
+        stackTrace: st,
+      );
       status = ViewStatus.error;
     }
     notifyListeners();
@@ -104,7 +114,22 @@ class ProfitTargetViewModel extends ChangeNotifier {
       final target = await repository.save(location.id, amount);
       dirty = false;
       return SavedTarget(target: target, locationName: location.name);
-    } catch (_) {
+    } on ApiException catch (e, st) {
+      AppLogger.error(
+        'Gagal menyimpan target laba ke server',
+        tag: 'evaluasi.target',
+        error: e,
+        stackTrace: st,
+      );
+      saveError = e.fieldErrors['amount'] ?? e.message;
+      return null;
+    } catch (e, st) {
+      AppLogger.error(
+        'Gagal menyimpan target laba',
+        tag: 'evaluasi.target',
+        error: e,
+        stackTrace: st,
+      );
       // Form tetap terbuka dan isian tidak dibuang agar bisa dicoba lagi.
       saveError =
           'Target gagal disimpan. Isian tetap tersimpan di form; coba lagi.';

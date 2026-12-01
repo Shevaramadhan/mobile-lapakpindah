@@ -7,7 +7,8 @@ Tujuannya: kita bekerja di branch masing-masing, tetapi **strukturnya sudah
 sama sejak awal**, sehingga saat digabung ke `main` tidak bentrok dan modul
 langsung saling terhubung.
 
-Dokumen terkait (berada di repo backend `lapakpindah-backend`):
+Dokumen terkait:
+- [Panduan Arsitektur & Standar Kode](PANDUAN_ARSITEKTUR_DAN_STANDAR_KODE.md): ringkasan acuan 10 materi kuliah (MVVM, Async, SQLite `DbHelper`, GPS `LocationService`, Testing & CI). **Wajib dibaca.**
 - [Kontrak API](../../lapakpindah-backend/docs/api/kontrak-api.md) (`lapakpindah-backend/docs/api/kontrak-api.md`): daftar endpoint dan bentuk JSON. **Wajib dibaca.**
 - [README Backend](../../lapakpindah-backend/README.md) (`lapakpindah-backend/README.md`): cara menjalankan server di laptop.
 
