@@ -1,30 +1,38 @@
 import 'package:flutter/material.dart';
 
+import '../../../core/theme/app_colors.dart';
+import '../../../core/theme/app_spacing.dart';
 import '../../../core/utils/format_rupiah.dart';
 import '../models/profit_target.dart';
 import 'widgets/evaluation_widgets.dart';
 
-/// Feedback sukses FR-18; semua nilai berasal dari SavedTarget yang dikirim form.
+/// Feedback sukses FR-18; semua nilai berasal dari [SavedTarget] yang dikirim form.
+///
+/// Memakai token tema global (`Theme.of(context).colorScheme` & `.textTheme`)
+/// sesuai standar Material 3.
 class TargetResultScreen extends StatelessWidget {
   const TargetResultScreen({super.key, required this.saved});
   final SavedTarget saved;
 
-  static const _ink = Color(0xFF111C2D);
-  static const _muted = Color(0xFF565E74);
-  static const _brown = Color(0xFF8D4B00);
-  static const _border = Color(0x66DBC2B0);
-
   @override
   Widget build(BuildContext context) {
+    final colorScheme = Theme.of(context).colorScheme;
+    final textTheme = Theme.of(context).textTheme;
+
     return Scaffold(
-      backgroundColor: Colors.white,
+      backgroundColor: colorScheme.surface,
       body: SafeArea(
         child: Align(
           alignment: Alignment.topCenter,
           child: ConstrainedBox(
             constraints: const BoxConstraints(maxWidth: 448),
             child: SingleChildScrollView(
-              padding: const EdgeInsets.fromLTRB(16, 16, 16, 24),
+              padding: const EdgeInsets.fromLTRB(
+                AppSpacing.lg,
+                AppSpacing.lg,
+                AppSpacing.lg,
+                AppSpacing.xl,
+              ),
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.stretch,
                 children: [
@@ -32,15 +40,8 @@ class TargetResultScreen extends StatelessWidget {
                     children: [
                       const EvaluationAsset('result_store'),
                       const SizedBox(width: 6),
-                      const Expanded(
-                        child: Text(
-                          'LapakPindah',
-                          style: TextStyle(
-                            fontSize: 14,
-                            fontWeight: FontWeight.w700,
-                            color: _ink,
-                          ),
-                        ),
+                      Expanded(
+                        child: Text('LapakPindah', style: textTheme.titleSmall),
                       ),
                       Container(
                         padding: const EdgeInsets.symmetric(
@@ -48,34 +49,31 @@ class TargetResultScreen extends StatelessWidget {
                           vertical: 5,
                         ),
                         decoration: BoxDecoration(
-                          color: const Color(0xFFF0F3FF),
+                          color: colorScheme.surfaceContainer,
                           borderRadius: BorderRadius.circular(14),
-                          border: Border.all(color: const Color(0xFFDBE3FF)),
+                          border: Border.all(color: colorScheme.outlineVariant),
                         ),
-                        child: const Row(
+                        child: Row(
                           mainAxisSize: MainAxisSize.min,
                           children: [
-                            CircleAvatar(
+                            const CircleAvatar(
                               radius: 3,
-                              backgroundColor: Color(0xFF006948),
+                              backgroundColor: AppColors.success,
                             ),
-                            SizedBox(width: 4),
-                            Text(
-                              'Tersimpan',
-                              style: TextStyle(fontSize: 11, color: _muted),
-                            ),
+                            const SizedBox(width: 4),
+                            Text('Tersimpan', style: textTheme.labelMedium),
                           ],
                         ),
                       ),
                     ],
                   ),
-                  const SizedBox(height: 8),
+                  const SizedBox(height: AppSpacing.sm),
                   Center(
                     child: Container(
                       width: 112,
                       height: 112,
                       decoration: BoxDecoration(
-                        color: const Color(0xFFDDFBF0),
+                        color: AppColors.successContainer,
                         borderRadius: BorderRadius.circular(20),
                       ),
                       alignment: Alignment.center,
@@ -84,7 +82,7 @@ class TargetResultScreen extends StatelessWidget {
                         height: 64,
                         alignment: Alignment.center,
                         decoration: BoxDecoration(
-                          color: const Color(0xFF006948),
+                          color: AppColors.success,
                           borderRadius: BorderRadius.circular(14),
                         ),
                         child: const EvaluationAsset('result_check'),
@@ -92,56 +90,53 @@ class TargetResultScreen extends StatelessWidget {
                     ),
                   ),
                   const SizedBox(height: 10),
-                  const Text(
+                  Text(
                     'Target Disimpan!',
                     textAlign: TextAlign.center,
-                    style: TextStyle(
-                      fontSize: 24,
-                      fontWeight: FontWeight.w700,
-                      color: _ink,
-                    ),
+                    style: textTheme.headlineSmall,
                   ),
                   const SizedBox(height: 2),
-                  const Text(
-                    'Target laba tersimpan sementara selama aplikasi terbuka.',
+                  Text(
+                    'Target laba berhasil disimpan dan langsung digunakan untuk memantau evaluasi lokasi.',
                     textAlign: TextAlign.center,
-                    style: TextStyle(fontSize: 14, height: 1.5, color: _muted),
+                    style: textTheme.bodyMedium,
                   ),
-                  const SizedBox(height: 24),
+                  const SizedBox(height: AppSpacing.xl),
                   _panel(
+                    context,
                     Column(
                       children: [
-                        const Row(
+                        Row(
                           children: [
                             Expanded(
                               child: Text(
                                 'RINGKASAN DATA',
-                                style: TextStyle(
-                                  fontSize: 11,
-                                  fontWeight: FontWeight.w700,
-                                  letterSpacing: .4,
-                                  color: Color(0xFF887364),
+                                style: textTheme.labelSmall?.copyWith(
+                                  letterSpacing: 0.4,
+                                  color: colorScheme.outline,
                                 ),
                               ),
                             ),
-                            EvaluationAsset('result_receipt'),
+                            const EvaluationAsset('result_receipt'),
                           ],
                         ),
-                        const Divider(height: 14, color: Color(0xFFE4E8F5)),
-                        _row('Lokasi', saved.locationName),
-                        const Divider(height: 16, color: Color(0xFFE4E8F5)),
+                        const Divider(height: 14),
+                        _row(context, 'Lokasi', saved.locationName),
+                        const Divider(height: 16),
                         _row(
+                          context,
                           'Target Baru',
                           formatRupiah(saved.target.amount.toDouble()),
                           emphasis: true,
                         ),
-                        const Divider(height: 16, color: Color(0xFFE4E8F5)),
-                        _row('Berlaku untuk', 'Setiap sesi'),
+                        const Divider(height: 16),
+                        _row(context, 'Berlaku untuk', 'Setiap sesi'),
                       ],
                     ),
                   ),
                   const SizedBox(height: 6),
                   _panel(
+                    context,
                     Row(
                       children: [
                         Container(
@@ -149,55 +144,55 @@ class TargetResultScreen extends StatelessWidget {
                           height: 36,
                           alignment: Alignment.center,
                           decoration: BoxDecoration(
-                            color: const Color(0xFFFFDCC2),
-                            borderRadius: BorderRadius.circular(8),
+                            color: AppColors.accentLight,
+                            borderRadius: BorderRadius.circular(
+                              AppSpacing.borderRadiusCard,
+                            ),
                           ),
                           child: const EvaluationAsset('result_arrow'),
                         ),
-                        const SizedBox(width: 8),
+                        const SizedBox(width: AppSpacing.sm),
                         Expanded(
                           child: Column(
                             crossAxisAlignment: CrossAxisAlignment.start,
                             children: [
-                              const Text(
+                              Text(
                                 'Target Laba per Sesi',
-                                style: TextStyle(fontSize: 11, color: _muted),
+                                style: textTheme.labelMedium,
                               ),
                               Text(
                                 formatRupiah(saved.target.amount.toDouble()),
-                                style: const TextStyle(
-                                  fontSize: 14,
-                                  fontWeight: FontWeight.w700,
-                                  color: _ink,
-                                ),
+                                style: textTheme.titleSmall,
                               ),
                             ],
                           ),
                         ),
                         Container(
                           padding: const EdgeInsets.symmetric(
-                            horizontal: 8,
+                            horizontal: AppSpacing.sm,
                             vertical: 5,
                           ),
                           decoration: BoxDecoration(
-                            color: Colors.white,
-                            borderRadius: BorderRadius.circular(4),
-                            border: Border.all(color: _border),
+                            color: colorScheme.surface,
+                            borderRadius: BorderRadius.circular(
+                              AppSpacing.borderRadius,
+                            ),
+                            border: Border.all(
+                              color: colorScheme.outlineVariant,
+                            ),
                           ),
-                          child: const Text(
+                          child: Text(
                             '1 Sesi',
-                            style: TextStyle(
-                              fontSize: 11,
-                              fontWeight: FontWeight.w700,
-                              color: Color(0xFF006948),
+                            style: textTheme.labelSmall?.copyWith(
+                              color: AppColors.success,
                             ),
                           ),
                         ),
                       ],
                     ),
-                    background: const Color(0xFFF0F3FF),
+                    background: colorScheme.surfaceContainer,
                   ),
-                  const SizedBox(height: 16),
+                  const SizedBox(height: AppSpacing.lg),
                   SizedBox(
                     height: 56,
                     child: FilledButton(
@@ -213,13 +208,13 @@ class TargetResultScreen extends StatelessWidget {
                               textAlign: TextAlign.center,
                             ),
                           ),
-                          SizedBox(width: 8),
+                          SizedBox(width: AppSpacing.sm),
                           EvaluationAsset('result_edit'),
                         ],
                       ),
                     ),
                   ),
-                  const SizedBox(height: 8),
+                  const SizedBox(height: AppSpacing.sm),
                   SizedBox(
                     height: 56,
                     child: OutlinedButton(
@@ -227,17 +222,14 @@ class TargetResultScreen extends StatelessWidget {
                       onPressed: () =>
                           Navigator.pop(context, TargetResultAction.another),
                       style: OutlinedButton.styleFrom(
-                        side: const BorderSide(color: Color(0xCCDBC2B0)),
+                        side: BorderSide(color: colorScheme.outlineVariant),
                       ),
-                      child: const Row(
+                      child: Row(
                         mainAxisAlignment: MainAxisAlignment.center,
                         children: [
-                          EvaluationAsset('result_trend'),
-                          SizedBox(width: 8),
-                          Text(
-                            'Atur Target Lain',
-                            style: TextStyle(color: _ink),
-                          ),
+                          const EvaluationAsset('result_trend'),
+                          const SizedBox(width: AppSpacing.sm),
+                          Text('Atur Target Lain', style: textTheme.titleSmall),
                         ],
                       ),
                     ),
@@ -252,40 +244,48 @@ class TargetResultScreen extends StatelessWidget {
   }
 
   /// Bingkai ringkasan agar dua kelompok data punya gaya yang sama.
-  Widget _panel(Widget child, {Color background = Colors.white}) => Container(
-    padding: const EdgeInsets.all(16),
-    decoration: BoxDecoration(
-      color: background,
-      borderRadius: BorderRadius.circular(8),
-      border: Border.all(color: _border),
-      boxShadow: const [
-        BoxShadow(
-          color: Color(0x0D000000),
-          blurRadius: 2,
-          offset: Offset(0, 1),
-        ),
-      ],
-    ),
-    child: child,
-  );
-
-  /// Label dan nilai target yang dibaca dari SavedTarget.
-  Widget _row(String label, String value, {bool emphasis = false}) => Row(
-    children: [
-      Expanded(
-        child: Text(label, style: const TextStyle(fontSize: 13, color: _muted)),
+  Widget _panel(BuildContext context, Widget child, {Color? background}) {
+    final colorScheme = Theme.of(context).colorScheme;
+    return Container(
+      padding: const EdgeInsets.all(AppSpacing.lg),
+      decoration: BoxDecoration(
+        color: background ?? colorScheme.surface,
+        borderRadius: BorderRadius.circular(AppSpacing.borderRadiusCard),
+        border: Border.all(color: colorScheme.outlineVariant),
       ),
-      Flexible(
-        child: Text(
-          value,
-          textAlign: TextAlign.end,
-          style: TextStyle(
-            fontSize: emphasis ? 18 : 14,
-            fontWeight: FontWeight.w700,
-            color: emphasis ? _brown : _ink,
+      child: child,
+    );
+  }
+
+  /// Label dan nilai target yang dibaca dari [SavedTarget].
+  Widget _row(
+    BuildContext context,
+    String label,
+    String value, {
+    bool emphasis = false,
+  }) {
+    final colorScheme = Theme.of(context).colorScheme;
+    final textTheme = Theme.of(context).textTheme;
+    return Row(
+      children: [
+        Expanded(
+          child: Text(
+            label,
+            style: textTheme.bodyMedium?.copyWith(fontSize: 13),
           ),
         ),
-      ),
-    ],
-  );
+        Flexible(
+          child: Text(
+            value,
+            textAlign: TextAlign.end,
+            style: emphasis
+                ? textTheme.titleMedium?.copyWith(
+                    color: colorScheme.onPrimaryContainer,
+                  )
+                : textTheme.titleSmall?.copyWith(fontSize: 14),
+          ),
+        ),
+      ],
+    );
+  }
 }

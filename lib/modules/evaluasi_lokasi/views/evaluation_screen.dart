@@ -2,19 +2,24 @@ import 'package:flutter/material.dart';
 import 'package:path/path.dart' as p;
 import 'package:provider/provider.dart';
 
-import '../../../core/utils/format_rupiah.dart';
+import '../../../core/theme/app_spacing.dart';
 import '../../../core/utils/view_status.dart';
 import '../../../core/widgets/state_views.dart';
 import '../../../routes/app_routes.dart';
 import '../../auth/view_models/auth_view_model.dart';
 import '../models/profit_target.dart';
 import '../view_models/evaluation_view_model.dart';
+import 'widgets/evaluation_card.dart';
+import 'widgets/evaluation_tools_cards.dart';
 import 'widgets/evaluation_widgets.dart';
 import 'widgets/ranking_card_content.dart';
+import 'widgets/target_progress_card.dart';
 import 'widgets/trend_card_content.dart';
 
-/// FR-17 menampilkan evaluasi; kartu Kelola Target membuka workflow FR-18.
-/// Nilai dihitung ViewModel dari repository, lalu View menggambar hasilnya.
+/// Layar Evaluasi Lokasi (FR-16 s.d. FR-20 — View pada MVVM).
+///
+/// Layar ini hanya mengatur siklus hidup, aksi pengguna, dan susunan kartu.
+/// Tampilan setiap kartu dipisahkan ke folder `views/widgets/` sesuai prinsip Clean Code.
 class EvaluationScreen extends StatefulWidget {
   const EvaluationScreen({super.key, this.isActive = true});
   final bool isActive;
@@ -24,11 +29,6 @@ class EvaluationScreen extends StatefulWidget {
 }
 
 class _EvaluationScreenState extends State<EvaluationScreen> {
-  static const _ink = Color(0xFF1E293B);
-  static const _muted = Color(0xFF9CA3AF);
-  static const _orange = Color(0xFFB45309);
-  static const _green = Color(0xFF059669);
-
   @override
   void initState() {
     super.initState();
@@ -45,9 +45,8 @@ class _EvaluationScreenState extends State<EvaluationScreen> {
     if (mounted && widget.isActive) context.read<EvaluationViewModel>().load();
   });
 
-  /// Navigasi ke form dan muat ulang target setelah form selesai.
+  /// Navigasi ke form target dan muat ulang data setelah form ditutup.
   Future<void> _openTarget([String? locationId]) async {
-    // ID lokasi menjadi argumen form; target tersimpan kembali sebagai result.
     final result = await Navigator.pushNamed<ProfitTarget>(
       context,
       AppRoutes.targetForm,
@@ -56,12 +55,11 @@ class _EvaluationScreenState extends State<EvaluationScreen> {
     if (!mounted) return;
     final vm = context.read<EvaluationViewModel>();
     if (result != null) vm.selectLocation(result.locationId);
-    // Ambil ulang target agar kartu Evaluasi menampilkan hasil terbaru.
     await vm.load();
   }
 
-  /// Event hapus: konfirmasi pengguna, hapus lewat ViewModel, tampilkan pesan.
-  Future<void> _delete(ProfitTarget target, String name) async {
+  /// Event hapus target: konfirmasi pengguna, hapus lewat ViewModel, tampilkan SnackBar.
+  Future<void> _deleteTarget(ProfitTarget target, String name) async {
     final confirmed = await showDialog<bool>(
       context: context,
       builder: (ctx) => AlertDialog(
@@ -142,6 +140,7 @@ class _EvaluationScreenState extends State<EvaluationScreen> {
     );
   }
 
+  /// Event FR-20: kirim pratinjau notifikasi mingguan untuk uji langsung.
   Future<void> _testReminder(EvaluationViewModel vm) async {
     final ok = await vm.sendWeeklyReminderPreview();
     if (!mounted) return;
@@ -158,6 +157,37 @@ class _EvaluationScreenState extends State<EvaluationScreen> {
     );
   }
 
+  /// Aksi keluar dari menu profil di AppBar (seragam dengan HomeScreen).
+  Future<void> _logout() async {
+    AuthViewModel? auth;
+    try {
+      auth = context.read<AuthViewModel>();
+    } on ProviderNotFoundException {
+      return;
+    }
+    final confirmed = await showDialog<bool>(
+      context: context,
+      builder: (ctx) => AlertDialog(
+        title: const Text('Keluar'),
+        content: const Text('Yakin ingin keluar dari akun ini?'),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.pop(ctx, false),
+            child: const Text('Batal'),
+          ),
+          FilledButton(
+            onPressed: () => Navigator.pop(ctx, true),
+            child: const Text('Keluar'),
+          ),
+        ],
+      ),
+    );
+    if (!mounted || confirmed != true) return;
+    await auth.logout();
+    if (!mounted) return;
+    Navigator.pushNamedAndRemoveUntil(context, AppRoutes.login, (_) => false);
+  }
+
   String _greetingName(BuildContext context) {
     try {
       final name = context.watch<AuthViewModel>().user?.displayName.trim();
@@ -172,34 +202,40 @@ class _EvaluationScreenState extends State<EvaluationScreen> {
   Widget build(BuildContext context) {
     if (!widget.isActive) return const SizedBox.shrink();
     final vm = context.watch<EvaluationViewModel>();
+    final colorScheme = Theme.of(context).colorScheme;
+    final textTheme = Theme.of(context).textTheme;
     final displayName = _greetingName(context);
+
     return Scaffold(
-      backgroundColor: Colors.white,
+      backgroundColor: colorScheme.surface,
       appBar: AppBar(
         automaticallyImplyLeading: false,
-        titleSpacing: 16,
-        title: const Row(
+        titleSpacing: AppSpacing.lg,
+        title: Row(
           children: [
-            EvaluationAsset('dashboard_brand'),
-            SizedBox(width: 7),
-            Text(
-              'LapakPindah',
-              style: TextStyle(fontSize: 16, fontWeight: FontWeight.w700),
-            ),
+            const EvaluationAsset('dashboard_brand'),
+            const SizedBox(width: 7),
+            Text('LapakPindah', style: textTheme.titleMedium),
           ],
         ),
         actions: [
-          Padding(
-            padding: const EdgeInsets.only(right: 16),
-            child: Tooltip(
-              message: 'Profil',
+          PopupMenuButton<String>(
+            tooltip: 'Profil',
+            onSelected: (value) {
+              if (value == 'logout') _logout();
+            },
+            itemBuilder: (_) => const [
+              PopupMenuItem(value: 'logout', child: Text('Keluar')),
+            ],
+            child: Padding(
+              padding: const EdgeInsets.only(right: AppSpacing.lg),
               child: Container(
                 width: 36,
                 height: 36,
                 decoration: BoxDecoration(
-                  color: const Color(0xFFF0F3FF),
+                  color: colorScheme.surfaceContainer,
                   shape: BoxShape.circle,
-                  border: Border.all(color: const Color(0xFFDBC2B0)),
+                  border: Border.all(color: colorScheme.outlineVariant),
                 ),
                 child: const Center(
                   child: EvaluationAsset('dashboard_profile_figma'),
@@ -225,7 +261,7 @@ class _EvaluationScreenState extends State<EvaluationScreen> {
                 onRefresh: vm.load,
                 child: ListView(
                   physics: const AlwaysScrollableScrollPhysics(),
-                  padding: const EdgeInsets.fromLTRB(20, 6, 20, 18),
+                  padding: const EdgeInsets.fromLTRB(20, 6, 20, 24),
                   children: [
                     Padding(
                       padding: const EdgeInsets.only(left: 2),
@@ -234,34 +270,39 @@ class _EvaluationScreenState extends State<EvaluationScreen> {
                         children: [
                           Text(
                             'Halo, $displayName',
-                            style: const TextStyle(
-                              fontSize: 12,
-                              color: Color(0xFF6B7280),
-                            ),
+                            style: textTheme.bodySmall,
                           ),
-                          const Text(
-                            'Evaluasi Lokasi',
-                            style: TextStyle(
-                              fontSize: 20,
-                              fontWeight: FontWeight.w700,
-                              color: _ink,
-                            ),
-                          ),
+                          Text('Evaluasi Lokasi', style: textTheme.titleLarge),
                         ],
                       ),
                     ),
                     const SizedBox(height: 6),
-                    _rankingCard(vm),
+                    EvaluationCard(child: RankingCardContent(vm: vm)),
                     const SizedBox(height: 6),
-                    _chartCard(vm),
+                    EvaluationCard(child: TrendCardContent(vm: vm)),
                     const SizedBox(height: 6),
-                    _targetCard(vm),
-                    const SizedBox(height: 8),
-                    _manageCard(vm),
-                    const SizedBox(height: 8),
-                    _exportPdfCard(vm, displayName),
-                    const SizedBox(height: 8),
-                    _weeklyReminderCard(vm),
+                    TargetProgressCard(
+                      vm: vm,
+                      onEditTarget: _openTarget,
+                      onDeleteTarget: _deleteTarget,
+                    ),
+                    const SizedBox(height: AppSpacing.sm),
+                    ManageTargetCard(
+                      onTap: () => _openTarget(vm.selectedLocationId),
+                    ),
+                    const SizedBox(height: AppSpacing.sm),
+                    ExportPdfCard(
+                      periodLabel: vm.periodLabel,
+                      isExporting: vm.exportingPdf,
+                      onExport: () => _exportPdf(vm, displayName),
+                    ),
+                    const SizedBox(height: AppSpacing.sm),
+                    WeeklyReminderCard(
+                      enabled: vm.weeklyReminderEnabled,
+                      isUpdating: vm.updatingReminder,
+                      onToggle: (val) => _toggleReminder(vm, val),
+                      onTestPreview: () => _testReminder(vm),
+                    ),
                   ],
                 ),
               ),
@@ -271,358 +312,4 @@ class _EvaluationScreenState extends State<EvaluationScreen> {
       ),
     );
   }
-
-  Widget _card({
-    required Widget child,
-    Color background = Colors.white,
-    Color border = const Color(0xFFF3F4F6),
-  }) => Container(
-    decoration: BoxDecoration(
-      color: background,
-      borderRadius: BorderRadius.circular(16),
-      border: Border.all(color: border),
-      boxShadow: const [
-        BoxShadow(
-          color: Color(0x15000000),
-          blurRadius: 2,
-          offset: Offset(0, 1),
-        ),
-      ],
-    ),
-    child: child,
-  );
-
-  /// Kartu peringkat dan tren dipisah agar alur target tetap mudah dibaca.
-  Widget _rankingCard(EvaluationViewModel vm) =>
-      _card(child: RankingCardContent(vm: vm));
-
-  Widget _chartCard(EvaluationViewModel vm) =>
-      _card(child: TrendCardContent(vm: vm));
-
-  /// Desain status target; tercapai jika rata-rata laba >= target per sesi.
-  Widget _targetCard(EvaluationViewModel vm) {
-    final id = vm.selectedLocationId;
-    final target = id == null ? null : vm.targetFor(id);
-    final average = id == null ? null : vm.averageFor(id);
-    final achieved =
-        target != null && average != null && average >= target.amount;
-    final name = id == null
-        ? ''
-        : vm.locations.firstWhere((l) => l.id == id).name;
-    return _card(
-      child: Padding(
-        padding: const EdgeInsets.fromLTRB(20, 18, 20, 16),
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.stretch,
-          children: [
-            Row(
-              children: [
-                const Expanded(
-                  child: Text(
-                    'Target Laba per Sesi',
-                    style: TextStyle(
-                      fontSize: 14,
-                      fontWeight: FontWeight.w700,
-                      color: _ink,
-                    ),
-                  ),
-                ),
-                if (target != null && average != null)
-                  Container(
-                    padding: const EdgeInsets.symmetric(
-                      horizontal: 8,
-                      vertical: 3,
-                    ),
-                    decoration: BoxDecoration(
-                      color: achieved
-                          ? const Color(0xFFECFDF5)
-                          : const Color(0xFFFFF7ED),
-                      borderRadius: BorderRadius.circular(6),
-                    ),
-                    child: Text(
-                      achieved ? 'Tercapai' : 'Belum tercapai',
-                      style: TextStyle(
-                        fontSize: 9,
-                        fontWeight: FontWeight.w700,
-                        color: achieved ? _green : _orange,
-                      ),
-                    ),
-                  ),
-              ],
-            ),
-            const SizedBox(height: 12),
-            if (target == null)
-              const Text(
-                'Belum ada target untuk lokasi ini.',
-                style: TextStyle(fontSize: 13, color: _muted),
-              )
-            else ...[
-              Row(
-                crossAxisAlignment: CrossAxisAlignment.end,
-                children: [
-                  Text(
-                    average == null
-                        ? 'Belum ada riwayat'
-                        : formatRupiah(average),
-                    style: const TextStyle(
-                      fontSize: 20,
-                      fontWeight: FontWeight.w900,
-                      color: _ink,
-                    ),
-                  ),
-                  const SizedBox(width: 4),
-                  Flexible(
-                    child: Padding(
-                      padding: const EdgeInsets.only(bottom: 3),
-                      child: Text(
-                        'dari ${formatCompactRupiah(target.amount.toDouble())}',
-                        style: const TextStyle(fontSize: 10, color: _muted),
-                      ),
-                    ),
-                  ),
-                ],
-              ),
-              const SizedBox(height: 10),
-              LinearProgressIndicator(
-                value: average == null
-                    ? 0
-                    : (average / target.amount).clamp(0, 1),
-                minHeight: 8,
-                backgroundColor: const Color(0xFFF3F4F6),
-                color: _orange,
-                borderRadius: BorderRadius.circular(999),
-                semanticsLabel: 'Pencapaian target laba per sesi',
-              ),
-              const SizedBox(height: 4),
-              Wrap(
-                spacing: 4,
-                children: [
-                  TextButton.icon(
-                    onPressed: vm.deleting ? null : () => _openTarget(id),
-                    icon: const Icon(Icons.edit_outlined, size: 15),
-                    label: const Text(
-                      'Ubah Target',
-                      style: TextStyle(fontSize: 11),
-                    ),
-                  ),
-                  TextButton.icon(
-                    onPressed: vm.deleting ? null : () => _delete(target, name),
-                    icon: const Icon(Icons.delete_outline, size: 15),
-                    label: Text(
-                      vm.deleting ? 'Menghapus...' : 'Hapus Target',
-                      style: const TextStyle(fontSize: 11),
-                    ),
-                  ),
-                ],
-              ),
-            ],
-          ],
-        ),
-      ),
-    );
-  }
-
-  /// Pintu masuk FR-18: tap kartu membuka form target.
-  Widget _manageCard(EvaluationViewModel vm) => _card(
-    background: const Color(0xFFFFFBEB),
-    border: const Color(0xFFFFEDD5),
-    child: InkWell(
-      borderRadius: BorderRadius.circular(16),
-      onTap: () => _openTarget(vm.selectedLocationId),
-      child: Padding(
-        padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 20),
-        child: Row(
-          children: [
-            Container(
-              width: 40,
-              height: 40,
-              decoration: BoxDecoration(
-                color: const Color(0xFFFFEDD5),
-                borderRadius: BorderRadius.circular(8),
-              ),
-              child: const Icon(Icons.track_changes, color: _orange, size: 20),
-            ),
-            const SizedBox(width: 16),
-            const Expanded(
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Text(
-                    'Kelola Target',
-                    style: TextStyle(
-                      fontSize: 14,
-                      fontWeight: FontWeight.w700,
-                      color: _ink,
-                    ),
-                  ),
-                  Text(
-                    'Atur target baru untuk pantau performa.',
-                    maxLines: 1,
-                    overflow: TextOverflow.ellipsis,
-                    style: TextStyle(fontSize: 10, color: Color(0xFF6B7280)),
-                  ),
-                ],
-              ),
-            ),
-            const SizedBox(width: 8),
-            Container(
-              width: 32,
-              height: 32,
-              decoration: BoxDecoration(
-                color: _orange,
-                borderRadius: BorderRadius.circular(8),
-              ),
-              child: const Icon(
-                Icons.chevron_right,
-                color: Colors.white,
-                size: 20,
-              ),
-            ),
-          ],
-        ),
-      ),
-    ),
-  );
-
-  /// FR-19: Ekspor laporan evaluasi ke PDF dengan indikator loading anti double-tap.
-  Widget _exportPdfCard(EvaluationViewModel vm, String ownerName) => _card(
-    child: InkWell(
-      borderRadius: BorderRadius.circular(16),
-      onTap: vm.exportingPdf ? null : () => _exportPdf(vm, ownerName),
-      child: Padding(
-        padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 16),
-        child: Row(
-          children: [
-            Container(
-              width: 40,
-              height: 40,
-              decoration: BoxDecoration(
-                color: const Color(0xFFECFDF5),
-                borderRadius: BorderRadius.circular(8),
-              ),
-              child: const Icon(
-                Icons.picture_as_pdf_outlined,
-                color: _green,
-                size: 20,
-              ),
-            ),
-            const SizedBox(width: 16),
-            Expanded(
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  const Text(
-                    'Ekspor Laporan PDF',
-                    style: TextStyle(
-                      fontSize: 14,
-                      fontWeight: FontWeight.w700,
-                      color: _ink,
-                    ),
-                  ),
-                  Text(
-                    vm.exportingPdf
-                        ? 'Menyusun dokumen PDF...'
-                        : 'Simpan & bagikan rapor periode ${vm.periodLabel}.',
-                    maxLines: 1,
-                    overflow: TextOverflow.ellipsis,
-                    style: const TextStyle(
-                      fontSize: 10,
-                      color: Color(0xFF6B7280),
-                    ),
-                  ),
-                ],
-              ),
-            ),
-            const SizedBox(width: 8),
-            if (vm.exportingPdf)
-              const SizedBox(
-                width: 24,
-                height: 24,
-                child: CircularProgressIndicator(strokeWidth: 2.5),
-              )
-            else
-              Container(
-                width: 32,
-                height: 32,
-                decoration: BoxDecoration(
-                  color: _green,
-                  borderRadius: BorderRadius.circular(8),
-                ),
-                child: const Icon(
-                  Icons.download_outlined,
-                  color: Colors.white,
-                  size: 18,
-                ),
-              ),
-          ],
-        ),
-      ),
-    ),
-  );
-
-  /// FR-20: Pengaturan notifikasi lokal mingguan (Minggu pukul 21:00 WIB).
-  Widget _weeklyReminderCard(EvaluationViewModel vm) => _card(
-    child: Padding(
-      padding: const EdgeInsets.fromLTRB(20, 14, 14, 14),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.stretch,
-        children: [
-          Row(
-            children: [
-              Container(
-                width: 40,
-                height: 40,
-                decoration: BoxDecoration(
-                  color: const Color(0xFFF0F3FF),
-                  borderRadius: BorderRadius.circular(8),
-                ),
-                child: const Icon(
-                  Icons.notifications_active_outlined,
-                  color: _ink,
-                  size: 20,
-                ),
-              ),
-              const SizedBox(width: 16),
-              const Expanded(
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Text(
-                      'Pengingat Mingguan',
-                      style: TextStyle(
-                        fontSize: 14,
-                        fontWeight: FontWeight.w700,
-                        color: _ink,
-                      ),
-                    ),
-                    Text(
-                      'Setiap Minggu, pukul 21:00 WIB',
-                      style: TextStyle(fontSize: 10, color: Color(0xFF6B7280)),
-                    ),
-                  ],
-                ),
-              ),
-              Switch(
-                value: vm.weeklyReminderEnabled,
-                onChanged: vm.updatingReminder
-                    ? null
-                    : (val) => _toggleReminder(vm, val),
-              ),
-            ],
-          ),
-          Align(
-            alignment: Alignment.centerRight,
-            child: TextButton.icon(
-              onPressed: () => _testReminder(vm),
-              icon: const Icon(Icons.notifications_outlined, size: 15),
-              label: const Text(
-                'Tes Notifikasi',
-                style: TextStyle(fontSize: 11),
-              ),
-            ),
-          ),
-        ],
-      ),
-    ),
-  );
 }

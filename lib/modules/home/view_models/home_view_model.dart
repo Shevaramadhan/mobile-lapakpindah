@@ -11,8 +11,11 @@ import 'package:lapakpindah/modules/home/repositories/home_repository.dart';
 /// ViewModel menyimpan state tampilan dan memberi tahu View lewat
 /// `notifyListeners()` setiap kali state berubah.
 class HomeViewModel extends ChangeNotifier {
-  // ── Sumber data ──
-  final _repository = HomeRepository();
+  HomeViewModel({HomeRepository? repository})
+    : _repository = repository ?? HomeRepository();
+
+  // ── Sumber data (Dependency Injection lewat constructor) ──
+  final HomeRepository _repository;
 
   // ── State ──
   ViewStatus _status = ViewStatus.loading;

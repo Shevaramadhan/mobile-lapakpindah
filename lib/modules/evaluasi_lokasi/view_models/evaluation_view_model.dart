@@ -17,6 +17,9 @@ import '../services/evaluation_pdf_service.dart';
 import '../services/weekly_reminder_service.dart';
 
 /// State halaman Evaluasi: lokasi, peringkat, grafik tren, target, PDF, dan pengingat mingguan.
+///
+/// Seluruh field state dienkapsulasi sebagai private dengan getter read-only
+/// agar perubahan state selalu mengalir satu arah lewat method ViewModel (MVVM).
 class EvaluationViewModel extends ChangeNotifier {
   EvaluationViewModel({
     required this.locationsRepository,
@@ -36,36 +39,52 @@ class EvaluationViewModel extends ChangeNotifier {
   final WeeklyReminderService _reminderService;
   final DateTime Function() _now;
 
-  ViewStatus status = ViewStatus.loading;
-  String errorMessage = '';
-  List<Location> locations = [];
-  List<ProfitTarget> targets = [];
+  // ── State private (hanya diubah melalui method ViewModel) ──
+  ViewStatus _status = ViewStatus.loading;
+  String _errorMessage = '';
+  List<Location> _locations = [];
+  List<ProfitTarget> _targets = [];
   List<SessionProfit> _sessions = [];
   List<LocationRanking> _remoteRankings = [];
   List<ProfitPoint> _remotePoints = [];
-  String? selectedLocationId;
-  EvaluationPeriod period = EvaluationPeriod.week;
-  TrendGrouping get grouping => period == EvaluationPeriod.week
-      ? TrendGrouping.daily
-      : TrendGrouping.weekly;
-  String get periodLabel => switch (period) {
-    EvaluationPeriod.week => '7 Hari Terakhir',
-    EvaluationPeriod.month => 'Bulan Ini',
-    EvaluationPeriod.all => 'Semua Riwayat',
-  };
-  bool deleting = false;
-  bool exportingPdf = false;
-  String? lastExportedPdfPath;
-  bool weeklyReminderEnabled = false;
-  bool updatingReminder = false;
+  String? _selectedLocationId;
+  EvaluationPeriod _period = EvaluationPeriod.week;
+  bool _deleting = false;
+  bool _exportingPdf = false;
+  String? _lastExportedPdfPath;
+  bool _weeklyReminderEnabled = false;
+  bool _updatingReminder = false;
   int _request = 0;
   int _trendRequest = 0;
   bool _disposed = false;
 
+  // ── Getter read-only untuk View ──
+  ViewStatus get status => _status;
+  String get errorMessage => _errorMessage;
+  List<Location> get locations => List.unmodifiable(_locations);
+  List<ProfitTarget> get targets => List.unmodifiable(_targets);
+  String? get selectedLocationId => _selectedLocationId;
+  EvaluationPeriod get period => _period;
+  bool get deleting => _deleting;
+  bool get exportingPdf => _exportingPdf;
+  String? get lastExportedPdfPath => _lastExportedPdfPath;
+  bool get weeklyReminderEnabled => _weeklyReminderEnabled;
+  bool get updatingReminder => _updatingReminder;
+
+  TrendGrouping get grouping => _period == EvaluationPeriod.week
+      ? TrendGrouping.daily
+      : TrendGrouping.weekly;
+
+  String get periodLabel => switch (_period) {
+    EvaluationPeriod.week => '7 Hari Terakhir',
+    EvaluationPeriod.month => 'Bulan Ini',
+    EvaluationPeriod.all => 'Semua Riwayat',
+  };
+
   ({DateTime? from, DateTime? to}) _currentRange() {
-    if (period == EvaluationPeriod.all) return (from: null, to: null);
+    if (_period == EvaluationPeriod.all) return (from: null, to: null);
     final today = _now();
-    final start = switch (period) {
+    final start = switch (_period) {
       EvaluationPeriod.week => DateTime(today.year, today.month, today.day - 6),
       EvaluationPeriod.month => DateTime(today.year, today.month, 1),
       EvaluationPeriod.all => DateTime(1970),
@@ -77,7 +96,7 @@ class EvaluationViewModel extends ChangeNotifier {
   /// Ambil ulang data setelah form target ditutup atau layar aktif kembali.
   Future<void> load() async {
     final request = ++_request;
-    status = ViewStatus.loading;
+    _status = ViewStatus.loading;
     notifyListeners();
     try {
       if (repository.isRemote) {
@@ -93,18 +112,18 @@ class EvaluationViewModel extends ChangeNotifier {
         final newTargets = await targetsRepository.fetchAll();
         if (_disposed || request != _request) return;
 
-        locations = newLocations;
+        _locations = newLocations;
         _remoteRankings = newRankings;
-        targets = newTargets;
-        if (!locations.any((l) => l.id == selectedLocationId)) {
-          selectedLocationId =
+        _targets = newTargets;
+        if (!_locations.any((l) => l.id == _selectedLocationId)) {
+          _selectedLocationId =
               newRankings.where((r) => r.hasSessions).firstOrNull?.locationId ??
-              locations.firstOrNull?.id;
+              _locations.firstOrNull?.id;
         }
 
-        if (selectedLocationId != null) {
+        if (_selectedLocationId != null) {
           final newPoints = await repository.fetchTrend(
-            locationId: selectedLocationId!,
+            locationId: _selectedLocationId!,
             grouping: grouping,
             from: range.from,
             to: range.to,
@@ -120,16 +139,16 @@ class EvaluationViewModel extends ChangeNotifier {
         final newTargets = await targetsRepository.fetchAll();
         if (_disposed || request != _request) return;
 
-        locations = newLocations;
+        _locations = newLocations;
         _sessions = newSessions;
-        targets = newTargets;
-        if (!locations.any((l) => l.id == selectedLocationId)) {
-          selectedLocationId = locations.firstOrNull?.id;
+        _targets = newTargets;
+        if (!_locations.any((l) => l.id == _selectedLocationId)) {
+          _selectedLocationId = _locations.firstOrNull?.id;
         }
       }
 
       if (_disposed || request != _request) return;
-      status = ViewStatus.success;
+      _status = ViewStatus.success;
       notifyListeners();
       // Sinkronkan preferensi notifikasi mingguan tanpa menahan render layar evaluasi.
       unawaited(refreshWeeklyReminder());
@@ -142,8 +161,8 @@ class EvaluationViewModel extends ChangeNotifier {
         error: e,
         stackTrace: st,
       );
-      errorMessage = e.message;
-      status = ViewStatus.error;
+      _errorMessage = e.message;
+      _status = ViewStatus.error;
     } catch (e, st) {
       if (_disposed || request != _request) return;
       AppLogger.error(
@@ -152,8 +171,8 @@ class EvaluationViewModel extends ChangeNotifier {
         error: e,
         stackTrace: st,
       );
-      errorMessage = 'Data evaluasi gagal dimuat. Coba lagi.';
-      status = ViewStatus.error;
+      _errorMessage = 'Data evaluasi gagal dimuat. Coba lagi.';
+      _status = ViewStatus.error;
     }
     notifyListeners();
   }
@@ -162,7 +181,7 @@ class EvaluationViewModel extends ChangeNotifier {
   List<LocationRanking> get rankings {
     if (repository.isRemote) return List.unmodifiable(_remoteRankings);
     final items = <LocationRanking>[];
-    for (final location in locations) {
+    for (final location in _locations) {
       final sessions = sessionsFor(location.id);
       final totalSales = sessions.fold<int>(0, (sum, s) => sum + s.revenue);
       final totalExpense = sessions.fold<int>(0, (sum, s) => sum + s.expense);
@@ -195,7 +214,7 @@ class EvaluationViewModel extends ChangeNotifier {
   List<SessionProfit> sessionsFor(String locationId) {
     // Filter week/month/all hanya memilih sesi untuk analisis; target tetap per sesi.
     final today = _now();
-    final start = switch (period) {
+    final start = switch (_period) {
       EvaluationPeriod.week => DateTime(today.year, today.month, today.day - 6),
       EvaluationPeriod.month => DateTime(today.year, today.month, 1),
       EvaluationPeriod.all => DateTime(1970),
@@ -241,18 +260,25 @@ class EvaluationViewModel extends ChangeNotifier {
   List<ProfitPoint> get points {
     if (repository.isRemote) return List.unmodifiable(_remotePoints);
     return groupProfits(
-      selectedLocationId == null ? [] : sessionsFor(selectedLocationId!),
+      _selectedLocationId == null ? [] : sessionsFor(_selectedLocationId!),
       grouping,
     );
   }
 
   /// Target aktif untuk lokasi yang sedang ditampilkan.
   ProfitTarget? targetFor(String id) =>
-      targets.where((t) => t.locationId == id).firstOrNull;
+      _targets.where((t) => t.locationId == id).firstOrNull;
+
+  /// Nama lokasi yang sedang terpilih, atau null bila belum ada lokasi.
+  String? get selectedLocationName {
+    final id = _selectedLocationId;
+    if (id == null) return null;
+    return _locations.where((l) => l.id == id).firstOrNull?.name;
+  }
 
   /// Event pilihan lokasi: ranking, grafik, dan kartu target ikut berubah.
   void selectLocation(String? id) {
-    selectedLocationId = id;
+    _selectedLocationId = id;
     notifyListeners();
     if (repository.isRemote) {
       _refreshTrend();
@@ -261,7 +287,7 @@ class EvaluationViewModel extends ChangeNotifier {
 
   /// Event filter periode; grafik mingguan mengikuti periode selain 7 hari.
   void selectPeriod(EvaluationPeriod value) {
-    period = value;
+    _period = value;
     notifyListeners();
     if (repository.isRemote) {
       load();
@@ -269,7 +295,7 @@ class EvaluationViewModel extends ChangeNotifier {
   }
 
   Future<void> _refreshTrend() async {
-    final id = selectedLocationId;
+    final id = _selectedLocationId;
     if (id == null) {
       _remotePoints = [];
       notifyListeners();
@@ -301,7 +327,7 @@ class EvaluationViewModel extends ChangeNotifier {
   Future<EvaluationReport> fetchReport() {
     final range = _currentRange();
     return repository.fetchReport(
-      locations: locations,
+      locations: _locations,
       from: range.from,
       to: range.to,
     );
@@ -310,8 +336,8 @@ class EvaluationViewModel extends ChangeNotifier {
   /// FR-19: Ekspor laporan evaluasi ke file PDF di penyimpanan perangkat.
   /// Menahan tombol dengan `exportingPdf` agar tidak ditekan beruntun.
   Future<File?> exportPdf({required String ownerName}) async {
-    if (exportingPdf) return null;
-    exportingPdf = true;
+    if (_exportingPdf) return null;
+    _exportingPdf = true;
     notifyListeners();
     try {
       final report = await fetchReport();
@@ -322,7 +348,7 @@ class EvaluationViewModel extends ChangeNotifier {
         generatedAt: _now(),
       );
       if (_disposed) return null;
-      lastExportedPdfPath = file.path;
+      _lastExportedPdfPath = file.path;
       return file;
     } catch (e, st) {
       AppLogger.error(
@@ -333,7 +359,7 @@ class EvaluationViewModel extends ChangeNotifier {
       );
       return null;
     } finally {
-      exportingPdf = false;
+      _exportingPdf = false;
       if (!_disposed) notifyListeners();
     }
   }
@@ -358,8 +384,8 @@ class EvaluationViewModel extends ChangeNotifier {
   Future<void> refreshWeeklyReminder() async {
     try {
       final enabled = await _reminderService.isEnabled();
-      if (_disposed || enabled == weeklyReminderEnabled) return;
-      weeklyReminderEnabled = enabled;
+      if (_disposed || enabled == _weeklyReminderEnabled) return;
+      _weeklyReminderEnabled = enabled;
       notifyListeners();
     } catch (_) {
       // Abaikan jika SharedPreferences belum tersedia di environment pengujian terisolasi.
@@ -368,13 +394,13 @@ class EvaluationViewModel extends ChangeNotifier {
 
   /// FR-20: Mengaktifkan atau menonaktifkan pengingat evaluasi mingguan (Minggu 21:00).
   Future<bool> toggleWeeklyReminder(bool enabled) async {
-    if (updatingReminder) return false;
-    updatingReminder = true;
+    if (_updatingReminder) return false;
+    _updatingReminder = true;
     notifyListeners();
     try {
       await _reminderService.setEnabled(enabled);
       if (_disposed) return false;
-      weeklyReminderEnabled = enabled;
+      _weeklyReminderEnabled = enabled;
       return true;
     } catch (e, st) {
       AppLogger.error(
@@ -385,7 +411,7 @@ class EvaluationViewModel extends ChangeNotifier {
       );
       return false;
     } finally {
-      updatingReminder = false;
+      _updatingReminder = false;
       if (!_disposed) notifyListeners();
     }
   }
@@ -408,13 +434,13 @@ class EvaluationViewModel extends ChangeNotifier {
 
   /// Hapus target, bukan lokasi atau riwayat laba.
   Future<bool> deleteTarget(ProfitTarget target) async {
-    if (deleting) return false;
-    deleting = true;
+    if (_deleting) return false;
+    _deleting = true;
     notifyListeners();
     try {
       await targetsRepository.delete(target.id);
       if (_disposed) return false;
-      targets = targets.where((t) => t.id != target.id).toList();
+      _targets = _targets.where((t) => t.id != target.id).toList();
       return true;
     } catch (e, st) {
       AppLogger.error(
@@ -425,7 +451,7 @@ class EvaluationViewModel extends ChangeNotifier {
       );
       return false;
     } finally {
-      deleting = false;
+      _deleting = false;
       if (!_disposed) notifyListeners();
     }
   }

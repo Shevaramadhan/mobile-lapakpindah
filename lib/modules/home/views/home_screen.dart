@@ -1,3 +1,4 @@
+import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 import 'package:lapakpindah/core/theme/app_spacing.dart';
@@ -164,11 +165,12 @@ class _HomeScreenState extends State<HomeScreen> {
           tooltip: 'Profil',
           onSelected: _onProfileMenuSelected,
           itemBuilder: (context) => [
-            CheckedPopupMenuItem(
-              value: 'error',
-              checked: _simulateError,
-              child: const Text('Simulasikan error'),
-            ),
+            if (kDebugMode)
+              CheckedPopupMenuItem(
+                value: 'error',
+                checked: _simulateError,
+                child: const Text('Simulasikan error'),
+              ),
             const PopupMenuItem(value: 'logout', child: Text('Keluar')),
           ],
           // Avatar bulat bergaris seperti desain
