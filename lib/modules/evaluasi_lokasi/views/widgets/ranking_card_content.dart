@@ -1,137 +1,155 @@
 import 'package:flutter/material.dart';
 
+import '../../../../core/theme/app_colors.dart';
+import '../../../../core/theme/app_spacing.dart';
 import '../../../../core/utils/format_rupiah.dart';
 import '../../view_models/evaluation_view_model.dart';
 
-/// Isi visual kartu peringkat; bingkai kartu tetap dibuat layar Evaluasi.
+/// Isi visual kartu peringkat lokasi; bingkai kartu dibuat layar Evaluasi (FR-16).
 class RankingCardContent extends StatelessWidget {
   const RankingCardContent({super.key, required this.vm});
   final EvaluationViewModel vm;
 
-  static const _ink = Color(0xFF1E293B);
-  static const _muted = Color(0xFF9CA3AF);
-  static const _orange = Color(0xFFB45309);
-  static const _green = Color(0xFF059669);
-
   @override
   Widget build(BuildContext context) {
+    final colorScheme = Theme.of(context).colorScheme;
+    final textTheme = Theme.of(context).textTheme;
     final ranked = vm.rankings.where((r) => r.hasSessions).toList();
+
     return Padding(
       padding: const EdgeInsets.fromLTRB(20, 18, 20, 18),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
-          const Row(
+          Row(
             children: [
               Expanded(
                 child: Text(
                   'Peringkat Lokasi',
-                  style: TextStyle(
-                    fontSize: 14,
-                    fontWeight: FontWeight.w700,
-                    color: _ink,
-                  ),
+                  style: textTheme.titleSmall?.copyWith(fontSize: 14),
                 ),
               ),
               Text(
                 'LABA RATA-RATA',
-                style: TextStyle(
+                style: textTheme.labelSmall?.copyWith(
                   fontSize: 10,
-                  fontWeight: FontWeight.w700,
-                  letterSpacing: .5,
-                  color: _muted,
+                  letterSpacing: 0.5,
                 ),
               ),
             ],
           ),
           const SizedBox(height: 18),
           if (ranked.isEmpty)
-            const SizedBox(
+            SizedBox(
               height: 98,
               child: Center(
                 child: Text(
                   'Belum ada sesi selesai untuk dibandingkan.',
-                  style: TextStyle(fontSize: 12, color: _muted),
+                  style: textTheme.bodySmall,
                 ),
               ),
             )
           else
-            for (var i = 0; i < ranked.length && i < 2; i++) ...[
+            for (var i = 0; i < ranked.length; i++) ...[
               if (i > 0)
                 const Padding(
-                  padding: EdgeInsets.symmetric(vertical: 12),
-                  child: Divider(height: 1, color: Color(0xFFF9FAFB)),
+                  padding: EdgeInsets.symmetric(vertical: AppSpacing.md),
+                  child: Divider(height: 1),
                 ),
               InkWell(
+                borderRadius: BorderRadius.circular(
+                  AppSpacing.borderRadiusCard,
+                ),
                 onTap: () => vm.selectLocation(ranked[i].locationId),
-                child: Row(
-                  children: [
-                    Container(
-                      width: 32,
-                      height: 32,
-                      alignment: Alignment.center,
-                      decoration: BoxDecoration(
-                        color: i == 0
-                            ? const Color(0xFFFFF7ED)
-                            : const Color(0xFFF9FAFB),
-                        borderRadius: BorderRadius.circular(8),
-                      ),
-                      child: Text(
-                        '${i + 1}',
-                        style: TextStyle(
-                          fontSize: 14,
-                          fontWeight: FontWeight.w700,
-                          color: i == 0 ? _orange : _muted,
+                child: Container(
+                  padding: const EdgeInsets.symmetric(
+                    horizontal: AppSpacing.xs,
+                    vertical: AppSpacing.xs,
+                  ),
+                  decoration: ranked[i].locationId == vm.selectedLocationId
+                      ? BoxDecoration(
+                          color: colorScheme.primaryContainer.withValues(
+                            alpha: 0.35,
+                          ),
+                          borderRadius: BorderRadius.circular(
+                            AppSpacing.borderRadiusCard,
+                          ),
+                        )
+                      : null,
+                  child: Row(
+                    children: [
+                      Container(
+                        width: 32,
+                        height: 32,
+                        alignment: Alignment.center,
+                        decoration: BoxDecoration(
+                          color: i == 0
+                              ? AppColors.warningContainer
+                              : colorScheme.surfaceContainer,
+                          borderRadius: BorderRadius.circular(
+                            AppSpacing.borderRadiusCard,
+                          ),
+                        ),
+                        child: Text(
+                          '${i + 1}',
+                          style: textTheme.titleSmall?.copyWith(
+                            fontSize: 14,
+                            color: i == 0
+                                ? colorScheme.onPrimaryContainer
+                                : colorScheme.onSurfaceVariant,
+                          ),
                         ),
                       ),
-                    ),
-                    const SizedBox(width: 12),
-                    Expanded(
-                      child: Column(
-                        crossAxisAlignment: CrossAxisAlignment.start,
+                      const SizedBox(width: AppSpacing.md),
+                      Expanded(
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            Text(
+                              ranked[i].locationName,
+                              maxLines: 1,
+                              overflow: TextOverflow.ellipsis,
+                              style: textTheme.titleSmall?.copyWith(
+                                fontSize: 14,
+                              ),
+                            ),
+                            Text(
+                              '${ranked[i].sessionCount} sesi',
+                              style: textTheme.labelMedium?.copyWith(
+                                fontSize: 10,
+                              ),
+                            ),
+                          ],
+                        ),
+                      ),
+                      const SizedBox(width: AppSpacing.sm),
+                      Column(
+                        crossAxisAlignment: CrossAxisAlignment.end,
                         children: [
                           Text(
-                            ranked[i].locationName,
-                            maxLines: 1,
-                            overflow: TextOverflow.ellipsis,
-                            style: const TextStyle(
+                            formatCompactRupiah(
+                              ranked[i].averageProfitPerSession,
+                            ),
+                            style: textTheme.titleSmall?.copyWith(
                               fontSize: 14,
-                              fontWeight: FontWeight.w700,
-                              color: _ink,
+                              color: i == 0
+                                  ? AppColors.success
+                                  : colorScheme.onSurface,
                             ),
                           ),
                           Text(
-                            '${ranked[i].sessionCount} sesi',
-                            style: const TextStyle(fontSize: 10, color: _muted),
+                            i == 0 ? 'TERTINGGI' : 'PER SESI',
+                            style: textTheme.labelSmall?.copyWith(
+                              fontSize: 9,
+                              color: i == 0
+                                  ? AppColors.success
+                                  : colorScheme.onSurfaceVariant,
+                            ),
                           ),
                         ],
                       ),
-                    ),
-                    const SizedBox(width: 8),
-                    Column(
-                      crossAxisAlignment: CrossAxisAlignment.end,
-                      children: [
-                        Text(
-                          formatCompactRupiah(
-                            ranked[i].averageProfitPerSession,
-                          ),
-                          style: TextStyle(
-                            fontSize: 14,
-                            fontWeight: FontWeight.w700,
-                            color: i == 0 ? _green : _ink,
-                          ),
-                        ),
-                        Text(
-                          i == 0 ? 'TERTINGGI' : 'PER SESI',
-                          style: TextStyle(
-                            fontSize: 9,
-                            fontWeight: FontWeight.w700,
-                            color: i == 0 ? _green : _muted,
-                          ),
-                        ),
-                      ],
-                    ),
-                  ],
+                    ],
+                  ),
                 ),
               ),
             ],
