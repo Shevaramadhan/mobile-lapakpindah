@@ -15,10 +15,7 @@ class RankingCardContent extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final ranked =
-        vm.locations.where((l) => vm.averageFor(l.id) != null).toList()..sort(
-          (a, b) => vm.averageFor(b.id)!.compareTo(vm.averageFor(a.id)!),
-        );
+    final ranked = vm.rankings.where((r) => r.hasSessions).toList();
     return Padding(
       padding: const EdgeInsets.fromLTRB(20, 18, 20, 18),
       child: Column(
@@ -66,7 +63,7 @@ class RankingCardContent extends StatelessWidget {
                   child: Divider(height: 1, color: Color(0xFFF9FAFB)),
                 ),
               InkWell(
-                onTap: () => vm.selectLocation(ranked[i].id),
+                onTap: () => vm.selectLocation(ranked[i].locationId),
                 child: Row(
                   children: [
                     Container(
@@ -94,7 +91,7 @@ class RankingCardContent extends StatelessWidget {
                         crossAxisAlignment: CrossAxisAlignment.start,
                         children: [
                           Text(
-                            ranked[i].name,
+                            ranked[i].locationName,
                             maxLines: 1,
                             overflow: TextOverflow.ellipsis,
                             style: const TextStyle(
@@ -104,7 +101,7 @@ class RankingCardContent extends StatelessWidget {
                             ),
                           ),
                           Text(
-                            '${vm.sessionsFor(ranked[i].id).length} sesi selesai',
+                            '${ranked[i].sessionCount} sesi',
                             style: const TextStyle(fontSize: 10, color: _muted),
                           ),
                         ],
@@ -115,7 +112,9 @@ class RankingCardContent extends StatelessWidget {
                       crossAxisAlignment: CrossAxisAlignment.end,
                       children: [
                         Text(
-                          formatCompactRupiah(vm.averageFor(ranked[i].id)!),
+                          formatCompactRupiah(
+                            ranked[i].averageProfitPerSession,
+                          ),
                           style: TextStyle(
                             fontSize: 14,
                             fontWeight: FontWeight.w700,

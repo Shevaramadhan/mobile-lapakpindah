@@ -5,6 +5,7 @@ import '../../../core/utils/format_rupiah.dart';
 import '../../../core/utils/view_status.dart';
 import '../../../core/widgets/state_views.dart';
 import '../../../routes/app_routes.dart';
+import '../../auth/view_models/auth_view_model.dart';
 import '../models/profit_target.dart';
 import '../view_models/evaluation_view_model.dart';
 import 'widgets/evaluation_widgets.dart';
@@ -95,10 +96,21 @@ class _EvaluationScreenState extends State<EvaluationScreen> {
     );
   }
 
+  String _greetingName(BuildContext context) {
+    try {
+      final name = context.watch<AuthViewModel>().user?.displayName.trim();
+      if (name != null && name.isNotEmpty) return name;
+    } on ProviderNotFoundException {
+      // Memungkinkan widget test terisolasi berjalan tanpa AuthViewModel.
+    }
+    return 'Pemilik Lapak';
+  }
+
   @override
   Widget build(BuildContext context) {
     if (!widget.isActive) return const SizedBox.shrink();
     final vm = context.watch<EvaluationViewModel>();
+    final displayName = _greetingName(context);
     return Scaffold(
       backgroundColor: Colors.white,
       appBar: AppBar(
@@ -153,19 +165,19 @@ class _EvaluationScreenState extends State<EvaluationScreen> {
                   physics: const AlwaysScrollableScrollPhysics(),
                   padding: const EdgeInsets.fromLTRB(20, 6, 20, 18),
                   children: [
-                    const Padding(
-                      padding: EdgeInsets.only(left: 2),
+                    Padding(
+                      padding: const EdgeInsets.only(left: 2),
                       child: Column(
                         crossAxisAlignment: CrossAxisAlignment.start,
                         children: [
                           Text(
-                            'Halo, Bang Radit',
-                            style: TextStyle(
+                            'Halo, $displayName',
+                            style: const TextStyle(
                               fontSize: 12,
                               color: Color(0xFF6B7280),
                             ),
                           ),
-                          Text(
+                          const Text(
                             'Evaluasi Lokasi',
                             style: TextStyle(
                               fontSize: 20,
