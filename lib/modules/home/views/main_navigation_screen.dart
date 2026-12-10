@@ -6,12 +6,19 @@ import 'package:lapakpindah/modules/pengeluaran/views/pengeluaran_screen.dart';
 import 'package:lapakpindah/modules/penjualan/views/sale_screen.dart';
 import 'package:lapakpindah/modules/evaluasi_lokasi/views/evaluation_screen.dart';
 
-/// Screen utama setelah login: bottom navigation 5 tab.
+/// Screen utama setelah login dengan navigasi adaptif 5 tab (M3: Adaptive UI).
 ///
-/// Tab 0 = Beranda (dashboard). Tab 1 = Lokasi (Modul 1).
-/// Tab 2 = Biaya; tab 3 = Penjualan; tab 4 = Evaluasi (FR-17/FR-18).
+/// - Layar compact/medium (`< 840px`): menampilkan bottom navigation bar.
+/// - Layar tablet lebar/desktop (`>= 840px`): menampilkan `NavigationRail` di sisi kiri
+///   (dan mode extended dengan label samping pada `>= 1024px`).
+///
+/// Tab 0 = Beranda, Tab 1 = Lokasi, Tab 2 = Biaya, Tab 3 = Penjualan, Tab 4 = Evaluasi.
 class MainNavigationScreen extends StatefulWidget {
   const MainNavigationScreen({super.key});
+
+  /// Breakpoint Material 3 Expanded untuk beralih dari Bottom Nav ke NavigationRail.
+  static const double railBreakpoint = 840;
+  static const double extendedRailBreakpoint = 1024;
 
   @override
   State<MainNavigationScreen> createState() => _MainNavigationScreenState();
@@ -27,6 +34,10 @@ class _MainNavigationScreenState extends State<MainNavigationScreen> {
     _NavItemData(icon: Icons.bar_chart, label: 'Evaluasi'),
   ];
 
+  /// Key menjaga [IndexedStack] tidak ter-remount saat ukuran layar berubah
+  /// melintasi breakpoint HP ↔ Tablet.
+  final _tabsKey = GlobalKey();
+
   /// Tab yang sedang aktif.
   int _currentIndex = 0;
 
@@ -34,22 +45,71 @@ class _MainNavigationScreenState extends State<MainNavigationScreen> {
 
   @override
   Widget build(BuildContext context) {
-    return Scaffold(
-      // IndexedStack: semua tab tetap hidup, sehingga state tiap tab
-      // (misal posisi scroll) tidak hilang saat berpindah tab.
-      body: IndexedStack(
-        index: _currentIndex,
-        children: [
-          HomeScreen(onNavigateToTab: _onTabSelected),
-          const LocationListScreen(), // Modul 1: Daftar Lokasi
-          PengeluaranScreen(
-            onNavigateToLocationTab: () => _onTabSelected(1),
-          ), // Modul 2: Daftar Pengeluaran
-          const SaleScreen(),
-          EvaluationScreen(isActive: _currentIndex == 4),
-        ],
-      ),
-      bottomNavigationBar: _buildBottomNavBar(),
+    // IndexedStack menjaga state tiap tab (misal posisi scroll) tetap hidup saat pindah tab.
+    final tabContent = IndexedStack(
+      key: _tabsKey,
+      index: _currentIndex,
+      children: [
+        HomeScreen(onNavigateToTab: _onTabSelected),
+        const LocationListScreen(), // Modul 1: Daftar Lokasi
+        PengeluaranScreen(
+          onNavigateToLocationTab: () => _onTabSelected(1),
+        ), // Modul 2: Daftar Pengeluaran
+        const SaleScreen(), // Modul 3: Pencatatan Penjualan
+        EvaluationScreen(isActive: _currentIndex == 4), // Modul 4: Evaluasi
+      ],
+    );
+
+    return LayoutBuilder(
+      builder: (context, constraints) {
+        final useRail =
+            constraints.maxWidth >= MainNavigationScreen.railBreakpoint;
+        final extended =
+            constraints.maxWidth >= MainNavigationScreen.extendedRailBreakpoint;
+        final colorScheme = Theme.of(context).colorScheme;
+        final textTheme = Theme.of(context).textTheme;
+
+        return Scaffold(
+          body: Row(
+            children: [
+              if (useRail) ...[
+                NavigationRail(
+                  selectedIndex: _currentIndex,
+                  onDestinationSelected: _onTabSelected,
+                  extended: extended,
+                  labelType: extended
+                      ? NavigationRailLabelType.none
+                      : NavigationRailLabelType.all,
+                  backgroundColor: colorScheme.surface,
+                  indicatorColor: colorScheme.primaryContainer,
+                  selectedIconTheme: IconThemeData(
+                    color: colorScheme.onPrimaryContainer,
+                  ),
+                  unselectedIconTheme: IconThemeData(
+                    color: colorScheme.onSurfaceVariant,
+                  ),
+                  selectedLabelTextStyle: textTheme.labelSmall?.copyWith(
+                    color: colorScheme.onPrimaryContainer,
+                  ),
+                  unselectedLabelTextStyle: textTheme.labelSmall?.copyWith(
+                    color: colorScheme.onSurfaceVariant,
+                  ),
+                  destinations: [
+                    for (final tab in _tabs)
+                      NavigationRailDestination(
+                        icon: Icon(tab.icon),
+                        label: Text(tab.label),
+                      ),
+                  ],
+                ),
+                const VerticalDivider(width: 1),
+              ],
+              Expanded(child: tabContent),
+            ],
+          ),
+          bottomNavigationBar: useRail ? null : _buildBottomNavBar(),
+        );
+      },
     );
   }
 

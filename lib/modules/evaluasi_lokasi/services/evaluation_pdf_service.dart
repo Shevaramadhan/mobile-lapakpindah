@@ -36,13 +36,13 @@ class EvaluationPdfService {
       author: ownerName,
     );
 
-    const accent = PdfColor.fromInt(0xFFB45309);
-    const ink = PdfColor.fromInt(0xFF1E293B);
-    const muted = PdfColor.fromInt(0xFF6B7280);
-    const lightBg = PdfColor.fromInt(0xFFF8FAFC);
-    const border = PdfColor.fromInt(0xFFE2E8F0);
-    const green = PdfColor.fromInt(0xFF059669);
-    const red = PdfColor.fromInt(0xFFDC2626);
+    const accent = PdfColor.fromInt(0xFFB15F00);
+    const ink = PdfColor.fromInt(0xFF111C2D);
+    const muted = PdfColor.fromInt(0xFF565E74);
+    const lightBg = PdfColor.fromInt(0xFFF9F9FF);
+    const border = PdfColor.fromInt(0xFFDBC2B0);
+    const green = PdfColor.fromInt(0xFF006948);
+    const red = PdfColor.fromInt(0xFFBA1A1A);
 
     doc.addPage(
       pw.MultiPage(
