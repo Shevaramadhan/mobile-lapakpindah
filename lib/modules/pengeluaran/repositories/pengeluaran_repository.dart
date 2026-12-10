@@ -1,8 +1,13 @@
+import 'package:lapakpindah/core/database/db_helper.dart';
+import 'package:lapakpindah/core/network/api_client.dart';
 import 'package:lapakpindah/core/services/notification_service.dart';
+import 'package:lapakpindah/core/utils/app_logger.dart';
 import 'package:lapakpindah/modules/pengeluaran/models/expense.dart';
 import 'package:lapakpindah/modules/pengeluaran/models/expense_limit.dart';
 import 'package:lapakpindah/modules/pengeluaran/models/location_fixed_cost.dart';
 import 'package:lapakpindah/modules/pengeluaran/models/session_info.dart';
+import 'package:lapakpindah/modules/pengeluaran/repositories/remote_pengeluaran_repository.dart';
+import 'package:lapakpindah/modules/pengeluaran/repositories/sqlite_pengeluaran_cache.dart';
 
 /// Error dari proses data pengeluaran (pesan siap ditampilkan ke pengguna).
 class PengeluaranException implements Exception {
@@ -19,6 +24,18 @@ class PengeluaranException implements Exception {
 /// - [LocalPengeluaranRepository]: data contoh di memori (untuk mode tanpa server & tes).
 /// - `RemotePengeluaranRepository`: terhubung ke backend Express via `ApiClient`.
 abstract class PengeluaranRepository {
+  /// Memilih versi server + cache SQLite jika `API_BASE_URL` terkonfigurasi.
+  static PengeluaranRepository auto({ApiClient? api, DbHelper? dbHelper}) {
+    final client = api ?? ApiClient.shared;
+    if (client != null) {
+      return RemotePengeluaranRepository(
+        client,
+        cache: SqlitePengeluaranCache(dbHelper: dbHelper),
+      );
+    }
+    return LocalPengeluaranRepository();
+  }
+
   Future<SessionInfo?> getActiveSession();
 
   Future<List<Expense>> applyLocationFixedCostsToSession({
@@ -635,7 +652,14 @@ class LocalPengeluaranRepository implements PengeluaranRepository {
           total: total,
           limit: limit.limitAmount,
         );
-      } catch (_) {}
+      } catch (e, st) {
+        AppLogger.error(
+          'Notifikasi batas pengeluaran tidak aktif di lingkungan ini',
+          tag: 'pengeluaran.notif',
+          error: e,
+          stackTrace: st,
+        );
+      }
     }
   }
 }

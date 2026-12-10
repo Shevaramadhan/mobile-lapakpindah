@@ -1,18 +1,22 @@
 import 'package:lapakpindah/core/network/api_client.dart';
 import 'package:lapakpindah/core/network/api_config.dart';
+import 'package:lapakpindah/core/network/api_exception.dart';
 import 'package:lapakpindah/modules/pengeluaran/models/expense.dart';
 import 'package:lapakpindah/modules/pengeluaran/models/expense_limit.dart';
 import 'package:lapakpindah/modules/pengeluaran/models/location_fixed_cost.dart';
 import 'package:lapakpindah/modules/pengeluaran/models/session_info.dart';
 import 'package:lapakpindah/modules/pengeluaran/repositories/pengeluaran_repository.dart';
+import 'package:lapakpindah/modules/pengeluaran/repositories/sqlite_pengeluaran_cache.dart';
 
-/// Implementasi remote repository Modul 2 yang terhubung ke backend Express via [ApiClient].
+/// Implementasi remote repository Modul 2 berbasis REST API + cache SQLite.
 class RemotePengeluaranRepository implements PengeluaranRepository {
-  RemotePengeluaranRepository(this._api, {String? serverOrigin})
+  RemotePengeluaranRepository(this._api, {this.cache, String? serverOrigin})
     : _serverOrigin = serverOrigin ?? _deriveOrigin(ApiConfig.baseUrl);
 
   final ApiClient _api;
+  final SqlitePengeluaranCache? cache;
   final String _serverOrigin;
+  SessionInfo? _lastSession;
 
   static String _deriveOrigin(String baseUrl) {
     if (baseUrl.isEmpty) return '';
@@ -68,9 +72,24 @@ class RemotePengeluaranRepository implements PengeluaranRepository {
 
   @override
   Future<SessionInfo?> getActiveSession() async {
-    final json = await _api.get('sessions/active');
-    if (json == null) return null;
-    return _sessionFromJson(json as Map<String, dynamic>);
+    try {
+      final json = await _api.get('sessions/active');
+      final session = json == null
+          ? null
+          : _sessionFromJson(json as Map<String, dynamic>);
+      _lastSession = session;
+      await cache?.saveActiveSession(session);
+      return session;
+    } on ApiException catch (e) {
+      if (e.isNetworkError && cache != null) {
+        final cached = await cache!.readActiveSession();
+        if (cached != null) {
+          _lastSession = cached;
+          return cached;
+        }
+      }
+      rethrow;
+    }
   }
 
   @override
@@ -89,20 +108,45 @@ class RemotePengeluaranRepository implements PengeluaranRepository {
 
   @override
   Future<ExpenseLimit?> getLimit(String sessionId) async {
-    final json = await _api.get('expense-limit');
-    if (json == null) return null;
-    return _limitFromJson(json as Map<String, dynamic>);
+    try {
+      final json = await _api.get('expense-limit');
+      final limit = json == null
+          ? null
+          : _limitFromJson(json as Map<String, dynamic>);
+      await cache?.saveLimit(limit, sessionId: sessionId);
+      return limit;
+    } on ApiException catch (e) {
+      if (e.isNetworkError && cache != null) {
+        final cached = await cache!.readLimit(sessionId);
+        if (cached != null) return cached;
+      }
+      rethrow;
+    }
   }
 
   @override
   Future<List<Expense>> fetchExpensesBySession(String sessionId) async {
-    final json = await _api.get(
-      'expenses',
-      query: {'sessionId': sessionId},
-    ) as List<dynamic>;
-    return json
-        .map((e) => _expenseFromJson(e as Map<String, dynamic>))
-        .toList();
+    try {
+      final json = await _api.get(
+        'expenses',
+        query: {'sessionId': sessionId},
+      ) as List<dynamic>;
+      final expenses = json
+          .map((e) => _expenseFromJson(e as Map<String, dynamic>))
+          .toList();
+      await cache?.replaceExpensesForSession(
+        sessionId,
+        expenses,
+        session: _lastSession?.id == sessionId ? _lastSession : null,
+      );
+      return expenses;
+    } on ApiException catch (e) {
+      if (e.isNetworkError && cache != null) {
+        final cached = await cache!.readExpensesBySession(sessionId);
+        if (cached.isNotEmpty) return cached;
+      }
+      rethrow;
+    }
   }
 
   @override
@@ -129,10 +173,14 @@ class RemotePengeluaranRepository implements PengeluaranRepository {
         field: 'photo',
         filePath: receiptPhotoPath,
       ) as Map<String, dynamic>;
-      return _expenseFromJson(uploaded);
+      final expense = _expenseFromJson(uploaded);
+      await cache?.upsertExpense(expense);
+      return expense;
     }
 
-    return _expenseFromJson(created);
+    final expense = _expenseFromJson(created);
+    await cache?.upsertExpense(expense);
+    return expense;
   }
 
   @override
@@ -169,12 +217,15 @@ class RemotePengeluaranRepository implements PengeluaranRepository {
       ) as Map<String, dynamic>;
     }
 
-    return _expenseFromJson(result);
+    final updated = _expenseFromJson(result);
+    await cache?.upsertExpense(updated);
+    return updated;
   }
 
   @override
   Future<void> deleteExpense(String id) async {
     await _api.delete('expenses/$id');
+    await cache?.deleteExpense(id);
   }
 
   @override
@@ -185,20 +236,32 @@ class RemotePengeluaranRepository implements PengeluaranRepository {
 
   @override
   Future<List<ExpenseHistoryGroup>> fetchHistoryGroupedBySession() async {
-    final json = await _api.get('expenses/history') as List<dynamic>;
-    return json.map((item) {
-      final map = item as Map<String, dynamic>;
-      final session = _sessionFromJson(map['session'] as Map<String, dynamic>);
-      final expenses = (map['expenses'] as List<dynamic>)
-          .map((e) => _expenseFromJson(e as Map<String, dynamic>))
-          .toList();
-      final total = (map['total'] as num).toDouble();
-      return ExpenseHistoryGroup(
-        session: session,
-        expenses: expenses,
-        total: total,
-      );
-    }).toList();
+    try {
+      final json = await _api.get('expenses/history') as List<dynamic>;
+      final groups = json.map((item) {
+        final map = item as Map<String, dynamic>;
+        final session = _sessionFromJson(
+          map['session'] as Map<String, dynamic>,
+        );
+        final expenses = (map['expenses'] as List<dynamic>)
+            .map((e) => _expenseFromJson(e as Map<String, dynamic>))
+            .toList();
+        final total = (map['total'] as num).toDouble();
+        return ExpenseHistoryGroup(
+          session: session,
+          expenses: expenses,
+          total: total,
+        );
+      }).toList();
+      await cache?.replaceHistory(groups);
+      return groups;
+    } on ApiException catch (e) {
+      if (e.isNetworkError && cache != null) {
+        final cached = await cache!.readHistoryGrouped();
+        if (cached.isNotEmpty) return cached;
+      }
+      rethrow;
+    }
   }
 
   @override
@@ -210,33 +273,57 @@ class RemotePengeluaranRepository implements PengeluaranRepository {
       'expense-limit',
       body: {'limitAmount': limitAmount.round()},
     ) as Map<String, dynamic>;
-    return _limitFromJson(json);
+    final limit = _limitFromJson(json);
+    await cache?.saveLimit(limit, sessionId: sessionId);
+    return limit;
   }
 
   @override
   Future<void> markLimitNotified(String sessionId) async {
     await _api.post('expense-limit/notified');
+    await cache?.markLimitNotified(sessionId);
   }
 
   @override
   Future<List<LocationFixedCost>> fetchAllFixedCosts() async {
-    final json = await _api.get('fixed-costs') as List<dynamic>;
-    return json
-        .map((e) => _fixedCostFromJson(e as Map<String, dynamic>))
-        .toList();
+    try {
+      final json = await _api.get('fixed-costs') as List<dynamic>;
+      final items = json
+          .map((e) => _fixedCostFromJson(e as Map<String, dynamic>))
+          .toList();
+      await cache?.replaceFixedCosts(items);
+      return items;
+    } on ApiException catch (e) {
+      if (e.isNetworkError && cache != null) {
+        final cached = await cache!.readAllFixedCosts();
+        if (cached.isNotEmpty) return cached;
+      }
+      rethrow;
+    }
   }
 
   @override
   Future<List<LocationFixedCost>> fetchLocationFixedCosts(
     String locationId,
   ) async {
-    final json = await _api.get(
-      'fixed-costs',
-      query: {'locationId': locationId},
-    ) as List<dynamic>;
-    return json
-        .map((e) => _fixedCostFromJson(e as Map<String, dynamic>))
-        .toList();
+    try {
+      final json = await _api.get(
+        'fixed-costs',
+        query: {'locationId': locationId},
+      ) as List<dynamic>;
+      return json
+          .map((e) => _fixedCostFromJson(e as Map<String, dynamic>))
+          .toList();
+    } on ApiException catch (e) {
+      if (e.isNetworkError && cache != null) {
+        final all = await cache!.readAllFixedCosts();
+        final filtered = all
+            .where((fc) => fc.locationId == locationId)
+            .toList();
+        if (filtered.isNotEmpty) return filtered;
+      }
+      rethrow;
+    }
   }
 
   @override
@@ -254,24 +341,37 @@ class RemotePengeluaranRepository implements PengeluaranRepository {
         'amount': amount.round(),
       },
     ) as Map<String, dynamic>;
-    return _fixedCostFromJson(json);
+    final created = _fixedCostFromJson(json);
+    await cache?.upsertFixedCost(created);
+    return created;
   }
 
   @override
   Future<void> deleteLocationFixedCost(String id) async {
     await _api.delete('fixed-costs/$id');
+    await cache?.deleteFixedCost(id);
   }
 
   @override
   Future<List<LocationOption>> fetchLocations() async {
-    final json = await _api.get('locations') as List<dynamic>;
-    return json
-        .map(
-          (item) => LocationOption(
-            id: (item as Map<String, dynamic>)['id'].toString(),
-            name: item['name'] as String,
-          ),
-        )
-        .toList();
+    try {
+      final json = await _api.get('locations') as List<dynamic>;
+      final locations = json
+          .map(
+            (item) => LocationOption(
+              id: (item as Map<String, dynamic>)['id'].toString(),
+              name: item['name'] as String,
+            ),
+          )
+          .toList();
+      await cache?.saveLocations(locations);
+      return locations;
+    } on ApiException catch (e) {
+      if (e.isNetworkError && cache != null) {
+        final cached = await cache!.readLocations();
+        if (cached.isNotEmpty) return cached;
+      }
+      rethrow;
+    }
   }
 }

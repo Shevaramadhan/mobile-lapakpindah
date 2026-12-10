@@ -90,66 +90,101 @@ class _TambahPengeluaranScreenState extends State<TambahPengeluaranScreen> {
     }
   }
 
+  Future<bool> _confirmDiscard() async {
+    final result = await showDialog<bool>(
+      context: context,
+      builder: (dialogContext) => AlertDialog(
+        title: const Text('Buang pengeluaran?'),
+        content: const Text(
+          'Isian pengeluaran belum disimpan. Yakin ingin keluar?',
+        ),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.pop(dialogContext, false),
+            child: const Text('Batal'),
+          ),
+          FilledButton(
+            onPressed: () => Navigator.pop(dialogContext, true),
+            child: const Text('Keluar'),
+          ),
+        ],
+      ),
+    );
+    return result ?? false;
+  }
+
   @override
   Widget build(BuildContext context) {
     final textTheme = Theme.of(context).textTheme;
     return Consumer<TambahPengeluaranViewModel>(
       builder: (context, vm, _) {
-        return Scaffold(
-          appBar: AppBar(title: const Text('Tambah pengeluaran')),
-          body: SingleChildScrollView(
-            padding: const EdgeInsets.all(AppSpacing.lg),
-            child: Form(
-              key: _formKey,
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.stretch,
-                children: [
-                  LapakTextField(
-                    label: 'Keterangan pengeluaran',
-                    hintText: 'Contoh: beli es batu',
-                    controller: _descriptionController,
-                    maxLength: _descriptionMaxLength,
-                    enabled: !vm.isSaving,
-                    autovalidateMode: AutovalidateMode.onUserInteraction,
-                    // ═══ [VALIDATION] Validator keterangan dipasang ke field ═══
-                    validator: vm.validateDescription,
-                    onChanged: _onDescriptionChanged,
-                    onFieldSubmitted: (_) => FocusScope.of(context).nextFocus(),
-                  ),
-                  const SizedBox(height: AppSpacing.md),
-                  Row(
-                    crossAxisAlignment: CrossAxisAlignment.start,
+        return PopScope<Expense?>(
+          canPop: !vm.hasUnsavedInput && !vm.isSaving,
+          onPopInvokedWithResult: (didPop, result) async {
+            if (didPop || vm.isSaving) return;
+            final navigator = Navigator.of(context);
+            final shouldLeave = await _confirmDiscard();
+            if (shouldLeave && mounted) navigator.pop();
+          },
+          child: Scaffold(
+            appBar: AppBar(title: const Text('Tambah pengeluaran')),
+            body: SafeArea(
+              child: SingleChildScrollView(
+                padding: const EdgeInsets.all(AppSpacing.lg),
+                child: Form(
+                  key: _formKey,
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.stretch,
                     children: [
-                      Expanded(child: _buildCategoryDropdown(vm)),
-                      const SizedBox(width: AppSpacing.md),
-                      Expanded(child: _buildAmountField(vm, textTheme)),
+                      LapakTextField(
+                        label: 'Keterangan pengeluaran',
+                        hintText: 'Contoh: beli es batu',
+                        controller: _descriptionController,
+                        maxLength: _descriptionMaxLength,
+                        enabled: !vm.isSaving,
+                        autovalidateMode: AutovalidateMode.onUserInteraction,
+                        // ═══ [VALIDATION] Validator keterangan dipasang ke field ═══
+                        validator: vm.validateDescription,
+                        onChanged: _onDescriptionChanged,
+                        onFieldSubmitted: (_) =>
+                            FocusScope.of(context).nextFocus(),
+                      ),
+                      const SizedBox(height: AppSpacing.md),
+                      Row(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          Expanded(child: _buildCategoryDropdown(vm)),
+                          const SizedBox(width: AppSpacing.md),
+                          Expanded(child: _buildAmountField(vm, textTheme)),
+                        ],
+                      ),
+                      const SizedBox(height: AppSpacing.md),
+                      _buildReceiptBox(vm),
+                      const SizedBox(height: AppSpacing.md),
+                      _buildHintBanner(textTheme),
+                      if (vm.saveError != null) ...[
+                        const SizedBox(height: AppSpacing.md),
+                        // ═══ [FEEDBACK] Banner error jika gagal simpan ═══
+                        ErrorBanner(message: vm.saveError!),
+                      ],
+                      const SizedBox(height: AppSpacing.xl),
+                      // [TATA LETAK UI & MODIFIKASI POSISI TOMBOL]
+                      // Blok tombol ini yang dipindahkan ke atas Column children jika diminta modifikasi tata letak form.
+                      // onPressed bernilai null jika _canSave false (otomatis disabled abu-abu).
+                      LapakPrimaryButton(
+                        label: vm.isSaving
+                            ? 'Menyimpan...'
+                            : vm.saveError != null
+                            ? 'Coba simpan lagi'
+                            : 'Simpan pengeluaran',
+                        isLoading: vm.isSaving,
+                        onPressed: _canSave && !vm.isSaving
+                            ? () => _save(vm)
+                            : null,
+                      ),
                     ],
                   ),
-                  const SizedBox(height: AppSpacing.md),
-                  _buildReceiptBox(vm),
-                  const SizedBox(height: AppSpacing.md),
-                  _buildHintBanner(textTheme),
-                  if (vm.saveError != null) ...[
-                    const SizedBox(height: AppSpacing.md),
-                    // ═══ [FEEDBACK] Banner error jika gagal simpan ═══
-                    ErrorBanner(message: vm.saveError!),
-                  ],
-                  const SizedBox(height: AppSpacing.xl),
-                  // [TATA LETAK UI & MODIFIKASI POSISI TOMBOL]
-                  // Blok tombol ini yang dipindahkan ke atas Column children jika diminta modifikasi tata letak form.
-                  // onPressed bernilai null jika _canSave false (otomatis disabled abu-abu).
-                  LapakPrimaryButton(
-                    label: vm.isSaving
-                        ? 'Menyimpan...'
-                        : vm.saveError != null
-                        ? 'Coba simpan lagi'
-                        : 'Simpan pengeluaran',
-                    isLoading: vm.isSaving,
-                    onPressed: _canSave && !vm.isSaving
-                        ? () => _save(vm)
-                        : null,
-                  ),
-                ],
+                ),
               ),
             ),
           ),

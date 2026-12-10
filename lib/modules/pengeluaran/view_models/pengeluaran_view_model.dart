@@ -1,8 +1,9 @@
 // foundation.dart (bukan material.dart): ViewModel tidak bergantung widget UI.
 import 'package:flutter/foundation.dart';
-import 'package:lapakpindah/core/network/api_client.dart';
+
 import 'package:lapakpindah/core/network/api_exception.dart';
 import 'package:lapakpindah/core/services/notification_service.dart';
+import 'package:lapakpindah/core/utils/app_logger.dart';
 import 'package:lapakpindah/core/utils/view_status.dart';
 import 'package:lapakpindah/modules/pengeluaran/models/expense.dart';
 import 'package:lapakpindah/modules/pengeluaran/models/expense_limit.dart';
@@ -12,55 +13,57 @@ import 'package:lapakpindah/modules/pengeluaran/repositories/pengeluaran_reposit
 import 'package:lapakpindah/modules/pengeluaran/repositories/remote_pengeluaran_repository.dart';
 
 /// ViewModel DAFTAR Pengeluaran (M3: MVVM, Modul 2).
+///
+/// Seluruh state dienkapsulasi sebagai field private dengan getter read-only,
+/// dilengkapi guard [_disposed] dan counter request untuk mencegah race condition.
 class PengeluaranViewModel extends ChangeNotifier {
   PengeluaranViewModel({PengeluaranRepository? repository})
-    : _repository =
-          repository ??
-          (ApiClient.shared != null
-              ? RemotePengeluaranRepository(ApiClient.shared!)
-              : LocalPengeluaranRepository());
+    : _repository = repository ?? PengeluaranRepository.auto();
 
   final PengeluaranRepository _repository;
 
-  // ── State layar ──
+  // ── State private ──
   ViewStatus _status = ViewStatus.loading;
   String _errorMessage = '';
   SessionInfo? _activeSession;
   List<Expense> _expenses = [];
   ExpenseLimit? _limit;
-
-  /// Kategori yang sedang difilter pada daftar (FR-07). null = semua.
   ExpenseCategory? _selectedCategory;
 
-  /// Riwayat seluruh sesi (FR-10).
   List<ExpenseHistoryGroup> _historyGroups = [];
   ViewStatus _historyStatus = ViewStatus.loading;
 
-  /// Daftar biaya tetap seluruh lokasi (FR-08).
   List<LocationFixedCost> _fixedCosts = [];
   ViewStatus _fixedCostsStatus = ViewStatus.loading;
 
-  // ── Getter untuk UI ──
+  int _loadRequest = 0;
+  int _historyRequest = 0;
+  int _fixedCostsRequest = 0;
+  bool _disposed = false;
+
+  // ── Getter read-only untuk UI ──
   ViewStatus get status => _status;
   String get errorMessage => _errorMessage;
   SessionInfo? get activeSession => _activeSession;
   bool get hasActiveSession => _activeSession != null;
   String? get activeSessionId => _activeSession?.id;
-  List<Expense> get expenses => _expenses;
+  List<Expense> get expenses => List.unmodifiable(_expenses);
   ExpenseLimit? get limit => _limit;
   bool get hasLimit => _limit != null;
-
   ExpenseCategory? get selectedCategory => _selectedCategory;
 
   List<Expense> get filteredExpenses {
-    if (_selectedCategory == null) return _expenses;
-    return _expenses.where((e) => e.category == _selectedCategory).toList();
+    if (_selectedCategory == null) return List.unmodifiable(_expenses);
+    return List.unmodifiable(
+      _expenses.where((e) => e.category == _selectedCategory),
+    );
   }
 
-  List<ExpenseHistoryGroup> get historyGroups => _historyGroups;
+  List<ExpenseHistoryGroup> get historyGroups =>
+      List.unmodifiable(_historyGroups);
   ViewStatus get historyStatus => _historyStatus;
 
-  List<LocationFixedCost> get fixedCosts => _fixedCosts;
+  List<LocationFixedCost> get fixedCosts => List.unmodifiable(_fixedCosts);
   ViewStatus get fixedCostsStatus => _fixedCostsStatus;
 
   double get totalExpense =>
@@ -86,32 +89,60 @@ class PengeluaranViewModel extends ChangeNotifier {
     return totalExpense >= limitAmount;
   }
 
+  void _safeNotify() {
+    if (!_disposed) notifyListeners();
+  }
+
   // ── Memuat data layar (Frame 1 / 11) ──
 
   Future<void> loadData() async {
+    final request = ++_loadRequest;
     _status = ViewStatus.loading;
-    notifyListeners();
+    _safeNotify();
 
     try {
-      _activeSession = await _repository.getActiveSession();
+      final session = await _repository.getActiveSession();
+      if (_disposed || request != _loadRequest) return;
 
-      if (_activeSession == null) {
+      if (session == null) {
+        _activeSession = null;
         _expenses = [];
         _limit = null;
       } else {
-        final sessionId = _activeSession!.id;
-        _expenses = await _repository.fetchExpensesBySession(sessionId);
-        _limit = await _repository.getLimit(sessionId);
+        final loadedExpenses = await _repository.fetchExpensesBySession(
+          session.id,
+        );
+        final loadedLimit = await _repository.getLimit(session.id);
+        if (_disposed || request != _loadRequest) return;
+
+        _activeSession = session;
+        _expenses = loadedExpenses;
+        _limit = loadedLimit;
       }
       _status = ViewStatus.success;
-    } on ApiException catch (e) {
+    } on ApiException catch (e, st) {
+      if (_disposed || request != _loadRequest) return;
+      AppLogger.error(
+        'Gagal memuat pengeluaran dari server',
+        tag: 'pengeluaran',
+        error: e,
+        stackTrace: st,
+      );
       _errorMessage = e.message;
       _status = ViewStatus.error;
-    } catch (e) {
-      _errorMessage = e.toString();
+    } catch (e, st) {
+      if (_disposed || request != _loadRequest) return;
+      AppLogger.error(
+        'Gagal memuat pengeluaran',
+        tag: 'pengeluaran',
+        error: e,
+        stackTrace: st,
+      );
+      _errorMessage = 'Data pengeluaran gagal dimuat. Coba lagi.';
       _status = ViewStatus.error;
+    } finally {
+      if (!_disposed && request == _loadRequest) notifyListeners();
     }
-    notifyListeners();
   }
 
   Future<void> setActiveSession(
@@ -128,12 +159,10 @@ class PengeluaranViewModel extends ChangeNotifier {
   void applyNewExpense(Expense expense) {
     _expenses = [expense, ..._expenses];
     _status = ViewStatus.success;
-    notifyListeners();
+    _safeNotify();
   }
 
-  Future<void> refresh() async {
-    await loadData();
-  }
+  Future<void> refresh() => loadData();
 
   /// Menandai notifikasi batas tercapai 1x per sesi (FR-10).
   Future<void> markLimitNotifiedIfNeeded() async {
@@ -154,7 +183,14 @@ class PengeluaranViewModel extends ChangeNotifier {
 
     try {
       await _repository.markLimitNotified(session.id);
-    } catch (_) {}
+    } catch (e, st) {
+      AppLogger.error(
+        'Gagal menandai notifikasi batas ke repository',
+        tag: 'pengeluaran.notif',
+        error: e,
+        stackTrace: st,
+      );
+    }
 
     if (_repository is RemotePengeluaranRepository) {
       try {
@@ -164,7 +200,14 @@ class PengeluaranViewModel extends ChangeNotifier {
           total: totalExpense,
           limit: currentLimit.limitAmount,
         );
-      } catch (_) {}
+      } catch (e, st) {
+        AppLogger.error(
+          'Notifikasi batas pengeluaran lokal gagal ditampilkan',
+          tag: 'pengeluaran.notif',
+          error: e,
+          stackTrace: st,
+        );
+      }
     }
   }
 
@@ -175,19 +218,27 @@ class PengeluaranViewModel extends ChangeNotifier {
     if (sessionId == null) return false;
 
     try {
-      _limit = await _repository.setLimit(
+      final updated = await _repository.setLimit(
         sessionId: sessionId,
         limitAmount: limitAmount,
       );
-      notifyListeners();
+      if (_disposed) return false;
+      _limit = updated;
+      _safeNotify();
       return true;
-    } on ApiException catch (e) {
+    } on ApiException catch (e, st) {
+      AppLogger.error(
+        'Gagal menyimpan batas anggaran ke server',
+        tag: 'pengeluaran.limit',
+        error: e,
+        stackTrace: st,
+      );
       _errorMessage = e.message;
-      notifyListeners();
+      _safeNotify();
       return false;
     } on PengeluaranException catch (e) {
       _errorMessage = e.message;
-      notifyListeners();
+      _safeNotify();
       return false;
     }
   }
@@ -215,18 +266,25 @@ class PengeluaranViewModel extends ChangeNotifier {
         receiptPhotoPath: receiptPhotoPath,
         previousReceiptPhotoPath: previousReceipt,
       );
+      if (_disposed) return false;
       if (index != -1) {
         _expenses = [..._expenses]..[index] = updated;
       }
-      notifyListeners();
+      _safeNotify();
       return true;
-    } on ApiException catch (e) {
+    } on ApiException catch (e, st) {
+      AppLogger.error(
+        'Gagal memperbarui pengeluaran di server',
+        tag: 'pengeluaran',
+        error: e,
+        stackTrace: st,
+      );
       _errorMessage = e.message;
-      notifyListeners();
+      _safeNotify();
       return false;
     } on PengeluaranException catch (e) {
       _errorMessage = e.message;
-      notifyListeners();
+      _safeNotify();
       return false;
     }
   }
@@ -234,16 +292,23 @@ class PengeluaranViewModel extends ChangeNotifier {
   Future<bool> deleteExpense(String id) async {
     try {
       await _repository.deleteExpense(id);
+      if (_disposed) return false;
       _expenses = _expenses.where((e) => e.id != id).toList();
-      notifyListeners();
+      _safeNotify();
       return true;
-    } on ApiException catch (e) {
+    } on ApiException catch (e, st) {
+      AppLogger.error(
+        'Gagal menghapus pengeluaran di server',
+        tag: 'pengeluaran',
+        error: e,
+        stackTrace: st,
+      );
       _errorMessage = e.message;
-      notifyListeners();
+      _safeNotify();
       return false;
     } on PengeluaranException catch (e) {
       _errorMessage = e.message;
-      notifyListeners();
+      _safeNotify();
       return false;
     }
   }
@@ -253,45 +318,81 @@ class PengeluaranViewModel extends ChangeNotifier {
   void setCategoryFilter(ExpenseCategory? category) {
     if (_selectedCategory == category) return;
     _selectedCategory = category;
-    notifyListeners();
+    _safeNotify();
   }
 
   // ── Riwayat seluruh sesi (FR-10) ──
 
   Future<void> loadHistory() async {
+    final request = ++_historyRequest;
     _historyStatus = ViewStatus.loading;
-    notifyListeners();
+    _safeNotify();
 
     try {
-      _historyGroups = await _repository.fetchHistoryGroupedBySession();
+      final groups = await _repository.fetchHistoryGroupedBySession();
+      if (_disposed || request != _historyRequest) return;
+      _historyGroups = groups;
       _historyStatus = ViewStatus.success;
-    } on ApiException catch (e) {
+    } on ApiException catch (e, st) {
+      if (_disposed || request != _historyRequest) return;
+      AppLogger.error(
+        'Gagal memuat riwayat pengeluaran dari server',
+        tag: 'pengeluaran.history',
+        error: e,
+        stackTrace: st,
+      );
       _errorMessage = e.message;
       _historyStatus = ViewStatus.error;
-    } catch (e) {
-      _errorMessage = e.toString();
+    } catch (e, st) {
+      if (_disposed || request != _historyRequest) return;
+      AppLogger.error(
+        'Gagal memuat riwayat pengeluaran',
+        tag: 'pengeluaran.history',
+        error: e,
+        stackTrace: st,
+      );
+      _errorMessage = 'Riwayat pengeluaran gagal dimuat. Coba lagi.';
       _historyStatus = ViewStatus.error;
+    } finally {
+      if (!_disposed && request == _historyRequest) notifyListeners();
     }
-    notifyListeners();
   }
 
   // ── Biaya Tetap Lokasi (FR-08) ──
 
   Future<void> loadFixedCosts() async {
+    final request = ++_fixedCostsRequest;
     _fixedCostsStatus = ViewStatus.loading;
-    notifyListeners();
+    _safeNotify();
 
     try {
-      _fixedCosts = await _repository.fetchAllFixedCosts();
+      final items = await _repository.fetchAllFixedCosts();
+      if (_disposed || request != _fixedCostsRequest) return;
+      _fixedCosts = items;
       _fixedCostsStatus = ViewStatus.success;
-    } on ApiException catch (e) {
+    } on ApiException catch (e, st) {
+      if (_disposed || request != _fixedCostsRequest) return;
+      AppLogger.error(
+        'Gagal memuat biaya tetap dari server',
+        tag: 'pengeluaran.fixed',
+        error: e,
+        stackTrace: st,
+      );
       _errorMessage = e.message;
       _fixedCostsStatus = ViewStatus.error;
-    } catch (e) {
-      _errorMessage = e.toString();
+    } catch (e, st) {
+      if (_disposed || request != _fixedCostsRequest) return;
+      AppLogger.error(
+        'Gagal memuat biaya tetap',
+        tag: 'pengeluaran.fixed',
+        error: e,
+        stackTrace: st,
+      );
+      _errorMessage = 'Biaya tetap gagal dimuat. Coba lagi.';
       _fixedCostsStatus = ViewStatus.error;
+    } finally {
+      if (!_disposed && request == _fixedCostsRequest) notifyListeners();
     }
-    notifyListeners();
   }
 
   Future<List<LocationOption>> fetchLocations() => _repository.fetchLocations();
@@ -309,16 +410,23 @@ class PengeluaranViewModel extends ChangeNotifier {
         description: description,
         amount: amount,
       );
+      if (_disposed) return false;
       _fixedCosts = [..._fixedCosts, newFc];
-      notifyListeners();
+      _safeNotify();
       return true;
-    } on ApiException catch (e) {
+    } on ApiException catch (e, st) {
+      AppLogger.error(
+        'Gagal menambah biaya tetap di server',
+        tag: 'pengeluaran.fixed',
+        error: e,
+        stackTrace: st,
+      );
       _errorMessage = e.message;
-      notifyListeners();
+      _safeNotify();
       return false;
     } on PengeluaranException catch (e) {
       _errorMessage = e.message;
-      notifyListeners();
+      _safeNotify();
       return false;
     }
   }
@@ -326,17 +434,30 @@ class PengeluaranViewModel extends ChangeNotifier {
   Future<bool> deleteFixedCost(String id) async {
     try {
       await _repository.deleteLocationFixedCost(id);
+      if (_disposed) return false;
       _fixedCosts = _fixedCosts.where((fc) => fc.id != id).toList();
-      notifyListeners();
+      _safeNotify();
       return true;
-    } on ApiException catch (e) {
+    } on ApiException catch (e, st) {
+      AppLogger.error(
+        'Gagal menghapus biaya tetap di server',
+        tag: 'pengeluaran.fixed',
+        error: e,
+        stackTrace: st,
+      );
       _errorMessage = e.message;
-      notifyListeners();
+      _safeNotify();
       return false;
     } on PengeluaranException catch (e) {
       _errorMessage = e.message;
-      notifyListeners();
+      _safeNotify();
       return false;
     }
+  }
+
+  @override
+  void dispose() {
+    _disposed = true;
+    super.dispose();
   }
 }
