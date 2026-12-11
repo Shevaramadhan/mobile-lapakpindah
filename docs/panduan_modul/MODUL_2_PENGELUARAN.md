@@ -18,10 +18,10 @@ Kerjakan **hanya** di dalam folder milik Anggota 2:
 | **Backend** (`lapakpindah-backend/`) | `src/modules/pengeluaran/`<br>`database/schema/02_pengeluaran.sql`<br>`test/pengeluaran/` | `src/app.js`, `src/shared/`, `package.json`, `docs/api/kontrak-api.md` |
 | **Mobile** (`lapakpindah/`) | `lib/modules/pengeluaran/`<br>`test/pengeluaran_workflow_test.dart` (+ file test baru Modul 2 di `test/`) | `lib/core/`, `lib/routes/app_routes.dart`, `lib/main.dart`, `pubspec.yaml`, `android/` |
 
-### Permintaan ke Koordinator yang Perlu Anda Ajukan (Jangan Edit Sendiri!)
-1. **`lib/routes/app_routes.dart`:** konstanta `AppRoutes.expenseForm = '/pengeluaran/tambah'` **sudah dibuat**, tetapi **belum didaftarkan di `onGenerateRoute`**. Minta Koordinator mendaftarkan route tersebut agar menerima argumen `sessionId` (`String`) dan membungkus `TambahPengeluaranScreen` dengan `ChangeNotifierProvider<TambahPengeluaranViewModel>`, sehingga Anda bisa mengganti `Navigator.push(MaterialPageRoute(...))` di `pengeluaran_screen.dart:48`.
-2. **`lib/core/services/fcm_service.dart`:** saat ini `type: 'batas_pengeluaran'` otomatis mengarahkan ke **tab Biaya (`tabIndex: 2`)**. Jika nanti ingin membuka form/detail khusus, kabari Koordinator setelah named route-nya siap.
-3. *(Catatan: paket `image_picker`, `flutter_local_notifications`, `sqflite`, `http`, `firebase_messaging`, dan di backend `multer` **sudah terpasang semua** — tidak perlu menambah paket baru).*
+### Fondasi Bersama yang Sudah Disiapkan Koordinator di `main` (Langsung Pakai!)
+1. **`lib/routes/app_routes.dart`:** **`AppRoutes.expenseForm`** (`/pengeluaran/tambah`) **sudah terdaftar lengkap di `onGenerateRoute`**. Tinggal panggil `Navigator.pushNamed<Expense>(context, AppRoutes.expenseForm, arguments: sessionId)` untuk mengganti `Navigator.push(MaterialPageRoute(...))` di `pengeluaran_screen.dart:48`.
+2. **`lib/core/services/fcm_service.dart`:** `type: 'batas_pengeluaran'` otomatis mengarahkan ke **tab Biaya (`tabIndex: 2`)**. Jika nanti ingin membuka form/detail khusus, kabari Koordinator setelah named route-nya siap.
+3. *(Catatan: paket `image_picker`, `flutter_local_notifications`, `sqflite`, `http`, `firebase_messaging`, dan di backend `multer` **sudah terpasang semua** — cukup `flutter pub get` setelah menarik `main`.)*
 
 ---
 
@@ -49,7 +49,7 @@ Kerjakan **hanya** di dalam folder milik Anggota 2:
      - **Solusi wajib:** panggil `.dispose()` di blok `finally` setelah `await showDialog(...)` selesai, atau jadikan dialog tersebut widget `StatefulWidget` terpisah di `views/widgets/` dengan `dispose()` yang benar!
   2. **Navigasi tidak terpusat (`pengeluaran_screen.dart:48–53`):**
      - Masih memakai `Navigator.of(context).push<Expense>(MaterialPageRoute(...))`.
-     - **Solusi wajib:** setelah Koordinator mendaftarkan `AppRoutes.expenseForm` di `onGenerateRoute`, ganti menjadi `Navigator.pushNamed<Expense>(context, AppRoutes.expenseForm, arguments: sessionId)`.
+     - **Solusi wajib:** `AppRoutes.expenseForm` sudah terdaftar di `main` — langsung ganti menjadi `Navigator.pushNamed<Expense>(context, AppRoutes.expenseForm, arguments: sessionId)`.
   3. **File terlalu besar & 24 warna hardcoded (`pengeluaran_screen.dart` — 849 baris):**
      - Terdapat 24 `Color(0x...)` hardcoded (contoh baris `65`, `86`, `323`).
      - **Solusi wajib:** pecah dialog (`_editExpense`, `_editLimit`, `_addFixedCost`) dan bagian riwayat/biaya tetap ke widget terpisah di `views/widgets/`, lalu gunakan `Theme.of(context).colorScheme` / `AppColors` agar konsisten dengan standar Material 3.

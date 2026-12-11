@@ -18,15 +18,15 @@ Kerjakan **hanya** di dalam folder milik Anggota 3:
 | **Backend** (`lapakpindah-backend/`) | `src/modules/penjualan/`<br>`database/schema/03_penjualan.sql`<br>`test/penjualan/` | `src/app.js`, `src/shared/`, `package.json`, `docs/api/kontrak-api.md` |
 | **Mobile** (`lapakpindah/`) | `lib/modules/penjualan/`<br>`test/penjualan_workflow_test.dart` (+ file test baru Modul 3 di `test/`) | `lib/core/`, `lib/routes/app_routes.dart`, `lib/main.dart`, `pubspec.yaml`, `android/` |
 
-### Permintaan ke Koordinator yang Perlu Anda Ajukan (Jangan Edit Sendiri!)
-1. **`lib/routes/app_routes.dart`:** minta Koordinator mendaftarkan 3 Named Routes baru untuk Modul 3:
-   - `AppRoutes.saleHistory = '/penjualan/riwayat'` → `SaleHistoryScreen`
-   - `AppRoutes.productCatalog = '/penjualan/produk'` → `ProductCatalogScreen`
-   - `AppRoutes.productForm = '/penjualan/produk/form'` → `ProductFormScreen(product: args as Product?)` (lewat `onGenerateRoute`)
-   Setelah didaftarkan, Anda **wajib** menghapus seluruh 3 `Navigator.push(MaterialPageRoute(...))` di Modul 3.
-2. **`lib/core/services/notification_service.dart`:** minta Koordinator menambahkan method `showBreakEvenAchieved({required String sessionId, required String locationName, required int totalSales, required int totalExpense})` untuk **FR-15** (notifikasi lokal saat pertama kali balik modal).
-3. **`lib/core/services/fcm_service.dart`:** saat ini `type: 'balik_modal'` otomatis mengarahkan ke **tab Penjualan (`tabIndex: 3`)**. Jika nanti ingin langsung membuka `AppRoutes.saleHistory`, kabari Koordinator setelah named route-nya terdaftar.
-4. *(Catatan: paket `http`, `sqflite`, `flutter_local_notifications`, dan `firebase_messaging` **sudah terpasang semua** di `pubspec.yaml`.)*
+### Fondasi Bersama yang Sudah Disiapkan Koordinator di `main` (Langsung Pakai!)
+1. **`lib/routes/app_routes.dart`:** 3 Named Routes untuk Modul 3 **sudah didaftarkan lengkap di `main`**:
+   - `AppRoutes.saleHistory` (`/penjualan/riwayat`) → `SaleHistoryScreen`
+   - `AppRoutes.productCatalog` (`/penjualan/produk`) → `ProductCatalogScreen`
+   - `AppRoutes.productForm` (`/penjualan/produk/form`, argumen opsional `Product?`) → `ProductFormScreen` (lewat `onGenerateRoute`, mengembalikan `bool`)
+   Langsung ganti seluruh 3 `Navigator.push(MaterialPageRoute(...))` di Modul 3 menggunakan `Navigator.pushNamed(...)`.
+2. **`lib/core/services/notification_service.dart`:** method **`showBreakEvenAchieved(...)`** untuk **FR-15** (notifikasi lokal balik modal) **sudah siap pakai di `main`**.
+3. **`lib/core/services/fcm_service.dart`:** saat ini `type: 'balik_modal'` otomatis mengarahkan ke **tab Penjualan (`tabIndex: 3`)**. Jika nanti ingin langsung membuka `AppRoutes.saleHistory`, kabari Koordinator.
+4. *(Catatan: paket `http`, `sqflite`, `flutter_local_notifications`, dan `firebase_messaging` **sudah terpasang semua** di `pubspec.yaml` — cukup `flutter pub get` setelah menarik `main`.)*
 
 ---
 
@@ -150,8 +150,8 @@ Tiru langsung pola **Modul 4 (`lib/modules/evaluasi_lokasi/repositories/`)**:
 ## 6. Tahap 3 — Notifikasi Lokal (FR-15) & Push Notification FCM (Praktikum 3)
 
 ### A. Notifikasi Lokal Balik Modal (FR-15)
-- Minta Koordinator menambahkan ke `lib/core/services/notification_service.dart`:
-  - `showBreakEvenAchieved({required String sessionId, required String locationName, required int totalSales, required int totalExpense})` → pesan: *"Selamat! Lapakmu hari ini sudah balik modal!"*
+- Method berikut **sudah tersedia** di `lib/core/services/notification_service.dart` (`main`):
+  - `NotificationService().showBreakEvenAchieved(sessionId: ..., locationName: ..., totalSales: ..., totalExpense: ...)` → menampilkan notifikasi *"Selamat! Lapakmu hari ini sudah balik modal!"* dengan ID deterministik per sesi.
 - Di `SaleViewModel.saveSale()` / `quickTapSale()`:
   1. Setelah penjualan tersimpan, refresh data `break-even` (`GET /sales/break-even`).
   2. Jika `breakEven.isBreakEven && !breakEven.notified`:

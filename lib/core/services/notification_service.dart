@@ -5,8 +5,10 @@ import 'package:timezone/timezone.dart' as tz;
 
 /// Service notifikasi lokal untuk seluruh aplikasi.
 ///
-/// Menangani notifikasi lokal (FR-05, FR-10, FR-15, FR-20 di PRD):
+/// Menangani notifikasi lokal keempat modul (FR-05, FR-10, FR-15, FR-20 di PRD):
+/// - FR-05 (Modul 1): pengingat terjadwal saat rencana jam tutup lapak tiba.
 /// - FR-10 (Modul 2): peringatan batas pengeluaran sekali per sesi.
+/// - FR-15 (Modul 3): pemberitahuan saat penjualan pertama kali balik modal.
 /// - FR-20 (Modul 4): pengingat mingguan meninjau evaluasi lokasi (Minggu 21:00 WIB).
 class NotificationService {
   static final NotificationService _instance = NotificationService._internal();
@@ -15,6 +17,14 @@ class NotificationService {
 
   /// ID tetap untuk notifikasi mingguan FR-20 agar tidak menumpuk duplikat.
   static const int weeklyEvaluationNotificationId = 4020;
+
+  /// ID deterministik per sesi untuk pengingat tutup lapak FR-05 (rentang 100000–199999).
+  static int sessionCloseNotificationId(String sessionId) =>
+      100000 + (sessionId.hashCode.abs() % 100000);
+
+  /// ID deterministik per sesi untuk notifikasi balik modal FR-15 (rentang 300000–399999).
+  static int breakEvenNotificationId(String sessionId) =>
+      300000 + (sessionId.hashCode.abs() % 100000);
 
   final FlutterLocalNotificationsPlugin _plugin =
       FlutterLocalNotificationsPlugin();
@@ -133,6 +143,105 @@ class NotificationService {
       'Batas pengeluaran tercapai! 🚨',
       'Total pengeluaran di $locationName sudah mencapai Rp ${_formatRupiah(total)} dari batas Rp ${_formatRupiah(limit)}.',
       notificationDetails,
+    );
+  }
+
+  static const NotificationDetails _sessionCloseDetails = NotificationDetails(
+    android: AndroidNotificationDetails(
+      'session_close_channel',
+      'Pengingat Tutup Lapak',
+      channelDescription:
+          'Pengingat otomatis ketika rencana jam tutup sesi jualan tiba',
+      importance: Importance.high,
+      priority: Priority.high,
+      ticker: 'Waktunya tutup lapak!',
+    ),
+  );
+
+  /// Mengubah rencana jam tutup menjadi [tz.TZDateTime] yang aman dijadwalkan (FR-05).
+  ///
+  /// Mengembalikan `null` jika [plannedCloseAt] sudah terlewat dibanding [now],
+  /// agar `zonedSchedule` tidak melempar error waktu lampau.
+  static tz.TZDateTime? resolveSessionCloseSchedule({
+    required DateTime plannedCloseAt,
+    DateTime? now,
+    tz.Location? location,
+  }) {
+    ensureTimeZonesInitialized();
+    final loc = location ?? tz.local;
+    final current = tz.TZDateTime.from(now ?? DateTime.now(), loc);
+    final target = tz.TZDateTime.from(plannedCloseAt, loc);
+    if (!target.isAfter(current)) return null;
+    return target;
+  }
+
+  /// Menjadwalkan notifikasi lokal pengingat jam tutup lapak (FR-05 — Modul 1).
+  ///
+  /// Panggil saat sesi jualan dibuka; batalkan lewat [cancelSessionCloseReminder]
+  /// ketika pengguna menutup sesi lebih awal.
+  Future<tz.TZDateTime?> scheduleSessionCloseReminder({
+    required String sessionId,
+    required String locationName,
+    required DateTime plannedCloseAt,
+    DateTime? now,
+  }) async {
+    final scheduledDate = resolveSessionCloseSchedule(
+      plannedCloseAt: plannedCloseAt,
+      now: now,
+    );
+    if (scheduledDate == null || kIsWeb) return scheduledDate;
+    if (!_initialized) await initialize();
+
+    await _plugin.zonedSchedule(
+      sessionCloseNotificationId(sessionId),
+      'Waktunya tutup lapak!',
+      'Jangan lupa akhiri sesi jualanmu di $locationName.',
+      scheduledDate,
+      _sessionCloseDetails,
+      uiLocalNotificationDateInterpretation:
+          UILocalNotificationDateInterpretation.absoluteTime,
+      androidScheduleMode: AndroidScheduleMode.inexactAllowWhileIdle,
+      payload: 'tutup_lapak:$sessionId',
+    );
+    return scheduledDate;
+  }
+
+  /// Membatalkan jadwal pengingat jam tutup lapak ketika sesi telah ditutup (FR-05).
+  Future<void> cancelSessionCloseReminder(String sessionId) async {
+    if (kIsWeb) return;
+    if (!_initialized) await initialize();
+    await _plugin.cancel(sessionCloseNotificationId(sessionId));
+  }
+
+  static const NotificationDetails _breakEvenDetails = NotificationDetails(
+    android: AndroidNotificationDetails(
+      'break_even_channel',
+      'Notifikasi Balik Modal',
+      channelDescription: 'Pemberitahuan saat penjualan sesi aktif pertama kali melampaui pengeluaran',
+      importance: Importance.high,
+      priority: Priority.high,
+      ticker: 'Lapak sudah balik modal!',
+    ),
+  );
+
+  /// Menampilkan notifikasi lokal saat sesi jualan mencapai balik modal (FR-15 — Modul 3).
+  ///
+  /// Memakai ID deterministik per [sessionId] agar tidak menumpuk duplikat.
+  Future<void> showBreakEvenAchieved({
+    required String sessionId,
+    required String locationName,
+    required int totalSales,
+    required int totalExpense,
+  }) async {
+    if (kIsWeb) return;
+    if (!_initialized) await initialize();
+
+    await _plugin.show(
+      breakEvenNotificationId(sessionId),
+      'Selamat! Lapakmu hari ini sudah balik modal!',
+      'Penjualan di $locationName (Rp ${_formatRupiah(totalSales.toDouble())}) sudah melampaui pengeluaran (Rp ${_formatRupiah(totalExpense.toDouble())}).',
+      _breakEvenDetails,
+      payload: 'balik_modal:$sessionId',
     );
   }
 
