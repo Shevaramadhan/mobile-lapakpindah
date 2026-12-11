@@ -80,11 +80,10 @@ Anggota 1, 2, dan 3 dapat langsung membuka file Modul 4 berikut sebagai acuan re
 Sebagai Koordinator Kelompok 8, berikut tugas yang perlu diselesaikan saat Anggota 1–3 mulai mengerjakan PR:
 
 - [ ] **Firebase Console Access:** undang email Anggota 1, 2, dan 3 sebagai *Editor* di project **`notifikasi-lapakpindah`** agar mereka bisa menguji FCM modulnya masing-masing dari Firebase Console.
-- [ ] **Permintaan File Bersama (di `main`):**
-  - Tambahkan paket `url_launcher` ke `pubspec.yaml` saat Anggota 1 siap mengerjakan FR-04.
-  - Daftarkan `AppRoutes.expenseForm` di `onGenerateRoute` (`lib/routes/app_routes.dart`) untuk Anggota 2.
-  - Daftarkan `AppRoutes.saleHistory`, `AppRoutes.productCatalog`, dan `AppRoutes.productForm` di `lib/routes/app_routes.dart` untuk Anggota 3.
-  - Tambahkan method notifikasi lokal FR-05 (untuk Anggota 1) dan FR-15 (untuk Anggota 3) di `lib/core/services/notification_service.dart`.
+- [x] **Fondasi File Bersama di `main` (Selesai):**
+  - Paket `url_launcher` (+ `<queries>` Android 11+) sudah terpasang di `pubspec.yaml` & `AndroidManifest.xml` untuk Modul 1 (FR-04).
+  - `AppRoutes.expenseForm` (Modul 2) serta `AppRoutes.saleHistory`, `AppRoutes.productCatalog`, `AppRoutes.productForm` (Modul 3) sudah terdaftar di `lib/routes/app_routes.dart`.
+  - Method notifikasi lokal FR-05 (`scheduleSessionCloseReminder` / `cancelSessionCloseReminder`) dan FR-15 (`showBreakEvenAchieved`) sudah tersedia di `lib/core/services/notification_service.dart`.
 - [ ] **Review PR & Deploy VPS:** setiap PR backend Anggota 1–3 yang lulus `npm test` dan di-merge ke `main`, jalankan di VPS:
   ```bash
   cd /opt/lapakpindah-backend && git pull origin main && ./deploy.sh --host-db

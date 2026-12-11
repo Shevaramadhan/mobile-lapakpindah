@@ -18,10 +18,10 @@ Kerjakan **hanya** di dalam folder milik Anggota 1 agar tidak pernah bentrok (*m
 | **Backend** (`lapakpindah-backend/`) | `src/modules/sesi_lokasi/`<br>`database/schema/01_sesi_lokasi.sql`<br>`test/sesi_lokasi/` | `src/app.js`, `src/shared/`, `package.json`, `docs/api/kontrak-api.md` |
 | **Mobile** (`lapakpindah/`) | `lib/modules/sesi_lokasi/`<br>`test/location_workflow_test.dart` (+ file test baru Modul 1 di `test/`) | `lib/core/`, `lib/routes/app_routes.dart`, `lib/main.dart`, `pubspec.yaml`, `android/` |
 
-### Permintaan ke Koordinator yang Perlu Anda Ajukan (Jangan Edit Sendiri!)
-1. **`pubspec.yaml`:** minta Koordinator menambahkan paket **`url_launcher`** untuk FR-04 (Navigasi Google Maps), karena paket tersebut belum terpasang di `pubspec.yaml`. *(Catatan: `geolocator`, `flutter_map`, `latlong2`, `sqflite`, `http`, `flutter_local_notifications`, dan `firebase_messaging` **sudah terpasang**).*
-2. **`lib/core/services/notification_service.dart`:** minta Koordinator menambahkan method `scheduleSessionCloseReminder(...)` dan `cancelSessionCloseReminder(...)` untuk **FR-05** (notifikasi lokal jam tutup lapak).
-3. **`lib/routes/app_routes.dart`:** jika form lokasi akan mendukung mode **Edit Lokasi** (menerima argumen `Location?`) atau Anda menambah layar `SessionManagerScreen` / `SessionHistoryScreen`, minta Koordinator mendaftarkannya di `AppRoutes.onGenerateRoute`.
+### Fondasi Bersama yang Sudah Disiapkan Koordinator di `main` (Langsung Pakai!)
+1. **`pubspec.yaml` & `AndroidManifest.xml`:** paket **`url_launcher`** (+ `<queries>` `https` & `geo` untuk Android 11+) sudah terpasang bersama `geolocator`, `flutter_map`, `latlong2`, `sqflite`, `http`, `flutter_local_notifications`, dan `firebase_messaging`. Cukup jalankan `flutter pub get` setelah menarik `main` — **jangan** menjalankan `flutter pub add`.
+2. **`lib/core/services/notification_service.dart`:** method **`scheduleSessionCloseReminder(...)`** dan **`cancelSessionCloseReminder(...)`** untuk **FR-05** sudah siap pakai di `main`.
+3. **`lib/routes/app_routes.dart`:** jika nanti form lokasi mendukung mode **Edit Lokasi** (argumen `Location?`) atau Anda menambah layar baru (`SessionManagerScreen`), kabari Koordinator untuk mendaftarkannya di `AppRoutes.onGenerateRoute`.
 4. **`lib/core/services/fcm_service.dart`:** saat ini `type: 'tutup_lapak'` otomatis mengarahkan ke **tab Lokasi (`tabIndex: 1`)**. Jika nanti ingin langsung membuka layar detail sesi aktif, kabari Koordinator setelah named route-nya siap.
 
 ---
@@ -178,9 +178,9 @@ Tiru langsung pola yang sudah lulus audit di **Modul 4 (`lib/modules/evaluasi_lo
 - **External Maps Launcher (`url_launcher`)** untuk membuka rute arah ke titik lokasi lapak di Google Maps (FR-04).
 
 ### B. Notifikasi Lokal (FR-05)
-- Koordinasikan dengan Koordinator untuk menambahkan ke `lib/core/services/notification_service.dart`:
-  - `scheduleSessionCloseReminder({required int sessionId, required String locationName, required DateTime plannedCloseAt})` → menjadwalkan notifikasi pada `plannedCloseAt` dengan teks: *"Waktunya tutup lapak! Jangan lupa akhiri sesi jualanmu di $locationName."*
-  - `cancelSessionCloseReminder(int sessionId)` → membatalkan jadwal saat sesi ditutup.
+- Method berikut **sudah tersedia** di `lib/core/services/notification_service.dart` (`main`):
+  - `NotificationService().scheduleSessionCloseReminder(sessionId: ..., locationName: ..., plannedCloseAt: ...)` → menjadwalkan notifikasi pada `plannedCloseAt` dengan teks: *"Waktunya tutup lapak! Jangan lupa akhiri sesi jualanmu di $locationName."* (otomatis aman jika waktu sudah terlewat).
+  - `NotificationService().cancelSessionCloseReminder(sessionId)` → membatalkan jadwal saat sesi ditutup lebih awal.
 - Panggil `scheduleSessionCloseReminder` di `SessionViewModel.openSession()` (setelah berhasil buka sesi) dan `cancelSessionCloseReminder` di `SessionViewModel.closeSession()`.
 
 ### C. Push Notification FCM (Modul Praktikum 3)
