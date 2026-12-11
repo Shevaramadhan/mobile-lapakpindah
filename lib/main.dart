@@ -1,9 +1,14 @@
+import 'package:firebase_core/firebase_core.dart';
+import 'package:firebase_messaging/firebase_messaging.dart';
 import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:intl/date_symbol_data_local.dart';
 import 'package:provider/provider.dart';
+import 'package:lapakpindah/core/services/fcm_service.dart';
 import 'package:lapakpindah/core/services/notification_service.dart';
 import 'package:lapakpindah/core/theme/app_theme.dart';
+import 'package:lapakpindah/core/utils/app_logger.dart';
+import 'package:lapakpindah/firebase_options.dart';
 import 'package:lapakpindah/modules/auth/view_models/auth_view_model.dart';
 import 'package:lapakpindah/modules/home/view_models/home_view_model.dart';
 import 'package:lapakpindah/modules/sesi_lokasi/view_models/location_view_model.dart';
@@ -17,14 +22,34 @@ import 'package:lapakpindah/modules/evaluasi_lokasi/repositories/profit_target_r
 import 'package:lapakpindah/modules/evaluasi_lokasi/view_models/evaluation_view_model.dart';
 import 'package:lapakpindah/modules/evaluasi_lokasi/view_models/profit_target_view_model.dart';
 
-void main() async {
+Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
   await initializeDateFormatting('id_ID');
+
+  // Inisialisasi Firebase & FCM untuk Push Notification Android (Modul Praktikum 3).
+  if (!kIsWeb && defaultTargetPlatform == TargetPlatform.android) {
+    try {
+      await Firebase.initializeApp(
+        options: DefaultFirebaseOptions.currentPlatform,
+      );
+      // Didaftarkan sebelum runApp agar pesan background/terminated tertangani.
+      FirebaseMessaging.onBackgroundMessage(firebaseMessagingBackgroundHandler);
+      await fcmService.init();
+    } catch (e, st) {
+      AppLogger.error(
+        'Gagal menginisialisasi Firebase/FCM',
+        tag: 'main',
+        error: e,
+        stackTrace: st,
+      );
+    }
+  }
+
   await NotificationService().initialize();
   runApp(const LapakPindahApp());
 }
 
-/// Root widget LapakPindah — setup Provider & Theme & Routing.
+/// Root widget LapakPindah — setup Provider, Theme, Routing, dan NavigatorKey FCM.
 class LapakPindahApp extends StatefulWidget {
   const LapakPindahApp({super.key, this.locationRepository});
   final LocationRepository? locationRepository;
@@ -85,6 +110,7 @@ class _LapakPindahAppState extends State<LapakPindahApp> {
       child: MaterialApp(
         title: 'LapakPindah',
         debugShowCheckedModeBanner: false,
+        navigatorKey: navigatorKey,
         theme: AppTheme.lightTheme,
         // M4: Named routes. Jika memakai initialRoute, properti `home` tidak dipakai.
         initialRoute: AppRoutes.login,

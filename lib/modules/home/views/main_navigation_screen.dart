@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:lapakpindah/core/services/fcm_service.dart';
 import 'package:lapakpindah/core/theme/app_spacing.dart';
 import 'package:lapakpindah/modules/home/views/home_screen.dart';
 import 'package:lapakpindah/modules/sesi_lokasi/views/location_list_screen.dart';
@@ -40,6 +41,32 @@ class _MainNavigationScreenState extends State<MainNavigationScreen> {
 
   /// Tab yang sedang aktif.
   int _currentIndex = 0;
+
+  @override
+  void initState() {
+    super.initState();
+    fcmService.requestedTab.addListener(_onFcmTabRequested);
+    // Tandai layar utama siap menerima deep-link notifikasi FCM (termasuk dari kondisi terminated).
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (mounted) fcmService.markHomeReady();
+    });
+  }
+
+  @override
+  void dispose() {
+    fcmService.requestedTab.removeListener(_onFcmTabRequested);
+    fcmService.markHomeClosed();
+    super.dispose();
+  }
+
+  void _onFcmTabRequested() {
+    final targetTab = fcmService.requestedTab.value;
+    if (targetTab == null || targetTab < 0 || targetTab >= _tabs.length) return;
+    if (mounted) {
+      setState(() => _currentIndex = targetTab);
+    }
+    fcmService.clearRequestedTab();
+  }
 
   void _onTabSelected(int index) => setState(() => _currentIndex = index);
 
