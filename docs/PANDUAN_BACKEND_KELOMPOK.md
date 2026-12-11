@@ -8,6 +8,11 @@ sama sejak awal**, sehingga saat digabung ke `main` tidak bentrok dan modul
 langsung saling terhubung.
 
 Dokumen terkait:
+- **Panduan Lengkap per Modul (WAJIB baca sesuai modul Anda):**
+  - [Modul 1 — Lokasi & Sesi Jualan (Anggota 1)](panduan_modul/MODUL_1_LOKASI_DAN_SESI.md)
+  - [Modul 2 — Pengeluaran & Bukti Nota (Anggota 2)](panduan_modul/MODUL_2_PENGELUARAN.md)
+  - [Modul 3 — Pencatatan Penjualan (Anggota 3)](panduan_modul/MODUL_3_PENJUALAN.md)
+  - [Modul 4 — Evaluasi Lokasi (Anggota 4 — Referensi Selesai)](panduan_modul/MODUL_4_EVALUASI_LOKASI.md)
 - [Panduan Kriteria Selesai (DoD) & FCM per Modul](PANDUAN_DOD_DAN_FCM_KELOMPOK.md): kriteria modul siap merge ke `main`, kontrak payload FCM 4 modul, dan checklist tugas per anggota. **Wajib dibaca.**
 - [Panduan Arsitektur & Standar Kode](PANDUAN_ARSITEKTUR_DAN_STANDAR_KODE.md): ringkasan acuan 10 materi kuliah (MVVM, Async, SQLite `DbHelper`, GPS `LocationService`, Testing & CI). **Wajib dibaca.**
 - [Kontrak API](../../lapakpindah-backend/docs/api/kontrak-api.md) (`lapakpindah-backend/docs/api/kontrak-api.md`): daftar endpoint dan bentuk JSON. **Wajib dibaca.**
