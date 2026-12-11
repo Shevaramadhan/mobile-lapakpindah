@@ -5,6 +5,11 @@ Dokumen ini menjadi pedoman bersama seluruh anggota **Kelompok 8 (LapakPindah)**
 2. **Bagaimana menerapkan Push Notification (FCM — Modul Praktikum 3) per modul** menggunakan 1 project Firebase resmi TB LapakPindah tanpa bentrok antar anggota.
 
 Dokumen terkait:
+- **Panduan Lengkap per Modul (buka panduan modul Anda dari awal s.d. siap merge):**
+  - [Modul 1 — Lokasi & Sesi Jualan (Anggota 1, FR-01 s.d. FR-05)](panduan_modul/MODUL_1_LOKASI_DAN_SESI.md)
+  - [Modul 2 — Pengeluaran & Bukti Nota (Anggota 2, FR-06 s.d. FR-10)](panduan_modul/MODUL_2_PENGELUARAN.md)
+  - [Modul 3 — Pencatatan Penjualan (Anggota 3, FR-11 s.d. FR-15)](panduan_modul/MODUL_3_PENJUALAN.md)
+  - [Modul 4 — Evaluasi Lokasi (Anggota 4, FR-16 s.d. FR-20 — Referensi Selesai)](panduan_modul/MODUL_4_EVALUASI_LOKASI.md)
 - [Panduan Backend & Integrasi Kelompok](PANDUAN_BACKEND_KELOMPOK.md): pembagian folder, alur Git 2 repo, dan koneksi ke VPS.
 - [Panduan Arsitektur & Standar Kode](PANDUAN_ARSITEKTUR_DAN_STANDAR_KODE.md): ringkasan MVVM, Async, SQLite `DbHelper`, GPS `LocationService`, Testing & CI.
 - [Detail FR per Modul](progress/detail_fr_per_modul.md): spesifikasi detail FR-01 s.d. FR-20.
@@ -104,23 +109,28 @@ Setiap modul memiliki nilai `type` dan kunci data sendiri di kolom **Advanced op
 
 ---
 
-## 3. Daftar Tugas Tersisa per Anggota Menuju Selesai (DoD)
+## 3. Ringkasan Tugas Tersisa per Anggota Menuju Selesai (DoD)
+
+> Lihat detail lengkap (endpoint, baris bug yang harus diperbaiki, standar kode, tes wajib, dan contoh 5-Question Principle) di masing-masing file panduan pada folder `docs/panduan_modul/`.
 
 ### Anggota 1 — Modul 1: Lokasi & Sesi (`sesi_lokasi`, FR-01 s.d. FR-05)
-1. **Backend:** implementasikan endpoint `GET/POST/PUT/DELETE /locations`, `POST /sessions/open`, `PUT /sessions/:id/close`, dan `GET /sessions/history` + test di `test/sesi_lokasi/`.
-2. **Mobile:** lengkapi Edit & Soft-Delete Lokasi, fitur **Buka/Tutup Sesi** (aturan 1 sesi aktif), tombol **GPS** memakai `LocationService` (`lib/core/services/location_service.dart`), dan navigasi **Google Maps** (`url_launcher`); hubungkan ke `ApiClient` + SQLite `DbHelper`.
+→ **Panduan lengkap:** [MODUL_1_LOKASI_DAN_SESI.md](panduan_modul/MODUL_1_LOKASI_DAN_SESI.md)
+1. **Backend:** `locations` & `GET /sessions/active` sudah ✅ di `main`; lengkapi `GET /sessions?locationId=`, `POST /sessions` (panggil `applyFixedCosts` dalam transaksi MySQL), dan `POST /sessions/:id/close` + test di `test/sesi_lokasi/`.
+2. **Mobile:** lengkapi Edit & Delete Lokasi (tangani `409`), fitur **Buka/Tutup Sesi** (aturan 1 sesi aktif), tombol **GPS** memakai `LocationService` (`lib/core/services/location_service.dart`), dan navigasi **Google Maps** (`url_launcher` lewat Koordinator); hubungkan ke `ApiClient` + SQLite `DbHelper`.
 3. **Notifikasi & Test:** tambahkan **Notifikasi Lokal FR-05** (pengingat jam tutup lapak), uji **FCM `tutup_lapak`**, dan lengkapi unit/widget test.
 
 ### Anggota 2 — Modul 2: Pengeluaran & Nota (`pengeluaran`, FR-06 s.d. FR-10)
-1. **Backend:** implementasikan endpoint `fixed-costs`, `expenses` (+ upload foto nota via `multer`), dan `expense-limits` + test di `test/pengeluaran/`.
-2. **Mobile:** hubungkan ke `ApiClient` + SQLite + **Sesi Aktif Modul 1** (disable tombol tambah jika belum ada sesi aktif), **perbaiki 5 `TextEditingController` tanpa `.dispose()`** di `pengeluaran_screen.dart`, pindahkan `MaterialPageRoute` ke `AppRoutes.expenseForm`, dan selaraskan warna ke `Theme.of(context)`.
-3. **Notifikasi & Test:** sambungkan **Notifikasi Lokal FR-10** (sudah ada) ke data sesi nyata, uji **FCM `batas_pengeluaran`**, dan lengkapi unit/widget test.
+→ **Panduan lengkap:** [MODUL_2_PENGELUARAN.md](panduan_modul/MODUL_2_PENGELUARAN.md)
+1. **Backend:** isi fungsi **`applyFixedCosts()`** (prioritas 1, ditunggu Modul 1) dan implementasikan 12 endpoint `expenses` (+ upload foto nota via `multer`), `fixed-costs`, `expense-limit`, dan `expense-limit/notified` + test di `test/pengeluaran/`.
+2. **Mobile:** hubungkan ke `ApiClient` + SQLite + **Sesi Aktif Modul 1** (disable tombol tambah jika belum ada sesi aktif), **perbaiki 5 `TextEditingController` tanpa `.dispose()`** di `pengeluaran_screen.dart` (baris 121–122, 333, 602–603), pindahkan `MaterialPageRoute` ke `AppRoutes.expenseForm`, pecah `pengeluaran_screen.dart` (849 baris), dan selaraskan warna ke `Theme.of(context)`.
+3. **Notifikasi & Test:** sambungkan **Notifikasi Lokal FR-10** (sudah ada) ke data sesi nyata + `POST /expense-limit/notified`, uji **FCM `batas_pengeluaran`**, dan lengkapi unit/widget test.
 
 ### Anggota 3 — Modul 3: Penjualan (`penjualan`, FR-11 s.d. FR-15)
-1. **Backend:** implementasikan endpoint `products`, `location-prices`, `sales`, dan `break-even` + test di `test/penjualan/`.
-2. **Mobile:** hubungkan ke `ApiClient` + SQLite + **Sesi Aktif Modul 1** & **Total Pengeluaran Modul 2** (kunci kasir jika lapak tutup), **hapus impor `sale_repository.dart` di `product_repository.dart`**, pindahkan 3 `MaterialPageRoute` ke `AppRoutes`, dan jalankan `dart format` pada file Modul 3.
-3. **Notifikasi & Test:** tambahkan **Notifikasi Lokal FR-15** (notifikasi saat pertama kali balik modal), uji **FCM `balik_modal`**, dan lengkapi unit/widget test.
+→ **Panduan lengkap:** [MODUL_3_PENJUALAN.md](panduan_modul/MODUL_3_PENJUALAN.md)
+1. **Backend:** implementasikan 12 endpoint `products`, `location-prices`, `sales`, `sales/break-even`, dan `sales/break-even/notified` + test di `test/penjualan/`.
+2. **Mobile:** hubungkan ke `ApiClient` + SQLite + **Sesi Aktif Modul 1** & **Total Pengeluaran Modul 2** (kunci kasir jika lapak tutup), **hapus impor `sale_repository.dart` di `product_repository.dart`**, pindahkan 3 `MaterialPageRoute` ke `AppRoutes`, hapus data dummy/flag simulasi di `SaleViewModel`, selaraskan warna ke `Theme.of(context)`, dan jalankan `dart format lib/modules/penjualan`.
+3. **Notifikasi & Test:** tambahkan **Notifikasi Lokal FR-15** (notifikasi saat pertama kali balik modal), uji **FCM `balik_modal`**, dan tambahkan file unit & widget test khusus Modul 3.
 
 ### Anggota 4 & Koordinator — Modul 4: Evaluasi Lokasi (`evaluasi_lokasi`, FR-16 s.d. FR-20)
-- **Status:** seluruh endpoint backend (7 endpoint, 16/16 test lulus, live di VPS) dan seluruh fitur mobile FR-16 s.d. FR-20 (REST API + SQLite cache + PDF export/share + notifikasi lokal mingguan + refactor standar M3/OOP/Adaptive UI, 72/72 test lulus) **sudah selesai di `main`**.
-- **Tahap aktif:** melengkapi fondasi **FCM (Praktikum 3)** di `main` untuk dipakai bersama seluruh modul.
+→ **Panduan & Referensi Selesai:** [MODUL_4_EVALUASI_LOKASI.md](panduan_modul/MODUL_4_EVALUASI_LOKASI.md)
+- **Status:** seluruh endpoint backend (7 endpoint, 16/16 test lulus, live di VPS), seluruh fitur mobile FR-16 s.d. FR-20 (REST API + SQLite cache + PDF export/share + notifikasi lokal mingguan + refactor standar M3/OOP/Adaptive UI), dan fondasi **FCM (Praktikum 3)** untuk seluruh 4 modul **sudah selesai di `main`** (`flutter analyze` = 0 issues, `flutter test` = **78/78 lulus**).
