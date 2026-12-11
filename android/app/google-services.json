@@ -1,0 +1,29 @@
+{
+  "project_info": {
+    "project_number": "1053748648154",
+    "project_id": "notifikasi-lapakpindah",
+    "storage_bucket": "notifikasi-lapakpindah.firebasestorage.app"
+  },
+  "client": [
+    {
+      "client_info": {
+        "mobilesdk_app_id": "1:1053748648154:android:f0378d81448d72126aede3",
+        "android_client_info": {
+          "package_name": "com.example.lapakpindah"
+        }
+      },
+      "oauth_client": [],
+      "api_key": [
+        {
+          "current_key": "AIzaSyCdTRDMYdJmRepS26rOrHhMTvflALR0ggc"
+        }
+      ],
+      "services": {
+        "appinvite_service": {
+          "other_platform_oauth_client": []
+        }
+      }
+    }
+  ],
+  "configuration_version": "1"
+}

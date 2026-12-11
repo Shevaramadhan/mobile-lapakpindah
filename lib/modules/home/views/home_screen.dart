@@ -3,6 +3,7 @@ import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 import 'package:lapakpindah/core/theme/app_spacing.dart';
 import 'package:lapakpindah/core/utils/view_status.dart';
+import 'package:lapakpindah/core/widgets/fcm_registration_card.dart';
 import 'package:lapakpindah/core/widgets/state_views.dart';
 import 'package:lapakpindah/modules/auth/view_models/auth_view_model.dart';
 import 'package:lapakpindah/modules/home/models/dashboard_summary.dart';
@@ -227,6 +228,8 @@ class _HomeScreenState extends State<HomeScreen> {
           ],
           const SizedBox(height: AppSpacing.md),
           ModuleGrid(onNavigateToTab: widget.onNavigateToTab),
+          const SizedBox(height: AppSpacing.md),
+          const FcmRegistrationCard(),
         ],
       ),
     );
