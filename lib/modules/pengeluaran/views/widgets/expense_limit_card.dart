@@ -61,7 +61,10 @@ class ExpenseLimitCard extends StatelessWidget {
                 ),
               ),
               Container(
-                padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
+                padding: const EdgeInsets.symmetric(
+                  horizontal: 10,
+                  vertical: 4,
+                ),
                 decoration: BoxDecoration(
                   color: badgeBg,
                   borderRadius: BorderRadius.circular(12),
@@ -91,7 +94,7 @@ class ExpenseLimitCard extends StatelessWidget {
             child: LinearProgressIndicator(
               value: (usagePercent / 100).clamp(0.0, 1.0),
               minHeight: 8,
-              backgroundColor: const Color(0xFFF3F4F6),
+              backgroundColor: colorScheme.surfaceContainerHighest,
               valueColor: AlwaysStoppedAnimation<Color>(accentColor),
             ),
           ),
@@ -146,8 +149,8 @@ class ExpenseLimitCard extends StatelessWidget {
                 TextButton(
                   onPressed: onEditLimit,
                   style: TextButton.styleFrom(
-                    padding: const EdgeInsets.symmetric(horizontal: 8),
-                    minimumSize: const Size(0, 32),
+                    padding: const EdgeInsets.symmetric(horizontal: 12),
+                    minimumSize: const Size(48, 48),
                   ),
                   child: Text(
                     'Ubah batas',

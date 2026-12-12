@@ -5,10 +5,12 @@
 class ExpenseLimit {
   final String sessionId;
   final double limitAmount;
+  final bool notified;
 
   const ExpenseLimit({
     required this.sessionId,
     required this.limitAmount,
+    this.notified = false,
   });
 
   /// Konversi dari Map (row SQLite) ke objek ExpenseLimit.
@@ -21,9 +23,6 @@ class ExpenseLimit {
 
   /// Konversi dari objek ExpenseLimit ke Map (untuk INSERT/UPDATE SQLite).
   Map<String, dynamic> toMap() {
-    return {
-      'session_id': sessionId,
-      'limit_amount': limitAmount,
-    };
+    return {'session_id': sessionId, 'limit_amount': limitAmount};
   }
 }
