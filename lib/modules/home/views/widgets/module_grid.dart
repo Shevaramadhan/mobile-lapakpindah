@@ -99,21 +99,31 @@ class _ModuleCard extends StatelessWidget {
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                // Ikon dalam kotak oranye muda (primaryContainer)
-                Container(
-                  width: AppSpacing.logoSize,
-                  height: AppSpacing.logoSize,
-                  decoration: BoxDecoration(
-                    color: colorScheme.primaryContainer,
-                    borderRadius: BorderRadius.circular(
-                      AppSpacing.borderRadiusCard,
+                // Ikon dalam kotak oranye muda + panah halus di kanan atas
+                Row(
+                  mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                  children: [
+                    Container(
+                      width: 40,
+                      height: 40,
+                      decoration: BoxDecoration(
+                        color: colorScheme.primaryContainer,
+                        borderRadius: BorderRadius.circular(
+                          AppSpacing.borderRadius,
+                        ),
+                      ),
+                      child: Icon(
+                        item.icon,
+                        color: colorScheme.onPrimaryContainer,
+                        size: 20,
+                      ),
                     ),
-                  ),
-                  child: Icon(
-                    item.icon,
-                    color: colorScheme.onPrimaryContainer,
-                    size: 20,
-                  ),
+                    Icon(
+                      Icons.arrow_forward_ios_rounded,
+                      size: 14,
+                      color: colorScheme.outline.withValues(alpha: 0.7),
+                    ),
+                  ],
                 ),
                 // Spacer: dorong judul ke bawah kartu (tinggi kartu tetap dari GridView)
                 const Spacer(),

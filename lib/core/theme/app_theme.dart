@@ -135,20 +135,25 @@ class AppTheme {
       textTheme: _textTheme,
       scaffoldBackgroundColor: AppColors.surfaceBackground,
 
-      // ── 3. AppBar: putih, garis bawah tipis ──
+      // ── 3. AppBar: putih bersih dengan garis bawah lembut ──
       appBarTheme: AppBarTheme(
         backgroundColor: _colorScheme.surface,
         foregroundColor: _colorScheme.onSurface,
         elevation: 0,
-        scrolledUnderElevation: 0,
+        scrolledUnderElevation: 0.5,
+        surfaceTintColor: Colors.transparent,
         centerTitle: false,
         toolbarHeight: 56,
         titleTextStyle: _textTheme.titleMedium,
         iconTheme: IconThemeData(color: _colorScheme.onSurfaceVariant),
-        shape: Border(bottom: BorderSide(color: _colorScheme.outlineVariant)),
+        shape: Border(
+          bottom: BorderSide(
+            color: _colorScheme.outlineVariant.withValues(alpha: 0.45),
+          ),
+        ),
       ),
 
-      // ── 4. Tombol utama (FilledButton): oranye, sudut 4, bayangan ──
+      // ── 4. Tombol utama (FilledButton): oranye hangat, sudut 10, bersih ──
       filledButtonTheme: FilledButtonThemeData(
         style: FilledButton.styleFrom(
           backgroundColor: _colorScheme.primary,
@@ -156,9 +161,7 @@ class AppTheme {
           minimumSize: const Size(48, 48), // area sentuh minimal (NFR-03)
           padding: const EdgeInsets.symmetric(horizontal: 20),
           textStyle: _textTheme.titleSmall,
-          elevation: 2,
-          shadowColor: AppColors.shadow,
-          side: const BorderSide(color: AppColors.primaryDark),
+          elevation: 0,
           shape: RoundedRectangleBorder(borderRadius: _radiusSmall),
         ),
       ),
@@ -173,7 +176,7 @@ class AppTheme {
           textStyle: _textTheme.labelLarge?.copyWith(
             fontWeight: FontWeight.w700,
           ),
-          side: BorderSide(color: _colorScheme.primary),
+          side: BorderSide(color: _colorScheme.primary.withValues(alpha: 0.65)),
           shape: RoundedRectangleBorder(borderRadius: _radiusSmall),
         ),
       ),
@@ -183,6 +186,7 @@ class AppTheme {
         style: TextButton.styleFrom(
           foregroundColor: _colorScheme.onPrimaryContainer,
           minimumSize: const Size(48, 48),
+          shape: RoundedRectangleBorder(borderRadius: _radiusSmall),
           textStyle: _textTheme.labelLarge,
         ),
       ),
@@ -193,46 +197,65 @@ class AppTheme {
         fillColor: _colorScheme.surface,
         contentPadding: const EdgeInsets.symmetric(
           horizontal: 14,
-          vertical: 13.5,
+          vertical: 14,
         ),
         hintStyle: _textTheme.bodyLarge?.copyWith(
           color: AppColors.inputPlaceholder,
         ),
         prefixIconColor: _colorScheme.outline,
         suffixIconColor: _colorScheme.outline,
-        border: _inputBorder(_colorScheme.outlineVariant),
-        enabledBorder: _inputBorder(_colorScheme.outlineVariant),
-        disabledBorder: _inputBorder(_colorScheme.outlineVariant),
-        focusedBorder: _inputBorder(_colorScheme.primary, width: 1.5),
+        border: _inputBorder(
+          _colorScheme.outlineVariant.withValues(alpha: 0.7),
+        ),
+        enabledBorder: _inputBorder(
+          _colorScheme.outlineVariant.withValues(alpha: 0.7),
+        ),
+        disabledBorder: _inputBorder(
+          _colorScheme.outlineVariant.withValues(alpha: 0.4),
+        ),
+        focusedBorder: _inputBorder(_colorScheme.primary, width: 1.6),
         errorBorder: _inputBorder(_colorScheme.error),
-        focusedErrorBorder: _inputBorder(_colorScheme.error, width: 1.5),
+        focusedErrorBorder: _inputBorder(_colorScheme.error, width: 1.6),
       ),
 
-      // ── 8. Kartu (Card): putih, garis tepi, sudut 8, bayangan tipis ──
+      // ── 8. Kartu (Card): putih lembut, garis tepi tipis, sudut 14, bayangan halus ──
       cardTheme: CardThemeData(
         color: _colorScheme.surface,
         surfaceTintColor: Colors.transparent, // jaga warna tetap putih di M3
-        elevation: 1,
+        elevation: 0.5,
+        shadowColor: AppColors.shadow.withValues(alpha: 0.14),
         margin: EdgeInsets.zero, // jarak antar kartu diatur dengan SizedBox
         clipBehavior:
             Clip.antiAlias, // isi (misal peta) ikut terpotong di sudut
         shape: RoundedRectangleBorder(
           borderRadius: _radiusCard,
-          side: BorderSide(color: _colorScheme.outlineVariant),
+          side: BorderSide(
+            color: _colorScheme.outlineVariant.withValues(alpha: 0.45),
+          ),
         ),
       ),
 
-      // ── 9. Checkbox & garis pemisah ──
+      // ── 9. Checkbox, Chip, & garis pemisah ──
+      chipTheme: ChipThemeData(
+        shape: RoundedRectangleBorder(borderRadius: _radiusSmall),
+        side: BorderSide(
+          color: _colorScheme.outlineVariant.withValues(alpha: 0.6),
+        ),
+        selectedColor: _colorScheme.primaryContainer,
+        backgroundColor: _colorScheme.surface,
+        labelStyle: _textTheme.labelLarge,
+      ),
       checkboxTheme: CheckboxThemeData(
         fillColor: WidgetStateProperty.resolveWith(
           (states) => states.contains(WidgetState.selected)
               ? _colorScheme.onPrimaryContainer
               : null,
         ),
+        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(4)),
         side: BorderSide(color: _colorScheme.outlineVariant),
       ),
       dividerTheme: DividerThemeData(
-        color: _colorScheme.outlineVariant,
+        color: _colorScheme.outlineVariant.withValues(alpha: 0.5),
         thickness: 1,
         space: 1,
       ),
