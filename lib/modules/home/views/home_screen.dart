@@ -49,12 +49,54 @@ class _HomeScreenState extends State<HomeScreen> {
 
   // ── Aksi: menu profil ──
   void _onProfileMenuSelected(String value) {
-    if (value == 'error') {
+    if (value == 'fcm') {
+      _showFcmDialog();
+    } else if (value == 'error') {
       setState(() => _simulateError = !_simulateError);
       _loadDashboard();
     } else if (value == 'logout') {
       _logout();
     }
+  }
+
+  /// Menampilkan dialog Status Perangkat FCM & salin FID tanpa memenuhi Beranda.
+  void _showFcmDialog() {
+    showDialog<void>(
+      context: context,
+      builder: (dialogContext) => Dialog(
+        insetPadding: const EdgeInsets.symmetric(
+          horizontal: AppSpacing.lg,
+          vertical: AppSpacing.xl,
+        ),
+        child: ConstrainedBox(
+          constraints: const BoxConstraints(maxWidth: 440),
+          child: SingleChildScrollView(
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                const FcmRegistrationCard(initiallyExpanded: true),
+                Padding(
+                  padding: const EdgeInsets.fromLTRB(
+                    AppSpacing.md,
+                    0,
+                    AppSpacing.md,
+                    AppSpacing.sm,
+                  ),
+                  child: Align(
+                    alignment: Alignment.centerRight,
+                    child: TextButton(
+                      onPressed: () => Navigator.pop(dialogContext),
+                      child: const Text('Tutup'),
+                    ),
+                  ),
+                ),
+              ],
+            ),
+          ),
+        ),
+      ),
+    );
   }
 
   // ── Dialog konfirmasi (dipakai ulang oleh Keluar & Tutup lapak) ──
@@ -165,6 +207,10 @@ class _HomeScreenState extends State<HomeScreen> {
           tooltip: 'Profil',
           onSelected: _onProfileMenuSelected,
           itemBuilder: (context) => [
+            const PopupMenuItem(
+              value: 'fcm',
+              child: Text('Status Perangkat FCM'),
+            ),
             if (kDebugMode)
               CheckedPopupMenuItem(
                 value: 'error',
@@ -207,13 +253,16 @@ class _HomeScreenState extends State<HomeScreen> {
         child: ConstrainedBox(
           constraints: const BoxConstraints(maxWidth: 600),
           child: ListView(
-            padding: const EdgeInsets.all(AppSpacing.lg),
+            padding: const EdgeInsets.symmetric(
+              horizontal: AppSpacing.lg,
+              vertical: 10,
+            ),
             children: [
               GreetingHeader(
                 userName: userName,
                 isSessionActive: summary.isSessionActive,
               ),
-              const SizedBox(height: AppSpacing.md),
+              const SizedBox(height: AppSpacing.sm),
               summary.isSessionActive
                   ? ActiveSessionCard(
                       summary: summary,
@@ -225,13 +274,11 @@ class _HomeScreenState extends State<HomeScreen> {
                     ),
               // Estimasi bersih hanya relevan saat ada sesi aktif
               if (summary.isSessionActive) ...[
-                const SizedBox(height: AppSpacing.md),
+                const SizedBox(height: AppSpacing.sm),
                 NetEstimateCard(summary: summary),
               ],
-              const SizedBox(height: AppSpacing.md),
+              const SizedBox(height: AppSpacing.sm),
               ModuleGrid(onNavigateToTab: widget.onNavigateToTab),
-              const SizedBox(height: AppSpacing.md),
-              const FcmRegistrationCard(initiallyExpanded: false),
             ],
           ),
         ),

@@ -45,9 +45,9 @@ class ModuleGrid extends StatelessWidget {
       shrinkWrap: true, // tinggi grid mengikuti isi (berada di dalam ListView)
       physics:
           const NeverScrollableScrollPhysics(), // scroll ikut ListView induk
-      mainAxisSpacing: AppSpacing.md,
-      crossAxisSpacing: AppSpacing.md,
-      childAspectRatio: 1.15, // lebar : tinggi kartu
+      mainAxisSpacing: AppSpacing.sm,
+      crossAxisSpacing: AppSpacing.sm,
+      childAspectRatio: 1.95, // proporsional agar 4 kartu muat 1 layar HP
       children: [
         for (final module in _modules)
           _ModuleCard(
@@ -95,35 +95,28 @@ class _ModuleCard extends StatelessWidget {
         child: InkWell(
           onTap: onTap,
           child: Padding(
-            padding: const EdgeInsets.all(AppSpacing.md),
+            padding: const EdgeInsets.symmetric(
+              horizontal: AppSpacing.md,
+              vertical: AppSpacing.sm,
+            ),
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                // Ikon dalam kotak oranye muda + panah halus di kanan atas
-                Row(
-                  mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                  children: [
-                    Container(
-                      width: 40,
-                      height: 40,
-                      decoration: BoxDecoration(
-                        color: colorScheme.primaryContainer,
-                        borderRadius: BorderRadius.circular(
-                          AppSpacing.borderRadius,
-                        ),
-                      ),
-                      child: Icon(
-                        item.icon,
-                        color: colorScheme.onPrimaryContainer,
-                        size: 20,
-                      ),
+                // Ikon dalam kotak oranye muda sesuai Figma
+                Container(
+                  width: 30,
+                  height: 30,
+                  decoration: BoxDecoration(
+                    color: colorScheme.primaryContainer,
+                    borderRadius: BorderRadius.circular(
+                      AppSpacing.borderRadius,
                     ),
-                    Icon(
-                      Icons.arrow_forward_ios_rounded,
-                      size: 14,
-                      color: colorScheme.outline.withValues(alpha: 0.7),
-                    ),
-                  ],
+                  ),
+                  child: Icon(
+                    item.icon,
+                    color: colorScheme.onPrimaryContainer,
+                    size: 17,
+                  ),
                 ),
                 // Spacer: dorong judul ke bawah kartu (tinggi kartu tetap dari GridView)
                 const Spacer(),

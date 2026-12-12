@@ -227,7 +227,10 @@ class HomeSkeletonView extends StatelessWidget {
     return ShimmerScope(
       child: SingleChildScrollView(
         physics: const NeverScrollableScrollPhysics(),
-        padding: const EdgeInsets.all(AppSpacing.lg),
+        padding: const EdgeInsets.symmetric(
+          horizontal: AppSpacing.lg,
+          vertical: AppSpacing.md,
+        ),
         child: Center(
           child: ConstrainedBox(
             constraints: const BoxConstraints(maxWidth: 600),
@@ -243,28 +246,31 @@ class HomeSkeletonView extends StatelessWidget {
                       crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
                         SkeletonBox(width: 110, height: 12, borderRadius: 6),
-                        SizedBox(height: 8),
-                        SkeletonBox(width: 185, height: 22, borderRadius: 8),
+                        SizedBox(height: 6),
+                        SkeletonBox(width: 185, height: 22, borderRadius: 6),
                       ],
                     ),
                     SkeletonBox(
                       width: 96,
-                      height: 30,
-                      borderRadius: AppSpacing.borderRadiusPill,
+                      height: 28,
+                      borderRadius: AppSpacing.borderRadius,
                     ),
                   ],
                 ),
-                const SizedBox(height: AppSpacing.md),
+                const SizedBox(height: 10),
 
-                // Kartu peta sesi aktif
+                // Kartu peta sesi aktif (tinggi 120px selaras dengan ActiveSessionCard)
                 const SkeletonCard(
                   padding: EdgeInsets.zero,
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.stretch,
                     children: [
-                      SkeletonBox(height: 196, borderRadius: 0),
+                      SkeletonBox(height: 120, borderRadius: 0),
                       Padding(
-                        padding: EdgeInsets.all(AppSpacing.md),
+                        padding: EdgeInsets.symmetric(
+                          horizontal: AppSpacing.md,
+                          vertical: 10,
+                        ),
                         child: Row(
                           children: [
                             Expanded(
@@ -276,9 +282,9 @@ class HomeSkeletonView extends StatelessWidget {
                                     height: 15,
                                     borderRadius: 6,
                                   ),
-                                  SizedBox(height: 8),
+                                  SizedBox(height: 6),
                                   SkeletonBox(
-                                    width: 190,
+                                    width: 180,
                                     height: 11,
                                     borderRadius: 6,
                                   ),
@@ -287,8 +293,8 @@ class HomeSkeletonView extends StatelessWidget {
                             ),
                             SizedBox(width: AppSpacing.sm),
                             SkeletonBox(
-                              width: 94,
-                              height: 38,
+                              width: 90,
+                              height: 36,
                               borderRadius: AppSpacing.borderRadius,
                             ),
                           ],
@@ -297,10 +303,14 @@ class HomeSkeletonView extends StatelessWidget {
                     ],
                   ),
                 ),
-                const SizedBox(height: AppSpacing.md),
+                const SizedBox(height: 10),
 
-                // Hero card Estimasi Bersih
+                // Kartu Estimasi Bersih
                 const SkeletonCard(
+                  padding: EdgeInsets.symmetric(
+                    horizontal: AppSpacing.lg,
+                    vertical: AppSpacing.md,
+                  ),
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
@@ -308,15 +318,11 @@ class HomeSkeletonView extends StatelessWidget {
                         mainAxisAlignment: MainAxisAlignment.spaceBetween,
                         children: [
                           SkeletonBox(width: 150, height: 13, borderRadius: 6),
-                          SkeletonBox(
-                            width: 110,
-                            height: 22,
-                            borderRadius: AppSpacing.borderRadiusPill,
-                          ),
+                          SkeletonBox(width: 106, height: 20, borderRadius: 4),
                         ],
                       ),
-                      SizedBox(height: AppSpacing.md),
-                      SkeletonBox(width: 190, height: 30, borderRadius: 8),
+                      SizedBox(height: AppSpacing.sm),
+                      SkeletonBox(width: 180, height: 28, borderRadius: 6),
                       SizedBox(height: AppSpacing.md),
                       Row(
                         children: [
@@ -329,10 +335,10 @@ class HomeSkeletonView extends StatelessWidget {
                                   height: 11,
                                   borderRadius: 6,
                                 ),
-                                SizedBox(height: 6),
+                                SizedBox(height: 5),
                                 SkeletonBox(
-                                  width: 108,
-                                  height: 16,
+                                  width: 104,
+                                  height: 15,
                                   borderRadius: 6,
                                 ),
                               ],
@@ -348,10 +354,10 @@ class HomeSkeletonView extends StatelessWidget {
                                   height: 11,
                                   borderRadius: 6,
                                 ),
-                                SizedBox(height: 6),
+                                SizedBox(height: 5),
                                 SkeletonBox(
-                                  width: 108,
-                                  height: 16,
+                                  width: 104,
+                                  height: 15,
                                   borderRadius: 6,
                                 ),
                               ],
@@ -362,16 +368,16 @@ class HomeSkeletonView extends StatelessWidget {
                     ],
                   ),
                 ),
-                const SizedBox(height: AppSpacing.md),
+                const SizedBox(height: 10),
 
-                // Grid 2x2 modul
+                // Grid 2x2 modul (selaras dengan childAspectRatio 1.95)
                 GridView.count(
                   crossAxisCount: 2,
                   shrinkWrap: true,
                   physics: const NeverScrollableScrollPhysics(),
-                  mainAxisSpacing: AppSpacing.md,
-                  crossAxisSpacing: AppSpacing.md,
-                  childAspectRatio: 1.2,
+                  mainAxisSpacing: AppSpacing.sm,
+                  crossAxisSpacing: AppSpacing.sm,
+                  childAspectRatio: 1.95,
                   children: const [
                     _ModuleSkeletonTile(),
                     _ModuleSkeletonTile(),
@@ -394,15 +400,15 @@ class _ModuleSkeletonTile extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return const SkeletonCard(
-      padding: EdgeInsets.all(AppSpacing.md),
+      padding: EdgeInsets.symmetric(horizontal: AppSpacing.md, vertical: 10),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          SkeletonBox(width: 38, height: 38, borderRadius: 10),
+          SkeletonBox(width: 32, height: 32, borderRadius: 6),
           Spacer(),
-          SkeletonBox(width: 96, height: 14, borderRadius: 6),
-          SizedBox(height: 6),
-          SkeletonBox(width: 120, height: 10, borderRadius: 6),
+          SkeletonBox(width: 96, height: 13, borderRadius: 6),
+          SizedBox(height: 5),
+          SkeletonBox(width: 118, height: 10, borderRadius: 6),
         ],
       ),
     );

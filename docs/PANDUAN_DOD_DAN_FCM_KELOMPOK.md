@@ -99,7 +99,7 @@ Setiap modul memiliki nilai `type` dan kunci data sendiri di kolom **Advanced op
    - Kabari Koordinator untuk mendaftarkan named route-nya di `lib/routes/app_routes.dart` dan menyambungkan `case` `type`-nya di `lib/core/services/fcm_service.dart`.
 3. **Cara Menguji di HP Android (wajib lulus 3 kondisi):**
    - Jalankan aplikasi di HP (`flutter run --dart-define=API_BASE_URL=https://lapakpindah.43-157-229-215.sslip.io/api/v1`), login dan centang **"Ingat akun ini di perangkat ini"**.
-   - Buka halaman **Beranda** → gulir ke bawah ke kartu **Status Perangkat FCM** → salin nilai **Installation ID (FID)**.
+   - Buka halaman **Beranda** → ketuk **ikon Profil (pojok kanan atas)** → pilih **Status Perangkat FCM** → salin nilai **Installation ID (FID)**.
    - Buka **Firebase Console** (minta Koordinator mengundang email Anda sebagai *Editor* jika belum) → **Messaging** → **Create your first campaign** → **Firebase Notification messages**.
    - Isi **Notification title** & **Notification text**, lalu buka **Advanced options → Custom data** dan isi `type` + kunci ID sesuai tabel di atas.
    - Klik **Send test message** → tempel FID di **Add an FID** → klik `+` → klik **Test** pada 3 kondisi:

@@ -259,7 +259,7 @@ class _EvaluationScreenState extends State<EvaluationScreen> {
                 onRefresh: vm.load,
                 child: ListView(
                   physics: const AlwaysScrollableScrollPhysics(),
-                  padding: const EdgeInsets.fromLTRB(20, 12, 20, 24),
+                  padding: const EdgeInsets.fromLTRB(20, 10, 20, 20),
                   children: [
                     Padding(
                       padding: const EdgeInsets.only(left: 2),
@@ -274,27 +274,27 @@ class _EvaluationScreenState extends State<EvaluationScreen> {
                         ],
                       ),
                     ),
-                    const SizedBox(height: AppSpacing.md),
+                    const SizedBox(height: 10),
                     EvaluationCard(child: RankingCardContent(vm: vm)),
-                    const SizedBox(height: AppSpacing.md),
+                    const SizedBox(height: 10),
                     EvaluationCard(child: TrendCardContent(vm: vm)),
-                    const SizedBox(height: AppSpacing.md),
+                    const SizedBox(height: 10),
                     TargetProgressCard(
                       vm: vm,
                       onEditTarget: _openTarget,
                       onDeleteTarget: _deleteTarget,
                     ),
-                    const SizedBox(height: AppSpacing.md),
+                    const SizedBox(height: 10),
                     ManageTargetCard(
                       onTap: () => _openTarget(vm.selectedLocationId),
                     ),
-                    const SizedBox(height: AppSpacing.md),
+                    const SizedBox(height: 10),
                     ExportPdfCard(
                       periodLabel: vm.periodLabel,
                       isExporting: vm.exportingPdf,
                       onExport: () => _exportPdf(vm, displayName),
                     ),
-                    const SizedBox(height: AppSpacing.md),
+                    const SizedBox(height: 10),
                     WeeklyReminderCard(
                       enabled: vm.weeklyReminderEnabled,
                       isUpdating: vm.updatingReminder,

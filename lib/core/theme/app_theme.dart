@@ -153,7 +153,7 @@ class AppTheme {
         ),
       ),
 
-      // ── 4. Tombol utama (FilledButton): oranye hangat, sudut 10, bersih ──
+      // ── 4. Tombol utama (FilledButton): oranye tegas sesuai Figma ──
       filledButtonTheme: FilledButtonThemeData(
         style: FilledButton.styleFrom(
           backgroundColor: _colorScheme.primary,
@@ -161,7 +161,9 @@ class AppTheme {
           minimumSize: const Size(48, 48), // area sentuh minimal (NFR-03)
           padding: const EdgeInsets.symmetric(horizontal: 20),
           textStyle: _textTheme.titleSmall,
-          elevation: 0,
+          elevation: 1,
+          shadowColor: AppColors.shadow,
+          side: const BorderSide(color: AppColors.primaryDark),
           shape: RoundedRectangleBorder(borderRadius: _radiusSmall),
         ),
       ),
@@ -171,12 +173,12 @@ class AppTheme {
         style: OutlinedButton.styleFrom(
           backgroundColor: _colorScheme.surface,
           foregroundColor: _colorScheme.onPrimaryContainer,
-          minimumSize: const Size(48, 48),
+          minimumSize: const Size(44, 42),
           padding: const EdgeInsets.symmetric(horizontal: 14),
           textStyle: _textTheme.labelLarge?.copyWith(
             fontWeight: FontWeight.w700,
           ),
-          side: BorderSide(color: _colorScheme.primary.withValues(alpha: 0.65)),
+          side: BorderSide(color: _colorScheme.primary),
           shape: RoundedRectangleBorder(borderRadius: _radiusSmall),
         ),
       ),

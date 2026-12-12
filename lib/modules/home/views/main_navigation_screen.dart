@@ -161,7 +161,7 @@ class _MainNavigationScreenState extends State<MainNavigationScreen> {
     );
   }
 
-  // ── Bottom navigation bergaya Material 3 pill indicator lembut ──
+  // ── Bottom navigation kustom sesuai desain Figma (tab aktif oranye penuh) ──
   Widget _buildBottomNavBar() {
     final colorScheme = Theme.of(context).colorScheme;
 
@@ -170,22 +170,15 @@ class _MainNavigationScreenState extends State<MainNavigationScreen> {
         color: colorScheme.surface,
         border: Border(
           top: BorderSide(
-            color: colorScheme.outlineVariant.withValues(alpha: 0.45),
+            color: colorScheme.outlineVariant.withValues(alpha: 0.6),
           ),
         ),
-        boxShadow: [
-          BoxShadow(
-            color: colorScheme.shadow.withValues(alpha: 0.05),
-            blurRadius: 8,
-            offset: const Offset(0, -2),
-          ),
-        ],
       ),
-      padding: const EdgeInsets.symmetric(horizontal: 6),
+      padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 4),
       child: SafeArea(
         top: false,
         child: SizedBox(
-          height: AppSpacing.navBarHeight,
+          height: AppSpacing.navBarHeight - 8,
           child: Row(
             children: [
               for (var i = 0; i < _tabs.length; i++)
@@ -204,7 +197,7 @@ class _MainNavigationScreenState extends State<MainNavigationScreen> {
   }
 }
 
-/// Satu item bottom navigation: pill indicator lembut + ikon aktif + label.
+/// Satu item bottom navigation sesuai Figma: kotak oranye penuh saat aktif.
 class _NavItem extends StatelessWidget {
   const _NavItem({
     required this.data,
@@ -219,49 +212,44 @@ class _NavItem extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final colorScheme = Theme.of(context).colorScheme;
-    final activeColor = colorScheme.onPrimaryContainer;
-    final inactiveColor = colorScheme.onSurfaceVariant;
-    final color = isActive ? activeColor : inactiveColor;
+    final color = isActive
+        ? colorScheme.onPrimary
+        : colorScheme.onSurfaceVariant;
+    final radius = BorderRadius.circular(AppSpacing.borderRadius);
 
-    return InkWell(
-      onTap: onTap,
-      borderRadius: BorderRadius.circular(AppSpacing.borderRadiusCard),
-      child: ConstrainedBox(
-        // Area sentuh minimal 48dp (NFR-03)
-        constraints: const BoxConstraints(minHeight: 48),
-        child: Column(
-          mainAxisSize: MainAxisSize.min,
-          mainAxisAlignment: MainAxisAlignment.center,
-          children: [
-            AnimatedContainer(
-              duration: const Duration(milliseconds: 200),
-              curve: Curves.easeOut,
-              padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 4),
-              decoration: BoxDecoration(
-                color: isActive
-                    ? colorScheme.primaryContainer
-                    : Colors.transparent,
-                borderRadius: BorderRadius.circular(
-                  AppSpacing.borderRadiusPill,
+    return Padding(
+      padding: const EdgeInsets.symmetric(horizontal: 2),
+      child: Material(
+        color: isActive ? colorScheme.primary : Colors.transparent,
+        borderRadius: radius,
+        child: InkWell(
+          onTap: onTap,
+          borderRadius: radius,
+          child: ConstrainedBox(
+            // Area sentuh minimal 48dp (NFR-03)
+            constraints: const BoxConstraints(minHeight: 48),
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              mainAxisAlignment: MainAxisAlignment.center,
+              children: [
+                Icon(
+                  isActive ? data.activeIcon : data.icon,
+                  size: 20,
+                  color: color,
                 ),
-              ),
-              child: Icon(
-                isActive ? data.activeIcon : data.icon,
-                size: 21,
-                color: color,
-              ),
+                const SizedBox(height: 2),
+                Text(
+                  data.label,
+                  style: Theme.of(context).textTheme.labelSmall?.copyWith(
+                    color: color,
+                    fontWeight: isActive ? FontWeight.w700 : FontWeight.w600,
+                  ),
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                ),
+              ],
             ),
-            const SizedBox(height: 3),
-            Text(
-              data.label,
-              style: Theme.of(context).textTheme.labelSmall?.copyWith(
-                color: color,
-                fontWeight: isActive ? FontWeight.w800 : FontWeight.w600,
-              ),
-              maxLines: 1,
-              overflow: TextOverflow.ellipsis,
-            ),
-          ],
+          ),
         ),
       ),
     );
