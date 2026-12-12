@@ -12,10 +12,11 @@ import 'package:lapakpindah/modules/sesi_lokasi/models/sales_session.dart';
 /// ViewModel menyimpan state tampilan dan memberi tahu View lewat
 /// `notifyListeners()` setiap kali state berubah.
 class HomeViewModel extends ChangeNotifier {
-  // ── Sumber data ──
-  // Diisi dari main.dart agar Beranda membaca sesi yang sama dengan modul lain.
   HomeViewModel({HomeRepository? repository})
     : _repository = repository ?? HomeRepository();
+
+  // ── Sumber data (Dependency Injection lewat constructor) ──
+  // Diisi dari main.dart agar Beranda membaca sesi yang sama dengan modul lain.
   final HomeRepository _repository;
 
   // ── State ──

@@ -5,7 +5,8 @@ import 'package:lapakpindah/core/utils/format_rupiah.dart';
 import 'package:lapakpindah/modules/home/models/dashboard_summary.dart';
 import 'package:lapakpindah/modules/home/views/widgets/dashboard_card.dart';
 
-/// Kartu estimasi bersih: badge balik modal + nominal + penjualan/pengeluaran.
+/// Kartu estimasi bersih sesuai desain Figma: putih bersih, badge balik modal,
+/// nominal utama, dan ringkasan Penjualan | Pengeluaran.
 class NetEstimateCard extends StatelessWidget {
   const NetEstimateCard({super.key, required this.summary});
 
@@ -13,13 +14,15 @@ class NetEstimateCard extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    // Gaya teks & warna dari tema (app_theme.dart)
     final textTheme = Theme.of(context).textTheme;
     final colorScheme = Theme.of(context).colorScheme;
     final isBreakEven = summary.isBreakEven;
 
     return DashboardCard(
-      padding: const EdgeInsets.all(AppSpacing.lg),
+      padding: const EdgeInsets.symmetric(
+        horizontal: AppSpacing.lg,
+        vertical: AppSpacing.md,
+      ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
@@ -33,13 +36,12 @@ class NetEstimateCard extends StatelessWidget {
                 ),
               ),
               Container(
-                padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
+                padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
                 decoration: BoxDecoration(
-                  // Hijau tidak ada di ColorScheme → dari AppColors
                   color: isBreakEven
                       ? AppColors.successContainer
                       : colorScheme.errorContainer,
-                  borderRadius: BorderRadius.circular(2),
+                  borderRadius: BorderRadius.circular(AppSpacing.xs),
                 ),
                 child: Text(
                   isBreakEven ? 'Sudah balik modal' : 'Belum balik modal',
@@ -50,7 +52,7 @@ class NetEstimateCard extends StatelessWidget {
               ),
             ],
           ),
-          const SizedBox(height: AppSpacing.sm),
+          const SizedBox(height: AppSpacing.xs),
 
           // ── Nominal estimasi bersih ──
           Text(
@@ -58,7 +60,7 @@ class NetEstimateCard extends StatelessWidget {
             style: textTheme.headlineMedium,
           ),
           const SizedBox(height: AppSpacing.sm),
-          const Divider(), // warna & tebal dari dividerTheme
+          const Divider(),
           const SizedBox(height: AppSpacing.sm),
 
           // ── Penjualan | Pengeluaran ──
@@ -113,6 +115,8 @@ class _AmountColumn extends StatelessWidget {
         Text(
           formatRupiah(amount),
           style: textTheme.titleSmall?.copyWith(color: color),
+          maxLines: 1,
+          overflow: TextOverflow.ellipsis,
         ),
       ],
     );
