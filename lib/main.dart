@@ -87,9 +87,10 @@ class _LapakPindahAppState extends State<LapakPindahApp> {
     'LAPAK_DEMO',
     defaultValue: kDebugMode,
   );
+  // Modul 1: server + cache SQLite jika API_BASE_URL diisi, selain itu lokal.
   late final _locations =
       widget.locationRepository ??
-      LocationRepository(
+      LocationRepository.auto(
         initialLocations: _demo
             ? [
                 const Location(

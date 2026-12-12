@@ -1,4 +1,9 @@
+import 'package:flutter/foundation.dart' show protected;
+import 'package:lapakpindah/core/database/db_helper.dart';
+import 'package:lapakpindah/core/network/api_client.dart';
 import 'package:lapakpindah/modules/sesi_lokasi/models/location.dart';
+import 'package:lapakpindah/modules/sesi_lokasi/repositories/remote_location_repository.dart';
+import 'package:lapakpindah/modules/sesi_lokasi/repositories/sqlite_location_cache.dart';
 
 /// Error dari proses data lokasi (pesan siap ditampilkan ke pengguna).
 class LocationException implements Exception {
@@ -9,14 +14,46 @@ class LocationException implements Exception {
   String toString() => message;
 }
 
+/// Lokasi tidak boleh dihapus karena sudah punya riwayat sesi jualan
+/// (server menjawab `409`, NFR-05).
+class LocationInUseException extends LocationException {
+  const LocationInUseException()
+    : super('Lokasi sudah punya riwayat sesi jualan.');
+}
+
 /// Data layer lokasi (M3: lapisan Data pada MVVM).
 ///
-/// Penyimpanan sementara selama aplikasi berjalan.
+/// Kelas ini adalah versi lokal: data disimpan di memori selama aplikasi
+/// berjalan (dipakai test dan `flutter run` tanpa server). Versi server ada di
+/// [RemoteLocationRepository]; pilih otomatis lewat [LocationRepository.auto].
 class LocationRepository {
   LocationRepository({List<Location> initialLocations = const []})
     : _locations = List.of(initialLocations);
+
+  /// Versi server + cache SQLite jika aplikasi dijalankan dengan
+  /// `--dart-define=API_BASE_URL=...`; selain itu versi lokal berisi
+  /// [initialLocations] (data contoh).
+  factory LocationRepository.auto({
+    List<Location> initialLocations = const [],
+    ApiClient? api,
+    DbHelper? dbHelper,
+  }) {
+    final client = api ?? ApiClient.shared;
+    if (client != null) {
+      return RemoteLocationRepository(
+        client,
+        cache: SqliteLocationCache(dbHelper: dbHelper),
+      );
+    }
+    return LocationRepository(initialLocations: initialLocations);
+  }
+
+  /// true jika data dibaca dari server (REST API).
+  bool get isRemote => false;
+
   // ── Penyimpanan di memori ──
-  // Bukan `static`: list ikut hilang saat aplikasi ditutup.
+  // Bukan `static`: list ikut hilang saat aplikasi ditutup. Versi server
+  // memakai list ini sebagai salinan terakhir untuk findById & isNameTaken.
   final List<Location> _locations;
 
   // ── Read ──
@@ -52,7 +89,7 @@ class LocationRepository {
     double? longitude,
   }) async {
     await Future.delayed(const Duration(milliseconds: 600));
-    _checkRules(name, latitude, longitude);
+    checkRules(name, latitude, longitude);
 
     final location = Location(
       // id unik sederhana dari waktu sekarang
@@ -78,7 +115,7 @@ class LocationRepository {
   }) async {
     await Future.delayed(const Duration(milliseconds: 600));
     final index = _indexOf(id);
-    _checkRules(name, latitude, longitude, exceptId: id);
+    checkRules(name, latitude, longitude, exceptId: id);
 
     final location = Location(
       id: id,
@@ -102,11 +139,38 @@ class LocationRepository {
     _locations.removeAt(_indexOf(id));
   }
 
+  // ── Bantuan untuk versi server (RemoteLocationRepository) ──
+
+  /// Mengganti seluruh salinan di memori (setelah membaca dari server).
+  @protected
+  void replaceInMemory(List<Location> locations) {
+    _locations
+      ..clear()
+      ..addAll(locations);
+  }
+
+  /// Menambah atau mengganti satu lokasi di memori (setelah simpan ke server).
+  @protected
+  void upsertInMemory(Location location) {
+    final index = _locations.indexWhere((l) => l.id == location.id);
+    if (index < 0) {
+      _locations.add(location);
+    } else {
+      _locations[index] = location;
+    }
+  }
+
+  /// Membuang satu lokasi dari memori (setelah dihapus di server).
+  @protected
+  void removeFromMemory(String id) =>
+      _locations.removeWhere((location) => location.id == id);
+
   // ── Aturan data bersama (Create & Update) ──
 
   /// Pengaman kedua setelah validasi form: nama wajib & unik, koordinat
-  /// harus berpasangan.
-  void _checkRules(
+  /// harus berpasangan. Dipakai versi lokal dan versi server.
+  @protected
+  void checkRules(
     String name,
     double? latitude,
     double? longitude, {

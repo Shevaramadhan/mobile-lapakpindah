@@ -32,7 +32,9 @@ sesi_lokasi/
  ┃ ┣ location.dart
  ┃ ┗ sales_session.dart             (FR-03)
  ┣ repositories/
- ┃ ┣ location_repository.dart
+ ┃ ┣ location_repository.dart       (versi lokal + LocationRepository.auto)
+ ┃ ┣ remote_location_repository.dart (versi server, REST API)
+ ┃ ┣ sqlite_location_cache.dart     (salinan lokasi di SQLite, offline)
  ┃ ┗ session_repository.dart        (dipakai bersama semua modul)
  ┣ services/
  ┃ ┣ maps_service.dart              (FR-04 Rute Google Maps)
@@ -107,6 +109,26 @@ Repository lokasi tidak mengenal sesi (aturan MVVM), jadi aturan "lokasi bersesi
 dihapus" digabung di layar/ViewModel. Nanti di SQLite/MySQL dijaga juga oleh foreign key (`409`).
 Test: `test/location_edit_delete_test.dart`.
 
+## Lokasi di server + cache SQLite (dual-mode)
+| Mode | Kapan | Data lokasi |
+|---|---|---|
+| **Lokal** | `flutter run` / `flutter test` biasa | Di memori (`LocationRepository`), berisi data contoh `LAPAK_DEMO` |
+| **Server** | `flutter run --dart-define=API_BASE_URL=https://lapakpindah.43-157-229-215.sslip.io/api/v1` | MySQL lewat REST API (`RemoteLocationRepository`) + salinan di SQLite (`SqliteLocationCache`) |
+
+`main.dart` memakai `LocationRepository.auto(...)`, yang memilih mode server jika `ApiClient.shared`
+ada (pola sama dengan `ProfitTargetRepository.auto()` Modul 4). ViewModel dan layar tidak berubah.
+
+| Hal | Cara kerja |
+|---|---|
+| **Endpoint** | `GET /locations`, `POST /locations`, `PUT /locations/:id` (semua kolom dikirim, karena PUT mengganti seluruh isi), `DELETE /locations/:id` |
+| **Error** | Semua `ApiException` diubah jadi `LocationException`; `422` → pesan kolom pertama; `409` saat hapus → `LocationInUseException` → pesan "tidak dapat dihapus karena sudah punya riwayat sesi" |
+| **Offline** | Setiap baca berhasil, daftar disalin ke tabel SQLite `locations`. Jika internet putus, daftar dibaca dari salinan itu. Tambah/ubah/hapus tetap butuh internet |
+| **Aman untuk modul lain** | Baris cache diperbarui satu per satu (update/insert), tidak dihapus semua, karena biaya tetap, harga lokasi, dan target laba di SQLite memakai `ON DELETE CASCADE` ke `locations` |
+| **Nama ganda** | Dicek di aplikasi (`checkRules`) sebelum request dikirim; server belum mengecek nama ganda |
+
+Sesi jualan masih mode lokal sampai endpoint `POST /sessions` dan `close` selesai di backend.
+Test: `test/location_remote_test.dart` (server palsu `MockClient` + SQLite di memori).
+
 ## Rute ke lokasi lewat Google Maps (FR-04)
 | Tahap | Yang terjadi | Kode |
 |---|---|---|
@@ -131,8 +153,8 @@ Form dikosongkan (`resetForm()`) setiap kali dibuka, termasuk saat dibuka dari M
 Test otomatis: `test/location_gps_test.dart` (GPS palsu lewat `GeolocatorAdapter`).
 
 ## Practical Challenge: alur "Tambah Lokasi" (sudah dibuat)
-Data lokasi sementara disimpan **di memori** (`LocationRepository._locations`): daftar kosong saat
-aplikasi dibuka, dan kosong lagi setiap aplikasi dijalankan ulang. Bagian **Koordinat lokasi**
+Mode lokal menyimpan lokasi **di memori** (`LocationRepository._locations`), jadi kosong lagi setiap
+aplikasi dijalankan ulang; mode server menyimpannya di MySQL (lihat *Lokasi di server + cache SQLite*). Bagian **Koordinat lokasi**
 (FR-02) dijelaskan di bagian *Ambil koordinat GPS* di atas.
 
 | Tahap | Yang terjadi | Kode |
