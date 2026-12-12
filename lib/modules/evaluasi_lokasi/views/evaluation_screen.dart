@@ -4,6 +4,7 @@ import 'package:provider/provider.dart';
 
 import '../../../core/theme/app_spacing.dart';
 import '../../../core/utils/view_status.dart';
+import '../../../core/widgets/notification_bell_button.dart';
 import '../../../core/widgets/skeleton_widgets.dart';
 import '../../../core/widgets/state_views.dart';
 import '../../../routes/app_routes.dart';
@@ -219,6 +220,8 @@ class _EvaluationScreenState extends State<EvaluationScreen> {
           ],
         ),
         actions: [
+          const NotificationBellButton(size: 36),
+          const SizedBox(width: AppSpacing.xs),
           PopupMenuButton<String>(
             tooltip: 'Profil',
             onSelected: (value) {
