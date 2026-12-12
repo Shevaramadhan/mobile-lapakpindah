@@ -1,0 +1,23 @@
+<svg width="248" height="164" viewBox="0 0 248 164" fill="none" xmlns="http://www.w3.org/2000/svg">
+  <ellipse cx="124" cy="144" rx="82" ry="10" fill="#111C2D" fill-opacity="0.10"/>
+  <rect x="26" y="34" width="136" height="106" rx="14" fill="#FFFFFF" stroke="#111C2D" stroke-width="2.5"/>
+  <path d="M40 62H148M40 86H148M40 110H148" stroke="#EEF2F7" stroke-width="2" stroke-linecap="round"/>
+  <rect x="44" y="102" width="18" height="24" rx="5" fill="#FBEEDD" stroke="#B15F00" stroke-width="1.8"/>
+  <rect x="70" y="88" width="18" height="38" rx="5" fill="#FFDCC3" stroke="#B15F00" stroke-width="1.8"/>
+  <rect x="96" y="72" width="18" height="54" rx="5" fill="#F59E0B" stroke="#111C2D" stroke-width="2"/>
+  <rect x="122" y="54" width="18" height="72" rx="5" fill="#006948" stroke="#111C2D" stroke-width="2"/>
+  <path d="M46 84C68 78 96 62 132 32" stroke="#B15F00" stroke-width="3.5" stroke-linecap="round"/>
+  <path d="M120 31L134 30L131 44" stroke="#B15F00" stroke-width="3.5" stroke-linecap="round" stroke-linejoin="round"/>
+  <circle cx="192" cy="78" r="34" fill="#F59E0B" fill-opacity="0.14"/>
+  <path d="M166 56H156C156 72 164 82 174 84" stroke="#111C2D" stroke-width="3" stroke-linecap="round"/>
+  <path d="M214 56H224C224 72 216 82 206 84" stroke="#111C2D" stroke-width="3" stroke-linecap="round"/>
+  <path d="M166 48H214V74C214 88 203.3 99 190 99C176.7 99 166 88 166 74V48Z" fill="#F59E0B" stroke="#111C2D" stroke-width="2.5" stroke-linejoin="round"/>
+  <path d="M174 58V72C174 78 178 83 182 86" stroke="#FFFBEB" stroke-width="3" stroke-linecap="round"/>
+  <path d="M190 61L192.9 67L199.5 67.9L194.7 72.5L195.9 79L190 75.9L184.1 79L185.3 72.5L180.5 67.9L187.1 67L190 61Z" fill="#FFFFFF"/>
+  <rect x="184" y="99" width="12" height="22" fill="#D97706" stroke="#111C2D" stroke-width="2.5"/>
+  <rect x="168" y="121" width="44" height="17" rx="5" fill="#111C2D"/>
+  <rect x="178" y="127" width="24" height="5" rx="2.5" fill="#F59E0B"/>
+  <path d="M190 16L192.5 23.5L200 26L192.5 28.5L190 36L187.5 28.5L180 26L187.5 23.5L190 16Z" fill="#F59E0B"/>
+  <circle cx="226" cy="38" r="4" fill="#B15F00" fill-opacity="0.5"/>
+  <circle cx="42" cy="20" r="3.5" fill="#006948" fill-opacity="0.5"/>
+</svg>

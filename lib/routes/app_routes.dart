@@ -4,6 +4,7 @@ import 'package:lapakpindah/core/widgets/not_found_screen.dart';
 import 'package:lapakpindah/modules/auth/views/login_screen.dart';
 import 'package:lapakpindah/modules/auth/views/register_placeholder_screen.dart';
 import 'package:lapakpindah/modules/home/views/main_navigation_screen.dart';
+import 'package:lapakpindah/modules/onboarding/views/onboarding_screen.dart';
 import 'package:lapakpindah/modules/sesi_lokasi/views/location_form_screen.dart';
 import 'package:lapakpindah/modules/pengeluaran/models/expense.dart';
 import 'package:lapakpindah/modules/pengeluaran/view_models/tambah_pengeluaran_view_model.dart';
@@ -30,6 +31,7 @@ class AppRoutes {
   AppRoutes._();
 
   // ── 1. Nama route disimpan sebagai konstanta (hindari salah ketik) ──
+  static const String onboarding = '/onboarding';
   static const String login = '/login';
   static const String register = '/register';
   static const String home = '/home';
@@ -43,6 +45,15 @@ class AppRoutes {
 
   /// Generic route harus sama dengan tipe result `pushNamed<T>` pemanggil.
   static Route<dynamic>? onGenerateRoute(RouteSettings settings) {
+    // Panduan awal 4 slide (arguments: true untuk mode lihat ulang dari menu Profil)
+    if (settings.name == onboarding) {
+      final isReplay = settings.arguments == true;
+      return MaterialPageRoute<void>(
+        settings: settings,
+        builder: (_) => OnboardingScreen(isReplay: isReplay),
+      );
+    }
+
     // Modul 2 — Form Tambah Pengeluaran (memerlukan argumen `sessionId` String)
     if (settings.name == expenseForm) {
       final args = settings.arguments;
