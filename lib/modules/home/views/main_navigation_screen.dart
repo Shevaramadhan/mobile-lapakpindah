@@ -120,8 +120,10 @@ class _MainNavigationScreenState extends State<MainNavigationScreen> {
       key: _tabsKey,
       index: _currentIndex,
       children: [
-        HomeScreen(onNavigateToTab: _onTabSelected),
-        const LocationListScreen(), // Modul 1: Daftar Lokasi
+        // isActive: tab dimuat ulang saat dibuka lagi, karena sesi jualan
+        // (Modul 1) bisa dibuka/ditutup dari tab lain.
+        HomeScreen(onNavigateToTab: _onTabSelected, isActive: _currentIndex == 0),
+        LocationListScreen(isActive: _currentIndex == 1), // Modul 1: Daftar Lokasi
         PengeluaranScreen(
           onNavigateToLocationTab: () => _onTabSelected(1),
         ), // Modul 2: Daftar Pengeluaran

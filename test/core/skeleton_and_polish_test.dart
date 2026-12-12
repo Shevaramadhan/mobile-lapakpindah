@@ -7,6 +7,8 @@ import 'package:lapakpindah/core/widgets/fcm_registration_card.dart';
 import 'package:lapakpindah/core/widgets/skeleton_widgets.dart';
 import 'package:lapakpindah/core/widgets/state_views.dart';
 import 'package:lapakpindah/modules/auth/view_models/auth_view_model.dart';
+import 'package:lapakpindah/modules/home/models/dashboard_summary.dart';
+import 'package:lapakpindah/modules/home/repositories/home_repository.dart';
 import 'package:lapakpindah/modules/home/view_models/home_view_model.dart';
 import 'package:lapakpindah/modules/home/views/home_screen.dart';
 
@@ -131,7 +133,10 @@ void main() {
           MultiProvider(
             providers: [
               ChangeNotifierProvider(create: (_) => AuthViewModel()),
-              ChangeNotifierProvider(create: (_) => HomeViewModel()),
+              ChangeNotifierProvider(
+                create: (_) =>
+                    HomeViewModel(repository: _ActiveSessionHomeRepository()),
+              ),
             ],
             child: MaterialApp(
               theme: AppTheme.lightTheme,
@@ -159,4 +164,25 @@ void main() {
       },
     );
   });
+}
+
+/// Sumber data Beranda untuk test tata letak: lapak sedang buka dengan angka
+/// tetap (penjualan Rp 560.000, pengeluaran Rp 160.000 → bersih Rp 400.000).
+/// Dipakai karena HomeRepository asli kini membaca sesi dari Modul 1, dan test
+/// ini hanya menguji tampilan Beranda, bukan datanya.
+class _ActiveSessionHomeRepository extends HomeRepository {
+  @override
+  Future<DashboardSummary> fetchSummary({bool simulateError = false}) async {
+    final today = DateTime.now();
+    return DashboardSummary(
+      isSessionActive: true,
+      locationName: 'CFD Jam Gadang',
+      latitude: -0.3051,
+      longitude: 100.3694,
+      openTime: DateTime(today.year, today.month, today.day, 6, 10),
+      plannedCloseTime: DateTime(today.year, today.month, today.day, 10, 30),
+      totalSales: 560000,
+      totalExpense: 160000,
+    );
+  }
 }

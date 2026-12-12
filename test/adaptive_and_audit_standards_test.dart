@@ -18,6 +18,7 @@ import 'package:lapakpindah/modules/penjualan/view_models/sale_view_model.dart';
 import 'package:lapakpindah/modules/sesi_lokasi/models/location.dart';
 import 'package:lapakpindah/modules/sesi_lokasi/repositories/location_repository.dart';
 import 'package:lapakpindah/modules/sesi_lokasi/view_models/location_view_model.dart';
+import 'package:lapakpindah/modules/sesi_lokasi/view_models/session_view_model.dart';
 import 'package:provider/provider.dart';
 
 class _NoopReminder implements WeeklyReminderService {
@@ -78,6 +79,8 @@ void main() {
         ChangeNotifierProvider(
           create: (_) => LocationViewModel(repository: locations),
         ),
+        // Modul 1: tab Lokasi membaca sesi jualan aktif dari SessionViewModel.
+        ChangeNotifierProvider(create: (_) => SessionViewModel()),
         ChangeNotifierProvider(create: (_) => PengeluaranViewModel()),
         ChangeNotifierProvider(create: (_) => SaleViewModel()),
         ChangeNotifierProvider(

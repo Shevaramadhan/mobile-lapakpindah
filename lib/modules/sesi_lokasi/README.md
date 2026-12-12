@@ -25,40 +25,115 @@ Halaman pendukung (In Scope PRD): **riwayat sesi** dengan filter tanggal dan lok
 | `Location` | id, name, note, latitude, longitude |
 | `SalesSession` | id, location_id, date, open_time, planned_close_time, close_time, status (aktif/selesai) |
 
-## Rencana file (MVVM)
+## Struktur file (MVVM)
 ```
 sesi_lokasi/
  ┣ models/
  ┃ ┣ location.dart
- ┃ ┗ sales_session.dart
+ ┃ ┗ sales_session.dart             (FR-03)
  ┣ repositories/
  ┃ ┣ location_repository.dart
- ┃ ┗ session_repository.dart
+ ┃ ┗ session_repository.dart        (dipakai bersama semua modul)
+ ┣ services/
+ ┃ ┣ maps_service.dart              (FR-04 Rute Google Maps)
+ ┃ ┗ session_reminder_service.dart  (FR-05 pengingat jam tutup)
  ┣ view_models/
  ┃ ┣ location_view_model.dart
  ┃ ┗ session_view_model.dart
  ┗ views/
    ┣ location_list_screen.dart      (Figma M1·1, 1a, 1b)
-   ┣ location_form_screen.dart      (M1·2 — tambah & ubah)
+   ┣ location_form_screen.dart      (M1·2 — tambah)
    ┣ location_detail_screen.dart    (M1·3, 3b)
    ┣ session_history_screen.dart    (M1·6)
+   ┣ session_format.dart            (format jam/tanggal/durasi)
    ┗ widgets/
      ┣ location_card.dart
+     ┣ coordinate_section.dart
+     ┣ active_session_banner.dart   (banner "Sesi aktif" / "Belum ada sesi")
      ┣ open_session_sheet.dart      (M1·4 Buka lapak)
-     ┗ close_session_sheet.dart     (M1·5 Tutup lapak)
+     ┣ session_times_sheet.dart     (M1·5 Tutup lapak + koreksi jam)
+     ┣ session_tile.dart            (kartu Riwayat Sesi)
+     ┗ time_field.dart
 ```
 
 ## Hubungan dengan modul lain
-- **Dipakai oleh** Modul 2, Modul 3, Modul 4, dan Beranda (sesi aktif, lokasi).
-  Karena itu `Location` dan `SalesSession` sebaiknya diselesaikan lebih dulu.
-- Saat sesi dibuka, biaya tetap lokasi dicatat otomatis sebagai pengeluaran (FR-08 Modul 2) —
-  cara penyambungannya disepakati dengan Anggota 2.
+`SessionRepository` dibuat **satu kali** di `lib/main.dart` lalu dipakai bersama, sama seperti
+`LocationRepository`. Modul lain membaca sesi lewat repository (aturan MVVM no. 3).
+
+| Pemakai | Status |
+|---|---|
+| Beranda | **Sudah**: kartu sesi, total pengeluaran, tombol "Tutup lapak" memakai lembar Tutup Lapak Modul 1. Total penjualan menunggu Modul 3 memakai id `String` |
+| Modul 2 | Biaya tetap lokasi dipicu Modul 1 saat buka lapak (`applyLocationFixedCostsToSession`, FR-08); sesi aktif masih data contoh Modul 2 |
+| Modul 3 | Belum: masih `demoSessionId` (`int`) |
+| Modul 4 | Belum: masih sesi contoh sendiri |
+
+Panduan penyambungan untuk Modul 2–4: `docs/progress/INTEGRASI_SESI_MODUL1.md`.
+
+Tab Beranda & Lokasi memuat ulang data saat dibuka lagi (`isActive`). Saat `flutter run` (LAPAK_DEMO)
+ada sesi contoh di CFD Jam Gadang; `--dart-define=LAPAK_DEMO=false` untuk mulai kosong.
+
+## Buka & tutup sesi jualan (FR-03)
+| Tahap | Yang terjadi | Kode |
+|---|---|---|
+| **Event** | Ketuk kartu lokasi → Detail → "Buka lapak di sini" → lembar Buka Lapak | `LocationListScreen._openDetail()`, `showOpenSessionSheet()` |
+| **State** | Jam buka otomatis; rencana jam tutup diketik dalam format 24 jam (`pickTime24h` → `showTimePicker` mode ketik); `isSaving` saat menyimpan | `_OpenSessionSheetState`, `SessionViewModel.openSession()` |
+| **Validation** | Lokasi wajib sudah punya koordinat (aturan kelompok; jika belum, tombol "Mulai jualan" terkunci dan ada tombol "Tandai koordinat" ke form Ubah Lokasi, dicek lagi di `SessionViewModel.openSession()`); hanya satu sesi aktif; rencana/jam tutup harus setelah jam buka; jam tutup tidak boleh di masa depan | `SessionRepository.open()/close()/correctTimes()` |
+| **Feedback** | Gagal → `ErrorBanner` di lembar; berhasil → SnackBar, banner "Sesi aktif", chip "Sedang buka" | `ActiveSessionBanner`, `LocationCard` |
+| **Result** | Lembar ditutup dengan `Navigator.pop(context, sesi)`; tutup lapak lewat banner/Detail/Beranda; koreksi jam lewat pensil di Riwayat Sesi. Detail Lokasi menampilkan riwayat sesi lokasi itu saja; Riwayat Sesi (tab Lokasi) berisi semua lokasi dengan filter rentang tanggal (kalender berbahasa Indonesia, `pickDateRange`) dan filter lokasi | `showCloseSessionSheet()`, `showEditSessionSheet()` |
+
+Test otomatis: `test/session_workflow_test.dart`.
+
+## Notifikasi pengingat jam tutup (FR-05)
+| Tahap | Yang terjadi | Kode |
+|---|---|---|
+| **Event** | Buka lapak berhasil / tutup lapak berhasil (dari Detail, banner, Beranda, atau Riwayat) | `SessionViewModel.openSession()` / `closeSession()` |
+| **Proses** | Buka → notifikasi lokal dijadwalkan tepat pada rencana jam tutup: *"Waktunya tutup lapak! Jangan lupa akhiri sesi jualanmu di [lokasi]."* Tutup → jadwal sesi itu dibatalkan, jadi tidak berbunyi setelah lapak tutup | `services/session_reminder_service.dart` → `NotificationService.scheduleSessionCloseReminder()` / `cancelSessionCloseReminder()` (core) |
+| **Validation** | Pengingat hanya dijadwalkan/dibatalkan setelah sesi benar-benar tersimpan; jam tutup yang sudah lewat dilewati oleh core | `SessionViewModel._runReminder()` |
+| **Feedback** | Notifikasi muncul tanpa internet (NFR-04). Kalau penjadwalan gagal (mis. izin notifikasi ditolak), sesi tetap tersimpan dan kegagalan hanya dicatat di log | `AppLogger.error(tag: 'sesi')` |
+
+`SessionReminderService` dipisah dari ViewModel (pola sama dengan pengingat mingguan Modul 4),
+jadi di test bisa diganti versi palsu. Mengetuk notifikasi belum membuka layar tertentu
+(`_onNotificationTap` di core masih TODO). Test: `test/session_reminder_test.dart`.
+
+## Ubah & hapus lokasi (FR-01)
+| Tahap | Yang terjadi | Kode |
+|---|---|---|
+| **Event** | Detail Lokasi → ikon pensil (Ubah) / tempat sampah (Hapus) di AppBar | `LocationDetailScreen._edit()` / `_delete()` |
+| **Ubah** | Form yang sama dibuka lewat `AppRoutes.locationForm` + `arguments: lokasi` (tanpa route baru); isian & koordinat lama terisi; judul "Ubah Lokasi", tombol "Simpan perubahan". Nama sendiri boleh dipakai lagi, nama lokasi lain ditolak. Id tetap sama → sesi lama tetap menempel | `LocationFormScreen` (`didChangeDependencies`), `LocationViewModel.updateLocation()`, `LocationRepository.update()` |
+| **Hapus** | Cek dulu `SessionViewModel.hasSessionsAt()` (langsung dari repository). Punya sesi → dialog "Lokasi tidak dapat dihapus" (NFR-05). Belum → dialog konfirmasi → hapus → kembali ke Daftar + SnackBar | `LocationViewModel.deleteLocation()`, `LocationRepository.delete()` |
+| **Result** | Detail membaca data terbaru dari `LocationViewModel.findById()`, jadi nama/peta langsung berubah setelah diubah | `location_detail_screen.dart` |
+
+Repository lokasi tidak mengenal sesi (aturan MVVM), jadi aturan "lokasi bersesi tidak boleh
+dihapus" digabung di layar/ViewModel. Nanti di SQLite/MySQL dijaga juga oleh foreign key (`409`).
+Test: `test/location_edit_delete_test.dart`.
+
+## Rute ke lokasi lewat Google Maps (FR-04)
+| Tahap | Yang terjadi | Kode |
+|---|---|---|
+| **Event** | Detail Lokasi → tombol **Rute ke lokasi** | `LocationDetailScreen._openRoute()` |
+| **Validation** | Tombol nonaktif jika lokasi belum punya koordinat (+ teks ajakan menandai lewat GPS) | `_InfoCard(onRoute: null)` |
+| **Proses** | `https://www.google.com/maps/dir/?api=1&destination=lat,lng` dibuka di aplikasi Google Maps (`url_launcher`, `LaunchMode.externalApplication`) | `services/maps_service.dart`, `LocationViewModel.openDirections()` |
+| **Feedback** | Gagal membuka Maps → SnackBar "Google Maps tidak dapat dibuka…" | `location_detail_screen.dart` |
+
+Butuh internet (NFR-01). Berbagi lokasi ke media sosial sengaja tidak dibuat (Out of Scope PRD v2).
+Test: `test/location_maps_test.dart` (pembuka Maps palsu).
+
+## Ambil koordinat GPS (FR-02)
+| Tahap | Yang terjadi | Kode |
+|---|---|---|
+| **Event** | Form Tambah Lokasi → tombol **"Ambil lokasi saat ini"** | `LocationFormScreen._takeLocation()` |
+| **State** | `isLocating` = true → tombol berputar & nonaktif (tidak bisa diketuk dua kali), tombol Simpan ikut menunggu; berhasil → `pickedCoordinates` terisi | `LocationViewModel.takeCurrentLocation()` |
+| **Validation** | Izin GPS mengikuti flowchart kuliah (GPS aktif? → izin? → ditolak permanen?) di `LocationService`; repository menolak koordinat yang tidak berpasangan | `lib/core/services/location_service.dart`, `LocationRepository.add()` |
+| **Feedback** | Berhasil → peta OSM (`LocationMap`) + angka Lat/Lng + SnackBar. Gagal → SnackBar sesuai penyebab: GPS mati (**Pengaturan**), ditolak (pesan saja), ditolak permanen (**Buka Pengaturan**), waktu habis (**Coba lagi**) | `CoordinateSection`, `_takeLocation()` |
+| **Result** | Koordinat ikut tersimpan saat **Simpan lokasi**; kartu lokasi tidak lagi menampilkan chip "Koordinat belum ditandai". Koordinat boleh dikosongkan | `LocationViewModel.addLocation()` |
+
+Form dikosongkan (`resetForm()`) setiap kali dibuka, termasuk saat dibuka dari Modul 4.
+Test otomatis: `test/location_gps_test.dart` (GPS palsu lewat `GeolocatorAdapter`).
 
 ## Practical Challenge: alur "Tambah Lokasi" (sudah dibuat)
 Data lokasi sementara disimpan **di memori** (`LocationRepository._locations`): daftar kosong saat
-aplikasi dibuka, dan kosong lagi setiap aplikasi dijalankan ulang. GPS (FR-02) menyusul:
-bagian **Koordinat lokasi** di form (`views/widgets/coordinate_section.dart`) masih tampilan saja —
-kotak peta berisi pesan "Peta belum tersedia" dan tombol "Ambil lokasi saat ini" hanya memunculkan SnackBar.
+aplikasi dibuka, dan kosong lagi setiap aplikasi dijalankan ulang. Bagian **Koordinat lokasi**
+(FR-02) dijelaskan di bagian *Ambil koordinat GPS* di atas.
 
 | Tahap | Yang terjadi | Kode |
 |---|---|---|
