@@ -37,12 +37,9 @@ class GreetingHeader extends StatelessWidget {
           ),
         ),
 
-        // ── Chip status sesi (pill lembut; hijau = aktif, abu = tutup) ──
+        // ── Chip status sesi sesuai desain Figma ──
         Container(
-          padding: const EdgeInsets.symmetric(
-            horizontal: AppSpacing.md,
-            vertical: 6,
-          ),
+          padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 5),
           decoration: BoxDecoration(
             color: isSessionActive
                 ? AppColors.successContainer
@@ -50,9 +47,9 @@ class GreetingHeader extends StatelessWidget {
             border: Border.all(
               color: isSessionActive
                   ? AppColors.success.withValues(alpha: 0.25)
-                  : colorScheme.outlineVariant.withValues(alpha: 0.5),
+                  : colorScheme.outlineVariant,
             ),
-            borderRadius: BorderRadius.circular(AppSpacing.borderRadiusPill),
+            borderRadius: BorderRadius.circular(AppSpacing.borderRadius),
           ),
           child: Row(
             mainAxisSize: MainAxisSize.min,

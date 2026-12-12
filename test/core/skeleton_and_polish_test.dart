@@ -1,10 +1,14 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:provider/provider.dart';
 import 'package:lapakpindah/core/services/fcm_service.dart';
 import 'package:lapakpindah/core/theme/app_theme.dart';
 import 'package:lapakpindah/core/widgets/fcm_registration_card.dart';
 import 'package:lapakpindah/core/widgets/skeleton_widgets.dart';
 import 'package:lapakpindah/core/widgets/state_views.dart';
+import 'package:lapakpindah/modules/auth/view_models/auth_view_model.dart';
+import 'package:lapakpindah/modules/home/view_models/home_view_model.dart';
+import 'package:lapakpindah/modules/home/views/home_screen.dart';
 
 void main() {
   group('Skeleton wireframe loading & state views', () {
@@ -113,6 +117,44 @@ void main() {
 
         expect(find.text('fid-compact-test-999'), findsOneWidget);
         expect(find.text('Salin Installation ID'), findsOneWidget);
+      },
+    );
+
+    testWidgets(
+      'HomeScreen muat 1 layar (390x844) tanpa perlu scroll dan FCM dapat dibuka dari menu Profil',
+      (tester) async {
+        tester.view.physicalSize = const Size(390, 844);
+        tester.view.devicePixelRatio = 1;
+        addTearDown(tester.view.reset);
+
+        await tester.pumpWidget(
+          MultiProvider(
+            providers: [
+              ChangeNotifierProvider(create: (_) => AuthViewModel()),
+              ChangeNotifierProvider(create: (_) => HomeViewModel()),
+            ],
+            child: MaterialApp(
+              theme: AppTheme.lightTheme,
+              home: const HomeScreen(),
+            ),
+          ),
+        );
+        await tester.pump(const Duration(seconds: 1));
+        await tester.pump();
+
+        // Seluruh 4 bagian Beranda termasuk baris bawah ModuleGrid harus muat di atas BottomNav (844 - 64 = 780)
+        final evalRect = tester.getRect(find.text('Evaluasi Lokasi'));
+        expect(evalRect.bottom, lessThanOrEqualTo(780));
+        expect(find.text('Lapak sedang buka'), findsOneWidget);
+        expect(find.text('Rp 400.000'), findsOneWidget);
+
+        // Status Perangkat FCM diakses lewat menu Profil di AppBar
+        await tester.tap(find.byTooltip('Profil'));
+        await tester.pumpAndSettle();
+        await tester.tap(find.text('Status Perangkat FCM'));
+        await tester.pumpAndSettle();
+        expect(find.byType(FcmRegistrationCard), findsOneWidget);
+        expect(tester.takeException(), isNull);
       },
     );
   });

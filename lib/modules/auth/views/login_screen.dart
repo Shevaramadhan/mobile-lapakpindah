@@ -124,9 +124,7 @@ class _LoginScreenState extends State<LoginScreen> {
                   crossAxisAlignment: CrossAxisAlignment.stretch,
                   children: [
                     _buildTopHeader(),
-                    const SizedBox(height: AppSpacing.xl),
-                    _buildWelcomeBanner(),
-                    const SizedBox(height: AppSpacing.xl),
+                    const SizedBox(height: 40),
                     _buildLoginForm(),
                     const SizedBox(height: AppSpacing.lg),
                     _buildBottomFooter(),
@@ -176,65 +174,6 @@ class _LoginScreenState extends State<LoginScreen> {
           ),
         ),
       ],
-    );
-  }
-
-  // ── Banner sambutan singkat UMKM agar bagian atas proporsional ──
-  Widget _buildWelcomeBanner() {
-    final colorScheme = Theme.of(context).colorScheme;
-    final textTheme = Theme.of(context).textTheme;
-
-    return Container(
-      padding: const EdgeInsets.all(AppSpacing.md),
-      decoration: BoxDecoration(
-        gradient: LinearGradient(
-          begin: Alignment.topLeft,
-          end: Alignment.bottomRight,
-          colors: [
-            colorScheme.primaryContainer.withValues(alpha: 0.8),
-            colorScheme.surfaceContainer.withValues(alpha: 0.65),
-          ],
-        ),
-        borderRadius: BorderRadius.circular(AppSpacing.borderRadiusCard),
-        border: Border.all(
-          color: colorScheme.outlineVariant.withValues(alpha: 0.5),
-        ),
-      ),
-      child: Row(
-        children: [
-          Container(
-            width: 40,
-            height: 40,
-            decoration: BoxDecoration(
-              color: colorScheme.surface,
-              borderRadius: BorderRadius.circular(AppSpacing.borderRadius),
-            ),
-            alignment: Alignment.center,
-            child: Icon(
-              Icons.trending_up_rounded,
-              color: colorScheme.primary,
-              size: 22,
-            ),
-          ),
-          const SizedBox(width: AppSpacing.md),
-          Expanded(
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Text(
-                  'Kelola lapak keliling lebih rapi',
-                  style: textTheme.labelLarge,
-                ),
-                const SizedBox(height: 2),
-                Text(
-                  'Pantau lokasi jualan, modal, penjualan, hingga lokasi paling cuan.',
-                  style: textTheme.labelMedium,
-                ),
-              ],
-            ),
-          ),
-        ],
-      ),
     );
   }
 
