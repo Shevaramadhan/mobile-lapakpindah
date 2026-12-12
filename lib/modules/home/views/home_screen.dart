@@ -246,43 +246,53 @@ class _HomeScreenState extends State<HomeScreen> {
     // Nama pengguna dari sesi login global (AuthViewModel)
     final userName = context.watch<AuthViewModel>().userName ?? 'Pengguna';
 
-    return RefreshIndicator(
-      // Tarik ke bawah untuk memuat ulang
-      onRefresh: _loadDashboard,
-      child: Center(
-        child: ConstrainedBox(
-          constraints: const BoxConstraints(maxWidth: 600),
-          child: ListView(
-            padding: const EdgeInsets.symmetric(
-              horizontal: AppSpacing.lg,
-              vertical: 10,
-            ),
-            children: [
-              GreetingHeader(
-                userName: userName,
-                isSessionActive: summary.isSessionActive,
+    return LayoutBuilder(
+      builder: (context, constraints) {
+        // Tinggi peta menyesuaikan sisa ruang layar: tidak menyisakan ruang kosong di HP tinggi,
+        // namun tetap muat 1 layar penuh di HP standar (390x844) tanpa scroll berlebih.
+        final mapHeight = (constraints.maxHeight - 590).clamp(124.0, 220.0);
+
+        return RefreshIndicator(
+          // Tarik ke bawah untuk memuat ulang
+          onRefresh: _loadDashboard,
+          child: Center(
+            child: ConstrainedBox(
+              constraints: const BoxConstraints(maxWidth: 600),
+              child: ListView(
+                padding: const EdgeInsets.symmetric(
+                  horizontal: AppSpacing.lg,
+                  vertical: 10,
+                ),
+                children: [
+                  GreetingHeader(
+                    userName: userName,
+                    isSessionActive: summary.isSessionActive,
+                  ),
+                  const SizedBox(height: AppSpacing.sm),
+                  summary.isSessionActive
+                      ? ActiveSessionCard(
+                          summary: summary,
+                          mapHeight: mapHeight,
+                          onClose: () => _closeSession(
+                            summary.locationName ?? 'lokasi ini',
+                          ),
+                        )
+                      : ClosedSessionCard(
+                          onOpen: () => widget.onNavigateToTab?.call(1),
+                        ),
+                  // Estimasi bersih hanya relevan saat ada sesi aktif
+                  if (summary.isSessionActive) ...[
+                    const SizedBox(height: AppSpacing.sm),
+                    NetEstimateCard(summary: summary),
+                  ],
+                  const SizedBox(height: AppSpacing.sm),
+                  ModuleGrid(onNavigateToTab: widget.onNavigateToTab),
+                ],
               ),
-              const SizedBox(height: AppSpacing.sm),
-              summary.isSessionActive
-                  ? ActiveSessionCard(
-                      summary: summary,
-                      onClose: () =>
-                          _closeSession(summary.locationName ?? 'lokasi ini'),
-                    )
-                  : ClosedSessionCard(
-                      onOpen: () => widget.onNavigateToTab?.call(1),
-                    ),
-              // Estimasi bersih hanya relevan saat ada sesi aktif
-              if (summary.isSessionActive) ...[
-                const SizedBox(height: AppSpacing.sm),
-                NetEstimateCard(summary: summary),
-              ],
-              const SizedBox(height: AppSpacing.sm),
-              ModuleGrid(onNavigateToTab: widget.onNavigateToTab),
-            ],
+            ),
           ),
-        ),
-      ),
+        );
+      },
     );
   }
 }

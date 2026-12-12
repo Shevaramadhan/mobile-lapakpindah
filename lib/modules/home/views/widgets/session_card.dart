@@ -15,12 +15,16 @@ class ActiveSessionCard extends StatelessWidget {
     super.key,
     required this.summary,
     required this.onClose,
+    this.mapHeight = 140,
   });
 
   final DashboardSummary summary;
 
   /// Dipanggil saat tombol "Tutup lapak" ditekan.
   final VoidCallback onClose;
+
+  /// Tinggi peta responsif agar Beranda pas 1 layar di berbagai ukuran HP.
+  final double mapHeight;
 
   @override
   Widget build(BuildContext context) {
@@ -32,9 +36,9 @@ class ActiveSessionCard extends StatelessWidget {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
-          // ── Peta lokasi ringkas agar Beranda muat 1 layar tanpa perlu scroll ──
+          // ── Peta lokasi responsif mengikuti tinggi layar ──
           SizedBox(
-            height: 120,
+            height: mapHeight,
             child: summary.hasCoordinate
                 ? LocationMap(
                     latitude: summary.latitude!,
@@ -54,7 +58,7 @@ class ActiveSessionCard extends StatelessWidget {
           Padding(
             padding: const EdgeInsets.symmetric(
               horizontal: AppSpacing.md,
-              vertical: AppSpacing.sm,
+              vertical: 10,
             ),
             child: Row(
               children: [

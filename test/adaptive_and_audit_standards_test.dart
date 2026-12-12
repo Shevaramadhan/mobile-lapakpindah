@@ -182,7 +182,9 @@ void main() {
     );
     await tester.pumpAndSettle();
 
+    expect(find.byType(BackdropFilter), findsOneWidget);
     expect(find.text('Target Disimpan!'), findsOneWidget);
+    expect(find.text('Target berhasil disimpan!'), findsNothing);
     expect(find.textContaining('tersimpan sementara'), findsNothing);
     expect(
       find.textContaining('Target laba berhasil disimpan'),

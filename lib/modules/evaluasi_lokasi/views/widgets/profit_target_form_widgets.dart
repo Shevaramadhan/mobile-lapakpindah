@@ -1,6 +1,5 @@
 import 'package:flutter/material.dart';
 
-import '../../../../core/theme/app_colors.dart';
 import '../../../../core/theme/app_spacing.dart';
 import '../../../../core/utils/validators.dart';
 import '../../../../core/widgets/state_views.dart';
@@ -262,46 +261,6 @@ class TargetMinAmountHint extends StatelessWidget {
               style: textTheme.bodySmall?.copyWith(
                 color: colorScheme.onSurface,
               ),
-            ),
-          ),
-        ],
-      ),
-    );
-  }
-}
-
-/// Banner umpan balik singkat sebelum berpindah ke layar hasil simpan.
-class TargetSuccessBanner extends StatelessWidget {
-  const TargetSuccessBanner({super.key});
-
-  @override
-  Widget build(BuildContext context) {
-    final colorScheme = Theme.of(context).colorScheme;
-    final textTheme = Theme.of(context).textTheme;
-
-    return Container(
-      padding: const EdgeInsets.all(14),
-      decoration: BoxDecoration(
-        color: AppColors.success,
-        borderRadius: BorderRadius.circular(AppSpacing.borderRadiusCard),
-      ),
-      child: Row(
-        children: [
-          Icon(Icons.check_circle, color: colorScheme.onPrimary, size: 22),
-          const SizedBox(width: AppSpacing.sm),
-          Expanded(
-            child: Text(
-              'Target berhasil disimpan!',
-              style: textTheme.labelLarge?.copyWith(
-                fontWeight: FontWeight.w700,
-                color: colorScheme.onPrimary,
-              ),
-            ),
-          ),
-          Text(
-            'Baru saja',
-            style: textTheme.labelMedium?.copyWith(
-              color: colorScheme.onPrimary,
             ),
           ),
         ],

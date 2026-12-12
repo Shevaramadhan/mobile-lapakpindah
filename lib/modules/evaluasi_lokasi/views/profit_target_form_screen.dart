@@ -1,7 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 
-import '../../../core/theme/app_colors.dart';
 import '../../../core/theme/app_spacing.dart';
 import '../../../core/utils/rupiah_input_formatter.dart';
 import '../../../core/utils/validators.dart';
@@ -32,7 +31,6 @@ class _ProfitTargetFormScreenState extends State<ProfitTargetFormScreen> {
   bool _started = false;
   bool _leaving = false;
   bool _attempted = false;
-  bool _showSuccess = false;
   String? _initialLocation;
   ProfitTarget? _savedDuringVisit;
 
@@ -66,7 +64,6 @@ class _ProfitTargetFormScreenState extends State<ProfitTargetFormScreen> {
     _amount.text = vm.amountText;
     setState(() {
       _attempted = false;
-      _showSuccess = false;
     });
   }
 
@@ -102,7 +99,7 @@ class _ProfitTargetFormScreenState extends State<ProfitTargetFormScreen> {
     if (mounted) Navigator.pop(context, _savedDuringVisit);
   }
 
-  /// Event tombol Simpan: validasi -> simpan -> hasil -> Evaluasi.
+  /// Event tombol Simpan: validasi -> simpan -> pop-up sukses ber-blur -> Evaluasi.
   Future<void> _submit() async {
     final vm = context.read<ProfitTargetViewModel>();
     if (vm.isSaving) return;
@@ -112,9 +109,6 @@ class _ProfitTargetFormScreenState extends State<ProfitTargetFormScreen> {
     final saved = await vm.save();
     if (!mounted || saved == null) return;
     _savedDuringVisit = saved.target;
-    setState(() => _showSuccess = true);
-    await Future.delayed(const Duration(milliseconds: 650));
-    if (!mounted) return;
     final action = await Navigator.pushNamed<TargetResultAction>(
       context,
       AppRoutes.targetResult,
@@ -268,10 +262,6 @@ class _ProfitTargetFormScreenState extends State<ProfitTargetFormScreen> {
                                   const SizedBox(height: AppSpacing.lg),
                                   ErrorBanner(message: vm.saveError!),
                                 ],
-                                if (_showSuccess) ...[
-                                  const SizedBox(height: AppSpacing.lg),
-                                  const TargetSuccessBanner(),
-                                ],
                               ],
                             ),
                           ),
@@ -337,9 +327,6 @@ class _ProfitTargetFormScreenState extends State<ProfitTargetFormScreen> {
         border: OutlineInputBorder(
           borderRadius: BorderRadius.circular(AppSpacing.borderRadiusCard),
         ),
-        suffixIcon: _showSuccess
-            ? const Icon(Icons.check_circle, color: AppColors.success, size: 20)
-            : null,
       ),
       validator: Validators.profitTarget,
       onFieldSubmitted: (_) => _submit(),

@@ -39,22 +39,25 @@ class ModuleGrid extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    // M3: GridView.count — grid 2 kolom
-    return GridView.count(
-      crossAxisCount: 2,
+    return GridView.builder(
       shrinkWrap: true, // tinggi grid mengikuti isi (berada di dalam ListView)
       physics:
           const NeverScrollableScrollPhysics(), // scroll ikut ListView induk
-      mainAxisSpacing: AppSpacing.sm,
-      crossAxisSpacing: AppSpacing.sm,
-      childAspectRatio: 1.95, // proporsional agar 4 kartu muat 1 layar HP
-      children: [
-        for (final module in _modules)
-          _ModuleCard(
-            item: module,
-            onTap: () => onNavigateToTab?.call(module.tabIndex),
-          ),
-      ],
+      itemCount: _modules.length,
+      gridDelegate: const SliverGridDelegateWithFixedCrossAxisCount(
+        crossAxisCount: 2,
+        mainAxisSpacing: AppSpacing.sm,
+        crossAxisSpacing: AppSpacing.sm,
+        // Tinggi tetap 94px aman dari overflow di HP sempit (360px) & tidak melar di tablet.
+        mainAxisExtent: 94,
+      ),
+      itemBuilder: (context, index) {
+        final module = _modules[index];
+        return _ModuleCard(
+          item: module,
+          onTap: () => onNavigateToTab?.call(module.tabIndex),
+        );
+      },
     );
   }
 }
@@ -97,15 +100,15 @@ class _ModuleCard extends StatelessWidget {
           child: Padding(
             padding: const EdgeInsets.symmetric(
               horizontal: AppSpacing.md,
-              vertical: AppSpacing.sm,
+              vertical: 10,
             ),
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
                 // Ikon dalam kotak oranye muda sesuai Figma
                 Container(
-                  width: 30,
-                  height: 30,
+                  width: 32,
+                  height: 32,
                   decoration: BoxDecoration(
                     color: colorScheme.primaryContainer,
                     borderRadius: BorderRadius.circular(
@@ -115,7 +118,7 @@ class _ModuleCard extends StatelessWidget {
                   child: Icon(
                     item.icon,
                     color: colorScheme.onPrimaryContainer,
-                    size: 17,
+                    size: 18,
                   ),
                 ),
                 // Spacer: dorong judul ke bawah kartu (tinggi kartu tetap dari GridView)

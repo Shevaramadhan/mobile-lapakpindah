@@ -1,3 +1,5 @@
+import 'dart:ui';
+
 import 'package:flutter/material.dart';
 
 import '../../../core/theme/app_colors.dart';
@@ -6,10 +8,11 @@ import '../../../core/utils/format_rupiah.dart';
 import '../models/profit_target.dart';
 import 'widgets/evaluation_widgets.dart';
 
-/// Feedback sukses FR-18; semua nilai berasal dari [SavedTarget] yang dikirim form.
+/// Pop-up modal sukses FR-18 dengan latar belakang blur ([BackdropFilter]).
 ///
-/// Memakai token tema global (`Theme.of(context).colorScheme` & `.textTheme`)
-/// sesuai standar Material 3.
+/// Menampilkan satu kali umpan balik berhasil (tanpa banner ganda di form)
+/// di atas layar form yang diburamkan, tetap memakai Named Route `AppRoutes.targetResult`
+/// dan mengembalikan [TargetResultAction] lewat `Navigator.pop`.
 class TargetResultScreen extends StatelessWidget {
   const TargetResultScreen({super.key, required this.saved});
   final SavedTarget saved;
@@ -19,239 +22,231 @@ class TargetResultScreen extends StatelessWidget {
     final colorScheme = Theme.of(context).colorScheme;
     final textTheme = Theme.of(context).textTheme;
 
-    return Scaffold(
-      backgroundColor: colorScheme.surface,
-      body: SafeArea(
-        child: Align(
-          alignment: Alignment.topCenter,
-          child: ConstrainedBox(
-            constraints: const BoxConstraints(maxWidth: 448),
-            child: SingleChildScrollView(
-              padding: const EdgeInsets.fromLTRB(
-                AppSpacing.lg,
-                AppSpacing.lg,
-                AppSpacing.lg,
-                AppSpacing.xl,
-              ),
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.stretch,
-                children: [
-                  Row(
-                    children: [
-                      const EvaluationAsset('result_store'),
-                      const SizedBox(width: 6),
-                      Expanded(
-                        child: Text('LapakPindah', style: textTheme.titleSmall),
-                      ),
-                      Container(
-                        padding: const EdgeInsets.symmetric(
-                          horizontal: 9,
-                          vertical: 5,
-                        ),
-                        decoration: BoxDecoration(
-                          color: colorScheme.surfaceContainer,
-                          borderRadius: BorderRadius.circular(14),
-                          border: Border.all(color: colorScheme.outlineVariant),
-                        ),
-                        child: Row(
-                          mainAxisSize: MainAxisSize.min,
-                          children: [
-                            const CircleAvatar(
-                              radius: 3,
-                              backgroundColor: AppColors.success,
-                            ),
-                            const SizedBox(width: 4),
-                            Text('Tersimpan', style: textTheme.labelMedium),
-                          ],
-                        ),
-                      ),
-                    ],
+    return Material(
+      type: MaterialType.transparency,
+      child: Stack(
+        fit: StackFit.expand,
+        children: [
+          // Latar belakang form di belakang diburamkan agar fokus penuh pada pop-up sukses.
+          BackdropFilter(
+            filter: ImageFilter.blur(sigmaX: 6, sigmaY: 6),
+            child: Container(color: Colors.black.withValues(alpha: 0.36)),
+          ),
+          SafeArea(
+            child: Center(
+              child: ConstrainedBox(
+                constraints: const BoxConstraints(maxWidth: 400),
+                child: SingleChildScrollView(
+                  padding: const EdgeInsets.symmetric(
+                    horizontal: AppSpacing.lg,
+                    vertical: AppSpacing.xl,
                   ),
-                  const SizedBox(height: AppSpacing.sm),
-                  Center(
-                    child: Container(
-                      width: 112,
-                      height: 112,
-                      decoration: BoxDecoration(
-                        color: AppColors.successContainer,
-                        borderRadius: BorderRadius.circular(20),
-                      ),
-                      alignment: Alignment.center,
-                      child: Container(
-                        width: 64,
-                        height: 64,
-                        alignment: Alignment.center,
-                        decoration: BoxDecoration(
-                          color: AppColors.success,
-                          borderRadius: BorderRadius.circular(14),
+                  child: Container(
+                    padding: const EdgeInsets.fromLTRB(20, 18, 20, 20),
+                    decoration: BoxDecoration(
+                      color: colorScheme.surface,
+                      borderRadius: BorderRadius.circular(18),
+                      border: Border.all(
+                        color: colorScheme.outlineVariant.withValues(
+                          alpha: 0.5,
                         ),
-                        child: const EvaluationAsset('result_check'),
                       ),
+                      boxShadow: [
+                        BoxShadow(
+                          color: Colors.black.withValues(alpha: 0.18),
+                          blurRadius: 28,
+                          offset: const Offset(0, 12),
+                        ),
+                      ],
                     ),
-                  ),
-                  const SizedBox(height: 10),
-                  Text(
-                    'Target Disimpan!',
-                    textAlign: TextAlign.center,
-                    style: textTheme.headlineSmall,
-                  ),
-                  const SizedBox(height: 2),
-                  Text(
-                    'Target laba berhasil disimpan dan langsung digunakan untuk memantau evaluasi lokasi.',
-                    textAlign: TextAlign.center,
-                    style: textTheme.bodyMedium,
-                  ),
-                  const SizedBox(height: AppSpacing.xl),
-                  _panel(
-                    context,
-                    Column(
+                    child: Column(
+                      mainAxisSize: MainAxisSize.min,
+                      crossAxisAlignment: CrossAxisAlignment.stretch,
                       children: [
                         Row(
                           children: [
+                            const EvaluationAsset('result_store'),
+                            const SizedBox(width: 6),
                             Expanded(
                               child: Text(
-                                'RINGKASAN DATA',
-                                style: textTheme.labelSmall?.copyWith(
-                                  letterSpacing: 0.4,
-                                  color: colorScheme.outline,
-                                ),
-                              ),
-                            ),
-                            const EvaluationAsset('result_receipt'),
-                          ],
-                        ),
-                        const Divider(height: 14),
-                        _row(context, 'Lokasi', saved.locationName),
-                        const Divider(height: 16),
-                        _row(
-                          context,
-                          'Target Baru',
-                          formatRupiah(saved.target.amount.toDouble()),
-                          emphasis: true,
-                        ),
-                        const Divider(height: 16),
-                        _row(context, 'Berlaku untuk', 'Setiap sesi'),
-                      ],
-                    ),
-                  ),
-                  const SizedBox(height: 6),
-                  _panel(
-                    context,
-                    Row(
-                      children: [
-                        Container(
-                          width: 36,
-                          height: 36,
-                          alignment: Alignment.center,
-                          decoration: BoxDecoration(
-                            color: AppColors.accentLight,
-                            borderRadius: BorderRadius.circular(
-                              AppSpacing.borderRadiusCard,
-                            ),
-                          ),
-                          child: const EvaluationAsset('result_arrow'),
-                        ),
-                        const SizedBox(width: AppSpacing.sm),
-                        Expanded(
-                          child: Column(
-                            crossAxisAlignment: CrossAxisAlignment.start,
-                            children: [
-                              Text(
-                                'Target Laba per Sesi',
-                                style: textTheme.labelMedium,
-                              ),
-                              Text(
-                                formatRupiah(saved.target.amount.toDouble()),
+                                'LapakPindah',
                                 style: textTheme.titleSmall,
                               ),
+                            ),
+                            Container(
+                              padding: const EdgeInsets.symmetric(
+                                horizontal: 9,
+                                vertical: 5,
+                              ),
+                              decoration: BoxDecoration(
+                                color: AppColors.successContainer,
+                                borderRadius: BorderRadius.circular(
+                                  AppSpacing.borderRadiusPill,
+                                ),
+                              ),
+                              child: Row(
+                                mainAxisSize: MainAxisSize.min,
+                                children: [
+                                  const CircleAvatar(
+                                    radius: 3,
+                                    backgroundColor: AppColors.success,
+                                  ),
+                                  const SizedBox(width: 4),
+                                  Text(
+                                    'Tersimpan',
+                                    style: textTheme.labelMedium?.copyWith(
+                                      color: AppColors.success,
+                                      fontWeight: FontWeight.w700,
+                                    ),
+                                  ),
+                                ],
+                              ),
+                            ),
+                          ],
+                        ),
+                        const SizedBox(height: AppSpacing.lg),
+                        Center(
+                          child: Container(
+                            width: 88,
+                            height: 88,
+                            decoration: BoxDecoration(
+                              color: AppColors.successContainer,
+                              borderRadius: BorderRadius.circular(20),
+                            ),
+                            alignment: Alignment.center,
+                            child: Container(
+                              width: 54,
+                              height: 54,
+                              alignment: Alignment.center,
+                              decoration: BoxDecoration(
+                                color: AppColors.success,
+                                borderRadius: BorderRadius.circular(14),
+                              ),
+                              child: const EvaluationAsset('result_check'),
+                            ),
+                          ),
+                        ),
+                        const SizedBox(height: AppSpacing.md),
+                        Text(
+                          'Target Disimpan!',
+                          textAlign: TextAlign.center,
+                          style: textTheme.headlineSmall,
+                        ),
+                        const SizedBox(height: AppSpacing.xs),
+                        Text(
+                          'Target laba berhasil disimpan dan langsung digunakan untuk memantau evaluasi lokasi.',
+                          textAlign: TextAlign.center,
+                          style: textTheme.bodySmall,
+                        ),
+                        const SizedBox(height: AppSpacing.lg),
+                        _panel(
+                          context,
+                          Column(
+                            children: [
+                              Row(
+                                children: [
+                                  Expanded(
+                                    child: Text(
+                                      'RINGKASAN DATA',
+                                      style: textTheme.labelSmall?.copyWith(
+                                        letterSpacing: 0.4,
+                                        color: colorScheme.outline,
+                                      ),
+                                    ),
+                                  ),
+                                  const EvaluationAsset('result_receipt'),
+                                ],
+                              ),
+                              const Divider(height: 14),
+                              _row(context, 'Lokasi', saved.locationName),
+                              const Divider(height: 14),
+                              _row(
+                                context,
+                                'Target Baru',
+                                formatRupiah(saved.target.amount.toDouble()),
+                                emphasis: true,
+                              ),
+                              const Divider(height: 14),
+                              _row(context, 'Berlaku untuk', 'Setiap sesi'),
                             ],
                           ),
                         ),
-                        Container(
-                          padding: const EdgeInsets.symmetric(
-                            horizontal: AppSpacing.sm,
-                            vertical: 5,
-                          ),
-                          decoration: BoxDecoration(
-                            color: colorScheme.surface,
-                            borderRadius: BorderRadius.circular(
-                              AppSpacing.borderRadius,
+                        const SizedBox(height: AppSpacing.lg),
+                        SizedBox(
+                          height: 50,
+                          child: FilledButton(
+                            onPressed: () => Navigator.pop(
+                              context,
+                              TargetResultAction.dashboard,
                             ),
-                            border: Border.all(
-                              color: colorScheme.outlineVariant,
+                            child: const Row(
+                              mainAxisAlignment: MainAxisAlignment.center,
+                              children: [
+                                Flexible(
+                                  child: Text(
+                                    'Kembali ke Evaluasi',
+                                    textAlign: TextAlign.center,
+                                  ),
+                                ),
+                                SizedBox(width: AppSpacing.sm),
+                                EvaluationAsset('result_edit'),
+                              ],
                             ),
                           ),
-                          child: Text(
-                            '1 Sesi',
-                            style: textTheme.labelSmall?.copyWith(
-                              color: AppColors.success,
+                        ),
+                        const SizedBox(height: AppSpacing.sm),
+                        SizedBox(
+                          height: 48,
+                          child: OutlinedButton(
+                            onPressed: () => Navigator.pop(
+                              context,
+                              TargetResultAction.another,
+                            ),
+                            style: OutlinedButton.styleFrom(
+                              side: BorderSide(
+                                color: colorScheme.outlineVariant,
+                              ),
+                            ),
+                            child: Row(
+                              mainAxisAlignment: MainAxisAlignment.center,
+                              children: [
+                                const EvaluationAsset('result_trend'),
+                                const SizedBox(width: AppSpacing.sm),
+                                Flexible(
+                                  child: Text(
+                                    'Atur Target Lain',
+                                    textAlign: TextAlign.center,
+                                    overflow: TextOverflow.ellipsis,
+                                    style: textTheme.titleSmall,
+                                  ),
+                                ),
+                              ],
                             ),
                           ),
                         ),
                       ],
                     ),
-                    background: colorScheme.surfaceContainer,
                   ),
-                  const SizedBox(height: AppSpacing.lg),
-                  SizedBox(
-                    height: 56,
-                    child: FilledButton(
-                      // Result dashboard menutup halaman hasil menuju form.
-                      onPressed: () =>
-                          Navigator.pop(context, TargetResultAction.dashboard),
-                      child: const Row(
-                        mainAxisAlignment: MainAxisAlignment.center,
-                        children: [
-                          Flexible(
-                            child: Text(
-                              'Kembali ke Evaluasi',
-                              textAlign: TextAlign.center,
-                            ),
-                          ),
-                          SizedBox(width: AppSpacing.sm),
-                          EvaluationAsset('result_edit'),
-                        ],
-                      ),
-                    ),
-                  ),
-                  const SizedBox(height: AppSpacing.sm),
-                  SizedBox(
-                    height: 56,
-                    child: OutlinedButton(
-                      // Result another meminta form dibersihkan untuk target lain.
-                      onPressed: () =>
-                          Navigator.pop(context, TargetResultAction.another),
-                      style: OutlinedButton.styleFrom(
-                        side: BorderSide(color: colorScheme.outlineVariant),
-                      ),
-                      child: Row(
-                        mainAxisAlignment: MainAxisAlignment.center,
-                        children: [
-                          const EvaluationAsset('result_trend'),
-                          const SizedBox(width: AppSpacing.sm),
-                          Text('Atur Target Lain', style: textTheme.titleSmall),
-                        ],
-                      ),
-                    ),
-                  ),
-                ],
+                ),
               ),
             ),
           ),
-        ),
+        ],
       ),
     );
   }
 
-  /// Bingkai ringkasan agar dua kelompok data punya gaya yang sama.
-  Widget _panel(BuildContext context, Widget child, {Color? background}) {
+  /// Bingkai ringkasan data di dalam pop-up modal.
+  Widget _panel(BuildContext context, Widget child) {
     final colorScheme = Theme.of(context).colorScheme;
     return Container(
-      padding: const EdgeInsets.all(AppSpacing.lg),
+      padding: const EdgeInsets.all(AppSpacing.md),
       decoration: BoxDecoration(
-        color: background ?? colorScheme.surface,
+        color: colorScheme.surfaceContainer.withValues(alpha: 0.45),
         borderRadius: BorderRadius.circular(AppSpacing.borderRadiusCard),
-        border: Border.all(color: colorScheme.outlineVariant),
+        border: Border.all(
+          color: colorScheme.outlineVariant.withValues(alpha: 0.55),
+        ),
       ),
       child: child,
     );
