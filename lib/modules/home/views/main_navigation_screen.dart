@@ -1,11 +1,15 @@
 import 'package:flutter/material.dart';
+import 'package:provider/provider.dart';
+import 'package:lapakpindah/core/network/api_client.dart';
 import 'package:lapakpindah/core/services/fcm_service.dart';
 import 'package:lapakpindah/core/theme/app_spacing.dart';
+import 'package:lapakpindah/modules/auth/view_models/auth_view_model.dart';
 import 'package:lapakpindah/modules/home/views/home_screen.dart';
 import 'package:lapakpindah/modules/sesi_lokasi/views/location_list_screen.dart';
 import 'package:lapakpindah/modules/pengeluaran/views/pengeluaran_screen.dart';
 import 'package:lapakpindah/modules/penjualan/views/sale_screen.dart';
 import 'package:lapakpindah/modules/evaluasi_lokasi/views/evaluation_screen.dart';
+import 'package:lapakpindah/routes/app_routes.dart';
 
 /// Screen utama setelah login dengan navigasi adaptif 5 tab (M3: Adaptive UI).
 ///
@@ -66,10 +70,29 @@ class _MainNavigationScreenState extends State<MainNavigationScreen> {
   void initState() {
     super.initState();
     fcmService.requestedTab.addListener(_onFcmTabRequested);
-    // Tandai layar utama siap menerima deep-link notifikasi FCM (termasuk dari kondisi terminated).
+    // Tandai layar utama siap menerima deep-link notifikasi FCM (termasuk dari kondisi terminated),
+    // sekaligus pastikan sesi login & token JWT pulih saat pengguna me-refresh langsung di /#/home.
     WidgetsBinding.instance.addPostFrameCallback((_) {
-      if (mounted) fcmService.markHomeReady();
+      if (!mounted) return;
+      fcmService.markHomeReady();
+      _ensureSessionRestored();
     });
+  }
+
+  Future<void> _ensureSessionRestored() async {
+    AuthViewModel? auth;
+    try {
+      auth = context.read<AuthViewModel>();
+    } on ProviderNotFoundException {
+      return;
+    }
+    if (auth.isLoggedIn) return;
+    final restored = await auth.checkSavedSession();
+    if (!mounted) return;
+    // Pada mode server (API_BASE_URL aktif), jika belum ada sesi tersimpan, arahkan ke Login.
+    if (!restored && ApiClient.shared != null) {
+      Navigator.pushNamedAndRemoveUntil(context, AppRoutes.login, (_) => false);
+    }
   }
 
   @override

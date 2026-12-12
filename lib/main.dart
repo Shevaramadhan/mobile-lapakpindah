@@ -4,6 +4,7 @@ import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:intl/date_symbol_data_local.dart';
 import 'package:provider/provider.dart';
+import 'package:lapakpindah/core/network/api_client.dart';
 import 'package:lapakpindah/core/services/fcm_service.dart';
 import 'package:lapakpindah/core/services/notification_service.dart';
 import 'package:lapakpindah/core/theme/app_theme.dart';
@@ -46,6 +47,8 @@ Future<void> main() async {
   }
 
   await NotificationService().initialize();
+  // Pulihkan token JWT tersimpan sebelum runApp agar refresh Web langsung di /#/home tetap terautentikasi.
+  await ApiClient.shared?.restoreToken();
   runApp(const LapakPindahApp());
 }
 
