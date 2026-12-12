@@ -131,7 +131,7 @@ void main() {
     await vm.load();
     expect(vm.grouping, TrendGrouping.daily);
     expect(vm.points, hasLength(2));
-    vm.selectPeriod(EvaluationPeriod.month);
+    await vm.selectPeriod(EvaluationPeriod.month);
     expect(vm.grouping, TrendGrouping.weekly);
     expect(vm.points, hasLength(1));
     expect(vm.points.single.profit, 230000);
