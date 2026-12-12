@@ -55,6 +55,14 @@ class SessionViewModel extends ChangeNotifier {
 
   bool isOpenAt(String locationId) => activeSession?.locationId == locationId;
 
+  /// true jika lokasi sudah pernah dipakai berjualan (sesi aktif maupun
+  /// selesai). Dibaca langsung dari repository (SSOT) agar tidak bergantung
+  /// pada daftar yang sudah dimuat layar. Dipakai sebelum menghapus lokasi.
+  Future<bool> hasSessionsAt(String locationId) async {
+    final sessions = await _repository.fetchAll();
+    return sessions.any((session) => session.locationId == locationId);
+  }
+
   // ── Memuat semua sesi ──
 
   Future<void> loadSessions() async {
@@ -76,11 +84,21 @@ class SessionViewModel extends ChangeNotifier {
 
   // ── Buka lapak ──
 
+  /// Pesan saat lokasi belum punya koordinat GPS.
+  static const needsCoordinateMessage =
+      'Tandai koordinat lokasi dulu sebelum membuka lapak.';
+
+  /// Aturan kelompok: lapak hanya bisa dibuka di lokasi yang sudah punya
+  /// koordinat (FR-02), agar Rute ke lokasi (FR-04) selalu bisa dipakai.
   Future<SalesSession?> openSession(
     Location location,
     DateTime plannedCloseTime,
   ) {
     return _save(() async {
+      // Pengaman kedua (lembar Buka Lapak juga mengunci tombolnya)
+      if (!location.hasCoordinate) {
+        throw const SessionException(needsCoordinateMessage);
+      }
       final session = await _repository.open(
         locationId: location.id,
         plannedCloseTime: plannedCloseTime,

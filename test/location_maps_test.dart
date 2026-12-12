@@ -18,19 +18,17 @@ const _withCoordinate = Location(
 );
 const _withoutCoordinate = Location(id: 'loc-b', name: 'Area Perkantoran');
 
-/// Google Maps & lembar Bagikan palsu: mencatat apa yang dikirim.
+/// Google Maps palsu: mencatat link yang dibuka.
 class _FakeMaps {
   _FakeMaps({this.canOpen = true});
   final bool canOpen;
   final opened = <Uri>[];
-  final shared = <String>[];
 
   MapsService get service => MapsService(
     openUrl: (uri) async {
       opened.add(uri);
       return canOpen;
     },
-    shareText: (text, subject) async => shared.add(text),
   );
 }
 
@@ -61,22 +59,11 @@ Future<void> _pumpDetail(
 void main() {
   // ── Link Google Maps ──
   group('MapsService', () {
-    test('link rute & link titik lokasi memakai koordinat', () {
+    test('link rute memakai koordinat lokasi', () {
       expect(
         MapsService.directionsUri(-0.3051, 100.3694).toString(),
         'https://www.google.com/maps/dir/?api=1&destination=-0.3051%2C100.3694',
       );
-      expect(
-        MapsService.placeUri(-0.3051, 100.3694).toString(),
-        'https://www.google.com/maps/search/?api=1&query=-0.3051%2C100.3694',
-      );
-    });
-
-    test('teks bagikan berisi nama, catatan, dan link', () {
-      final text = MapsService.shareMessage(_withCoordinate);
-      expect(text, contains('Lokasi lapak: CFD Jam Gadang'));
-      expect(text, contains('Dekat pintu masuk'));
-      expect(text, contains('https://www.google.com/maps/search/'));
     });
 
     test('tanpa koordinat: rute tidak dibuka', () async {
@@ -91,7 +78,7 @@ void main() {
     final maps = _FakeMaps();
     await _pumpDetail(tester, _withCoordinate, maps);
 
-    await tester.tap(find.text('Rute'));
+    await tester.tap(find.text('Rute ke lokasi'));
     await tester.pump();
 
     expect(maps.opened.single.path, '/maps/dir/');
@@ -102,7 +89,7 @@ void main() {
     final maps = _FakeMaps(canOpen: false);
     await _pumpDetail(tester, _withCoordinate, maps);
 
-    await tester.tap(find.text('Rute'));
+    await tester.tap(find.text('Rute ke lokasi'));
     await tester.pump();
 
     expect(
@@ -111,31 +98,18 @@ void main() {
     );
   });
 
-  testWidgets('tombol Bagikan mengirim link lokasi', (tester) async {
-    final maps = _FakeMaps();
-    await _pumpDetail(tester, _withCoordinate, maps);
-
-    await tester.tap(find.text('Bagikan'));
-    await tester.pump();
-
-    expect(maps.shared.single, contains('CFD Jam Gadang'));
-  });
-
-  testWidgets('tanpa koordinat: Rute & Bagikan nonaktif', (tester) async {
+  testWidgets('tanpa koordinat: tombol Rute nonaktif', (tester) async {
     final maps = _FakeMaps();
     await _pumpDetail(tester, _withoutCoordinate, maps);
 
     final route = tester.widget<FilledButton>(
-      find.ancestor(of: find.text('Rute'), matching: find.byType(FilledButton)),
-    );
-    final share = tester.widget<OutlinedButton>(
       find.ancestor(
-        of: find.text('Bagikan'),
-        matching: find.byType(OutlinedButton),
+        of: find.text('Rute ke lokasi'),
+        matching: find.byType(FilledButton),
       ),
     );
     expect(route.onPressed, isNull);
-    expect(share.onPressed, isNull);
+    expect(find.text('Bagikan'), findsNothing); // Out of Scope PRD v2
     expect(find.textContaining('Tandai koordinat lewat GPS'), findsOneWidget);
   });
 }

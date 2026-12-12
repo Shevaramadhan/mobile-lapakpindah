@@ -1,15 +1,20 @@
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
+import 'package:lapakpindah/core/theme/app_colors.dart';
 import 'package:lapakpindah/core/theme/app_spacing.dart';
 import 'package:lapakpindah/core/widgets/custom_button.dart';
 import 'package:lapakpindah/core/widgets/state_views.dart';
 import 'package:lapakpindah/modules/sesi_lokasi/models/location.dart';
 import 'package:lapakpindah/modules/sesi_lokasi/models/sales_session.dart';
+import 'package:lapakpindah/modules/sesi_lokasi/view_models/location_view_model.dart';
 import 'package:lapakpindah/modules/sesi_lokasi/view_models/session_view_model.dart';
 import 'package:lapakpindah/modules/sesi_lokasi/views/session_format.dart';
 import 'package:lapakpindah/modules/sesi_lokasi/views/widgets/time_field.dart';
+import 'package:lapakpindah/routes/app_routes.dart';
 
 /// Menampilkan lembar Buka Lapak (Figma M1·4).
+/// Lokasi tanpa koordinat: tombol "Mulai jualan" dikunci dan ada tombol
+/// "Tandai koordinat" ke form Ubah Lokasi (aturan kelompok, FR-02 → FR-03).
 /// Hasil: sesi baru jika berhasil dibuka, null jika dibatalkan.
 Future<SalesSession?> showOpenSessionSheet(
   BuildContext context,
@@ -54,10 +59,21 @@ class _OpenSessionSheetState extends State<_OpenSessionSheet> {
     setState(() => _plannedClose = close);
   }
 
+  // ── Event: "Tandai koordinat" → form Ubah Lokasi (tombol GPS ada di sana) ──
+  Future<void> _markCoordinate(Location current) async {
+    // Lembar tetap terbuka di belakang form; setelah disimpan, lembar ini
+    // membaca lokasi terbaru dari LocationViewModel dan tombol terbuka.
+    await Navigator.pushNamed(
+      context,
+      AppRoutes.locationForm,
+      arguments: current,
+    );
+  }
+
   // ── Event: tombol "Mulai jualan" ──
-  Future<void> _start() async {
+  Future<void> _start(Location current) async {
     final session = await context.read<SessionViewModel>().openSession(
-      widget.location,
+      current,
       _plannedClose,
     );
     if (!mounted) return;
@@ -69,13 +85,18 @@ class _OpenSessionSheetState extends State<_OpenSessionSheet> {
   Widget build(BuildContext context) {
     final textTheme = Theme.of(context).textTheme;
     final colorScheme = Theme.of(context).colorScheme;
+    // Lokasi terbaru (koordinat bisa baru saja ditandai lewat form Ubah)
+    final current =
+        context.watch<LocationViewModel>().findById(widget.location.id) ??
+        widget.location;
+    final needsCoordinate = !current.hasCoordinate;
 
     return Consumer<SessionViewModel>(
       builder: (context, vm, _) {
         return SingleChildScrollView(
           child: Padding(
-            // Tanpa isian ketik (jam dipilih lewat roda), jadi tidak perlu
-            // ruang tambahan untuk keyboard.
+            // Lembar ini tidak punya isian ketik (jam diketik di jendela
+            // terpisah), jadi tidak perlu ruang tambahan untuk keyboard.
             padding: const EdgeInsets.fromLTRB(
               AppSpacing.lg,
               0,
@@ -96,10 +117,7 @@ class _OpenSessionSheetState extends State<_OpenSessionSheet> {
                     ),
                     const SizedBox(width: AppSpacing.sm),
                     Expanded(
-                      child: Text(
-                        widget.location.name,
-                        style: textTheme.titleSmall,
-                      ),
+                      child: Text(current.name, style: textTheme.titleSmall),
                     ),
                   ],
                 ),
@@ -154,6 +172,14 @@ class _OpenSessionSheetState extends State<_OpenSessionSheet> {
                   ),
                 ),
 
+                // ── Aturan: lokasi wajib punya koordinat sebelum buka lapak ──
+                if (needsCoordinate) ...[
+                  const SizedBox(height: AppSpacing.md),
+                  _NeedsCoordinateBox(
+                    onMark: vm.isSaving ? null : () => _markCoordinate(current),
+                  ),
+                ],
+
                 // Feedback gagal (misal masih ada lapak lain yang buka)
                 if (vm.saveError != null) ...[
                   const SizedBox(height: AppSpacing.md),
@@ -164,13 +190,67 @@ class _OpenSessionSheetState extends State<_OpenSessionSheet> {
                 LapakPrimaryButton(
                   label: 'Mulai jualan',
                   isLoading: vm.isSaving,
-                  onPressed: _start,
+                  // Terkunci sampai koordinat lokasi ditandai
+                  onPressed: needsCoordinate ? null : () => _start(current),
                 ),
               ],
             ),
           ),
         );
       },
+    );
+  }
+}
+
+/// Kotak kuning "Koordinat belum ditandai" + tombol ke form Ubah Lokasi.
+class _NeedsCoordinateBox extends StatelessWidget {
+  const _NeedsCoordinateBox({required this.onMark});
+
+  final VoidCallback? onMark;
+
+  @override
+  Widget build(BuildContext context) {
+    final textTheme = Theme.of(context).textTheme;
+    final colorScheme = Theme.of(context).colorScheme;
+
+    return Container(
+      padding: const EdgeInsets.all(AppSpacing.md),
+      decoration: BoxDecoration(
+        // Warna peringatan yang tidak ada di ColorScheme (boleh dari AppColors)
+        color: AppColors.warningContainer,
+        borderRadius: BorderRadius.circular(AppSpacing.borderRadiusCard),
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          Row(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Icon(
+                Icons.location_off_outlined,
+                size: 20,
+                color: colorScheme.onPrimaryContainer,
+              ),
+              const SizedBox(width: AppSpacing.sm),
+              Expanded(
+                child: Text(
+                  'Koordinat lokasi belum ditandai. Tandai dulu lewat GPS '
+                  'sebelum membuka lapak, agar Rute ke lokasi bisa dipakai.',
+                  style: textTheme.bodyMedium?.copyWith(
+                    color: colorScheme.onSurface,
+                  ),
+                ),
+              ),
+            ],
+          ),
+          const SizedBox(height: AppSpacing.sm),
+          OutlinedButton.icon(
+            onPressed: onMark,
+            icon: const Icon(Icons.my_location, size: 18),
+            label: const Text('Tandai koordinat'),
+          ),
+        ],
+      ),
     );
   }
 }

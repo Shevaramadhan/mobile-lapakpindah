@@ -93,7 +93,12 @@ void main() {
     // Data contoh Modul 2: lokasi 'loc-cfd' punya 2 biaya tetap
     // (Rp 10.000 & Rp 50.000)
     final session = await vm.openSession(
-      const Location(id: 'loc-cfd', name: 'CFD Jam Gadang'),
+      const Location(
+        id: 'loc-cfd',
+        name: 'CFD Jam Gadang',
+        latitude: -0.3051,
+        longitude: 100.3694,
+      ),
       later,
     );
     expect(session, isNotNull);
@@ -111,7 +116,14 @@ void main() {
     await tester.pumpWidget(
       LapakPindahApp(
         locationRepository: LocationRepository(
-          initialLocations: const [Location(id: 'loc-a', name: 'Pasar Kaget')],
+          initialLocations: const [
+            Location(
+              id: 'loc-a',
+              name: 'Pasar Kaget',
+              latitude: -0.3051,
+              longitude: 100.3694,
+            ),
+          ],
         ),
         sessionRepository: SessionRepository(),
       ),

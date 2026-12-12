@@ -35,9 +35,12 @@ class LocationRepository {
   }
 
   /// true jika nama sudah dipakai lokasi lain (huruf besar/kecil dianggap sama).
-  bool isNameTaken(String name) {
+  /// [exceptId]: lokasi yang sedang diubah, tidak dihitung sebagai "lain".
+  bool isNameTaken(String name, {String? exceptId}) {
     final key = _normalize(name);
-    return _locations.any((location) => _normalize(location.name) == key);
+    return _locations.any(
+      (location) => location.id != exceptId && _normalize(location.name) == key,
+    );
   }
 
   // ── Create ──
@@ -49,29 +52,87 @@ class LocationRepository {
     double? longitude,
   }) async {
     await Future.delayed(const Duration(milliseconds: 600));
+    _checkRules(name, latitude, longitude);
+
+    final location = Location(
+      // id unik sederhana dari waktu sekarang
+      id: DateTime.now().microsecondsSinceEpoch.toString(),
+      name: name.trim(),
+      note: _cleanNote(note),
+      latitude: latitude,
+      longitude: longitude,
+    );
+    _locations.add(location);
+    return location;
+  }
+
+  // ── Update ──
+  /// Mengganti nama, catatan, dan koordinat lokasi [id]. Id tetap sama,
+  /// jadi sesi jualan yang sudah ada tetap menempel ke lokasi ini.
+  Future<Location> update(
+    String id, {
+    required String name,
+    String? note,
+    double? latitude,
+    double? longitude,
+  }) async {
+    await Future.delayed(const Duration(milliseconds: 600));
+    final index = _indexOf(id);
+    _checkRules(name, latitude, longitude, exceptId: id);
+
+    final location = Location(
+      id: id,
+      name: name.trim(),
+      note: _cleanNote(note),
+      latitude: latitude,
+      longitude: longitude,
+    );
+    _locations[index] = location;
+    return location;
+  }
+
+  // ── Delete ──
+  /// Menghapus lokasi [id].
+  ///
+  /// Repository ini tidak mengenal sesi jualan (aturan MVVM: antar-repository
+  /// tidak saling mengenal), jadi pemeriksaan "lokasi sudah punya sesi"
+  /// dilakukan di ViewModel sebelum memanggil method ini (FR-01, NFR-05).
+  Future<void> delete(String id) async {
+    await Future.delayed(const Duration(milliseconds: 300));
+    _locations.removeAt(_indexOf(id));
+  }
+
+  // ── Aturan data bersama (Create & Update) ──
+
+  /// Pengaman kedua setelah validasi form: nama wajib & unik, koordinat
+  /// harus berpasangan.
+  void _checkRules(
+    String name,
+    double? latitude,
+    double? longitude, {
+    String? exceptId,
+  }) {
     if (name.trim().isEmpty) {
       throw const LocationException('Nama tempat wajib diisi');
     }
     if ((latitude == null) != (longitude == null)) {
       throw const LocationException('Koordinat lokasi tidak lengkap.');
     }
-
-    // Aturan data: nama lokasi harus unik (pengaman kedua setelah validasi form).
-    if (isNameTaken(name)) {
+    if (isNameTaken(name, exceptId: exceptId)) {
       throw LocationException('Nama lokasi "${name.trim()}" sudah ada.');
     }
+  }
 
-    final trimmedNote = note?.trim();
-    final location = Location(
-      // id unik sederhana dari waktu sekarang
-      id: DateTime.now().microsecondsSinceEpoch.toString(),
-      name: name.trim(),
-      note: (trimmedNote == null || trimmedNote.isEmpty) ? null : trimmedNote,
-      latitude: latitude,
-      longitude: longitude,
-    );
-    _locations.add(location);
-    return location;
+  int _indexOf(String id) {
+    final index = _locations.indexWhere((location) => location.id == id);
+    if (index < 0) throw const LocationException('Lokasi tidak ditemukan.');
+    return index;
+  }
+
+  /// Catatan kosong disimpan sebagai null.
+  static String? _cleanNote(String? note) {
+    final trimmed = note?.trim();
+    return (trimmed == null || trimmed.isEmpty) ? null : trimmed;
   }
 
   /// " CFD Jam Gadang " → "cfd jam gadang" (untuk membandingkan nama:

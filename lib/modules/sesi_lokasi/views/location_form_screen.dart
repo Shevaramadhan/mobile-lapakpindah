@@ -6,16 +6,24 @@ import 'package:lapakpindah/core/utils/validators.dart';
 import 'package:lapakpindah/core/widgets/custom_button.dart';
 import 'package:lapakpindah/core/widgets/custom_text_field.dart';
 import 'package:lapakpindah/core/widgets/state_views.dart';
+import 'package:lapakpindah/modules/sesi_lokasi/models/location.dart';
 import 'package:lapakpindah/modules/sesi_lokasi/view_models/location_view_model.dart';
 import 'package:lapakpindah/modules/sesi_lokasi/views/widgets/coordinate_section.dart';
 
-/// Layar Form Tambah Lokasi (Figma M1·2) dengan koordinat GPS (FR-02).
+/// Layar Form Tambah / Ubah Lokasi (Figma M1·2, FR-01) dengan koordinat GPS
+/// (FR-02).
+///
+/// - Tambah: `Navigator.pushNamed(context, AppRoutes.locationForm)`.
+/// - Ubah: kirim lokasinya lewat `arguments`, isian terisi data lama.
 ///
 /// Workflow: isi form → validasi → simpan (loading) →
-/// berhasil: kembali ke Daftar sambil membawa lokasi baru (result) /
+/// berhasil: kembali sambil membawa lokasi yang disimpan (result) /
 /// gagal: pesan error, tetap di form.
 class LocationFormScreen extends StatefulWidget {
-  const LocationFormScreen({super.key});
+  const LocationFormScreen({super.key, this.location});
+
+  /// Lokasi yang diubah. null = mode Tambah (atau dikirim lewat `arguments`).
+  final Location? location;
 
   @override
   State<LocationFormScreen> createState() => _LocationFormScreenState();
@@ -32,13 +40,35 @@ class _LocationFormScreenState extends State<LocationFormScreen> {
   final _nameController = TextEditingController();
   final _noteController = TextEditingController();
 
+  /// Lokasi yang sedang diubah; null = mode Tambah.
+  Location? _editing;
+  bool _initialized = false;
+
+  bool get _isEdit => _editing != null;
+
   @override
-  void initState() {
-    super.initState();
-    // Kosongkan sisa form sebelumnya (koordinat & pesan gagal). Setelah frame
-    // pertama, karena notifyListeners tidak boleh dipanggil saat build.
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    if (_initialized) return;
+    _initialized = true;
+
+    // Mode Ubah: lokasi dari konstruktor atau dari `arguments` route.
+    // (ModalRoute dibaca di sini, bukan di initState, karena butuh context.)
+    final args = ModalRoute.of(context)?.settings.arguments;
+    _editing = widget.location ?? (args is Location ? args : null);
+    final editing = _editing;
+    if (editing != null) {
+      _nameController.text = editing.name;
+      _noteController.text = editing.note ?? '';
+    }
+
+    // Siapkan state form di ViewModel (koordinat lama / kosong, pesan gagal
+    // dihapus). Setelah frame pertama, karena notifyListeners tidak boleh
+    // dipanggil saat build.
     WidgetsBinding.instance.addPostFrameCallback((_) {
-      if (mounted) context.read<LocationViewModel>().resetForm();
+      if (mounted) {
+        context.read<LocationViewModel>().resetForm(editing: _editing);
+      }
     });
   }
 
@@ -73,7 +103,11 @@ class _LocationFormScreenState extends State<LocationFormScreen> {
     if (maxError != null) return maxError;
 
     // Aturan 3: belum dipakai lokasi lain
-    if (context.read<LocationViewModel>().isNameTaken(value!)) {
+    // (saat Ubah, nama lokasi ini sendiri boleh tetap dipakai)
+    if (context.read<LocationViewModel>().isNameTaken(
+      value!,
+      exceptId: _editing?.id,
+    )) {
       return 'Nama tempat sudah dipakai lokasi lain';
     }
     return null;
@@ -131,15 +165,20 @@ class _LocationFormScreenState extends State<LocationFormScreen> {
     if (!isValid) return;
 
     // 2. Simpan lewat ViewModel (loading & error dikelola ViewModel)
-    final saved = await context.read<LocationViewModel>().addLocation(
-      _nameController.text,
-      _noteController.text,
-    );
+    final vm = context.read<LocationViewModel>();
+    final editing = _editing;
+    final saved = editing == null
+        ? await vm.addLocation(_nameController.text, _noteController.text)
+        : await vm.updateLocation(
+            editing,
+            _nameController.text,
+            _noteController.text,
+          );
 
     // 3. Setelah await, pastikan layar masih ada sebelum memakai context
     if (!mounted) return;
 
-    // 4. Berhasil → tutup form dan kirim lokasi baru ke layar Daftar (result).
+    // 4. Berhasil → tutup form dan kirim lokasi tersimpan ke layar sebelumnya.
     //    Gagal → saved = null, pesan error tampil lewat ErrorBanner.
     if (saved != null) {
       Navigator.pop(context, saved);
@@ -152,7 +191,9 @@ class _LocationFormScreenState extends State<LocationFormScreen> {
       builder: (context, vm, _) {
         return Scaffold(
           // Tombol kembali muncul otomatis; gaya dari appBarTheme
-          appBar: AppBar(title: const Text('Tambah Lokasi')),
+          appBar: AppBar(
+            title: Text(_isEdit ? 'Ubah Lokasi' : 'Tambah Lokasi'),
+          ),
           body: SingleChildScrollView(
             padding: const EdgeInsets.all(AppSpacing.lg),
             child: Form(
@@ -226,7 +267,7 @@ class _LocationFormScreenState extends State<LocationFormScreen> {
             child: SafeArea(
               top: false,
               child: LapakPrimaryButton(
-                label: 'Simpan lokasi',
+                label: _isEdit ? 'Simpan perubahan' : 'Simpan lokasi',
                 isLoading: vm.isSaving,
                 // Tunggu GPS selesai agar koordinat ikut tersimpan
                 onPressed: vm.isLocating ? null : _save,

@@ -74,21 +74,34 @@ ada sesi contoh di CFD Jam Gadang; `--dart-define=LAPAK_DEMO=false` untuk mulai 
 |---|---|---|
 | **Event** | Ketuk kartu lokasi → Detail → "Buka lapak di sini" → lembar Buka Lapak | `LocationListScreen._openDetail()`, `showOpenSessionSheet()` |
 | **State** | Jam buka otomatis; rencana jam tutup diketik dalam format 24 jam (`pickTime24h` → `showTimePicker` mode ketik); `isSaving` saat menyimpan | `_OpenSessionSheetState`, `SessionViewModel.openSession()` |
-| **Validation** | Hanya satu sesi aktif; rencana/jam tutup harus setelah jam buka; jam tutup tidak boleh di masa depan | `SessionRepository.open()/close()/correctTimes()` |
+| **Validation** | Lokasi wajib sudah punya koordinat (aturan kelompok; jika belum, tombol "Mulai jualan" terkunci dan ada tombol "Tandai koordinat" ke form Ubah Lokasi, dicek lagi di `SessionViewModel.openSession()`); hanya satu sesi aktif; rencana/jam tutup harus setelah jam buka; jam tutup tidak boleh di masa depan | `SessionRepository.open()/close()/correctTimes()` |
 | **Feedback** | Gagal → `ErrorBanner` di lembar; berhasil → SnackBar, banner "Sesi aktif", chip "Sedang buka" | `ActiveSessionBanner`, `LocationCard` |
 | **Result** | Lembar ditutup dengan `Navigator.pop(context, sesi)`; tutup lapak lewat banner/Detail/Beranda; koreksi jam lewat pensil di Riwayat Sesi. Detail Lokasi menampilkan riwayat sesi lokasi itu saja; Riwayat Sesi (tab Lokasi) berisi semua lokasi dengan filter rentang tanggal (kalender berbahasa Indonesia, `pickDateRange`) dan filter lokasi | `showCloseSessionSheet()`, `showEditSessionSheet()` |
 
 Test otomatis: `test/session_workflow_test.dart`. FR-05 (notifikasi jam tutup) menyusul.
 
-## Rute & bagikan lokasi lewat Google Maps (FR-04)
+## Ubah & hapus lokasi (FR-01)
 | Tahap | Yang terjadi | Kode |
 |---|---|---|
-| **Event** | Detail Lokasi → tombol **Rute** atau **Bagikan** | `LocationDetailScreen._openRoute()` / `_shareLocation()` |
-| **Validation** | Tombol nonaktif jika lokasi belum punya koordinat (+ teks ajakan menandai lewat GPS) | `_InfoCard(onRoute/onShare: null)` |
-| **Proses** | Rute: `https://www.google.com/maps/dir/?api=1&destination=lat,lng` dibuka di aplikasi Google Maps (`url_launcher`, `LaunchMode.externalApplication`). Bagikan: teks nama + catatan + link `maps/search/?api=1&query=lat,lng` lewat lembar Bagikan HP (`share_plus`) | `services/maps_service.dart`, `LocationViewModel.openDirections()/shareLocation()` |
-| **Feedback** | Gagal membuka Maps → SnackBar "Google Maps tidak dapat dibuka…"; gagal bagikan → SnackBar | `location_detail_screen.dart` |
+| **Event** | Detail Lokasi → ikon pensil (Ubah) / tempat sampah (Hapus) di AppBar | `LocationDetailScreen._edit()` / `_delete()` |
+| **Ubah** | Form yang sama dibuka lewat `AppRoutes.locationForm` + `arguments: lokasi` (tanpa route baru); isian & koordinat lama terisi; judul "Ubah Lokasi", tombol "Simpan perubahan". Nama sendiri boleh dipakai lagi, nama lokasi lain ditolak. Id tetap sama → sesi lama tetap menempel | `LocationFormScreen` (`didChangeDependencies`), `LocationViewModel.updateLocation()`, `LocationRepository.update()` |
+| **Hapus** | Cek dulu `SessionViewModel.hasSessionsAt()` (langsung dari repository). Punya sesi → dialog "Lokasi tidak dapat dihapus" (NFR-05). Belum → dialog konfirmasi → hapus → kembali ke Daftar + SnackBar | `LocationViewModel.deleteLocation()`, `LocationRepository.delete()` |
+| **Result** | Detail membaca data terbaru dari `LocationViewModel.findById()`, jadi nama/peta langsung berubah setelah diubah | `location_detail_screen.dart` |
 
-Butuh internet (NFR-01). Test: `test/location_maps_test.dart` (Maps & Bagikan palsu).
+Repository lokasi tidak mengenal sesi (aturan MVVM), jadi aturan "lokasi bersesi tidak boleh
+dihapus" digabung di layar/ViewModel. Nanti di SQLite/MySQL dijaga juga oleh foreign key (`409`).
+Test: `test/location_edit_delete_test.dart`.
+
+## Rute ke lokasi lewat Google Maps (FR-04)
+| Tahap | Yang terjadi | Kode |
+|---|---|---|
+| **Event** | Detail Lokasi → tombol **Rute ke lokasi** | `LocationDetailScreen._openRoute()` |
+| **Validation** | Tombol nonaktif jika lokasi belum punya koordinat (+ teks ajakan menandai lewat GPS) | `_InfoCard(onRoute: null)` |
+| **Proses** | `https://www.google.com/maps/dir/?api=1&destination=lat,lng` dibuka di aplikasi Google Maps (`url_launcher`, `LaunchMode.externalApplication`) | `services/maps_service.dart`, `LocationViewModel.openDirections()` |
+| **Feedback** | Gagal membuka Maps → SnackBar "Google Maps tidak dapat dibuka…" | `location_detail_screen.dart` |
+
+Butuh internet (NFR-01). Berbagi lokasi ke media sosial sengaja tidak dibuat (Out of Scope PRD v2).
+Test: `test/location_maps_test.dart` (pembuka Maps palsu).
 
 ## Ambil koordinat GPS (FR-02)
 | Tahap | Yang terjadi | Kode |
