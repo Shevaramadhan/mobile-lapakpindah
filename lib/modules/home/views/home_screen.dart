@@ -50,7 +50,9 @@ class _HomeScreenState extends State<HomeScreen> {
 
   // ── Aksi: menu profil ──
   void _onProfileMenuSelected(String value) {
-    if (value == 'fcm') {
+    if (value == 'onboarding') {
+      Navigator.pushNamed(context, AppRoutes.onboarding, arguments: true);
+    } else if (value == 'fcm') {
       _showFcmDialog();
     } else if (value == 'error') {
       setState(() => _simulateError = !_simulateError);
@@ -210,6 +212,10 @@ class _HomeScreenState extends State<HomeScreen> {
           tooltip: 'Profil',
           onSelected: _onProfileMenuSelected,
           itemBuilder: (context) => [
+            const PopupMenuItem(
+              value: 'onboarding',
+              child: Text('Lihat Panduan Aplikasi'),
+            ),
             const PopupMenuItem(
               value: 'fcm',
               child: Text('Status Perangkat FCM'),

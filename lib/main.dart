@@ -13,6 +13,7 @@ import 'package:lapakpindah/core/utils/app_logger.dart';
 import 'package:lapakpindah/firebase_options.dart';
 import 'package:lapakpindah/modules/auth/view_models/auth_view_model.dart';
 import 'package:lapakpindah/modules/home/view_models/home_view_model.dart';
+import 'package:lapakpindah/modules/onboarding/services/onboarding_prefs.dart';
 import 'package:lapakpindah/modules/sesi_lokasi/view_models/location_view_model.dart';
 import 'package:lapakpindah/modules/pengeluaran/view_models/pengeluaran_view_model.dart';
 import 'package:lapakpindah/modules/penjualan/view_models/sale_view_model.dart';
@@ -51,13 +52,23 @@ Future<void> main() async {
   await NotificationService().initialize();
   // Pulihkan token JWT tersimpan sebelum runApp agar refresh Web langsung di /#/home tetap terautentikasi.
   await ApiClient.shared?.restoreToken();
-  runApp(const LapakPindahApp());
+  final hasSeenOnboarding = await OnboardingPrefs.hasSeen();
+  final hasSavedToken = ApiClient.shared?.hasToken ?? false;
+  final initialRoute = (hasSeenOnboarding || hasSavedToken)
+      ? AppRoutes.login
+      : AppRoutes.onboarding;
+  runApp(LapakPindahApp(initialRoute: initialRoute));
 }
 
 /// Root widget LapakPindah — setup Provider, Theme, Routing, dan NavigatorKey FCM.
 class LapakPindahApp extends StatefulWidget {
-  const LapakPindahApp({super.key, this.locationRepository});
+  const LapakPindahApp({
+    super.key,
+    this.locationRepository,
+    this.initialRoute = AppRoutes.login,
+  });
   final LocationRepository? locationRepository;
+  final String initialRoute;
 
   @override
   State<LapakPindahApp> createState() => _LapakPindahAppState();
@@ -118,7 +129,7 @@ class _LapakPindahAppState extends State<LapakPindahApp> {
         navigatorKey: navigatorKey,
         theme: AppTheme.lightTheme,
         // M4: Named routes. Jika memakai initialRoute, properti `home` tidak dipakai.
-        initialRoute: AppRoutes.login,
+        initialRoute: widget.initialRoute,
         routes: AppRoutes.routes,
         onGenerateRoute: AppRoutes.onGenerateRoute,
         onUnknownRoute: AppRoutes.onUnknownRoute,
