@@ -152,7 +152,8 @@ class AppRoutes {
   }
 
   // ── 2. Daftar route: nama → layar ──
-
+  // Jika sebuah layar butuh data, kirim lewat `arguments` lalu baca di
+  // layar tujuan dengan ModalRoute.of(context)?.settings.arguments.
   static final Map<String, WidgetBuilder> routes = {
     login: (context) => const LoginScreen(),
     register: (context) => const RegisterPlaceholderScreen(),
