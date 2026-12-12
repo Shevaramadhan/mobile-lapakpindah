@@ -4,6 +4,7 @@ import 'package:flutter/foundation.dart';
 import 'package:lapakpindah/core/utils/view_status.dart'; // murni Dart, bukan file UI
 import 'package:lapakpindah/modules/home/models/dashboard_summary.dart';
 import 'package:lapakpindah/modules/home/repositories/home_repository.dart';
+import 'package:lapakpindah/modules/sesi_lokasi/models/sales_session.dart';
 
 /// ViewModel Beranda (M3: MVVM).
 ///
@@ -12,7 +13,10 @@ import 'package:lapakpindah/modules/home/repositories/home_repository.dart';
 /// `notifyListeners()` setiap kali state berubah.
 class HomeViewModel extends ChangeNotifier {
   // ── Sumber data ──
-  final _repository = HomeRepository();
+  // Diisi dari main.dart agar Beranda membaca sesi yang sama dengan modul lain.
+  HomeViewModel({HomeRepository? repository})
+    : _repository = repository ?? HomeRepository();
+  final HomeRepository _repository;
 
   // ── State ──
   ViewStatus _status = ViewStatus.loading;
@@ -23,6 +27,9 @@ class HomeViewModel extends ChangeNotifier {
   ViewStatus get status => _status;
   String get errorMessage => _errorMessage;
   DashboardSummary get summary => _summary;
+
+  /// Sesi yang sedang berjalan (milik Modul 1), untuk lembar Tutup Lapak.
+  SalesSession? get activeSession => _repository.activeSession;
 
   // ── Memuat data dashboard ──
 
@@ -42,14 +49,5 @@ class HomeViewModel extends ChangeNotifier {
       _status = ViewStatus.error;
     }
     notifyListeners();
-  }
-
-  // ── Tutup lapak ──
-
-  /// Menutup sesi aktif lalu memuat ulang dashboard
-  /// (tampilan berubah menjadi "Lapak sedang tutup").
-  Future<void> closeSession() async {
-    await _repository.closeActiveSession();
-    await loadDashboard();
   }
 }
