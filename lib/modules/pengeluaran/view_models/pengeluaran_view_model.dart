@@ -431,6 +431,43 @@ class PengeluaranViewModel extends ChangeNotifier {
     }
   }
 
+  Future<bool> updateFixedCost({
+    required String id,
+    required String description,
+    required double amount,
+  }) async {
+    final index = _fixedCosts.indexWhere((fc) => fc.id == id);
+    if (index == -1) return false;
+
+    try {
+      final updated = await _repository.updateLocationFixedCost(
+        id: id,
+        description: description,
+        amount: amount,
+      );
+      if (_disposed) return false;
+      final copy = [..._fixedCosts];
+      copy[index] = updated;
+      _fixedCosts = copy;
+      _safeNotify();
+      return true;
+    } on ApiException catch (e, st) {
+      AppLogger.error(
+        'Gagal memperbarui biaya tetap di server',
+        tag: 'pengeluaran.fixed',
+        error: e,
+        stackTrace: st,
+      );
+      _errorMessage = e.message;
+      _safeNotify();
+      return false;
+    } on PengeluaranException catch (e) {
+      _errorMessage = e.message;
+      _safeNotify();
+      return false;
+    }
+  }
+
   Future<bool> deleteFixedCost(String id) async {
     try {
       await _repository.deleteLocationFixedCost(id);

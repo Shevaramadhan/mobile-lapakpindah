@@ -149,8 +149,8 @@ class ExpenseLimitCard extends StatelessWidget {
                 TextButton(
                   onPressed: onEditLimit,
                   style: TextButton.styleFrom(
-                    padding: const EdgeInsets.symmetric(horizontal: 8),
-                    minimumSize: const Size(0, 32),
+                    padding: const EdgeInsets.symmetric(horizontal: 12),
+                    minimumSize: const Size(48, 48),
                   ),
                   child: Text(
                     'Ubah batas',

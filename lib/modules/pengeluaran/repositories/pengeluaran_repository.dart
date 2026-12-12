@@ -94,6 +94,12 @@ abstract class PengeluaranRepository {
     required double amount,
   });
 
+  Future<LocationFixedCost> updateLocationFixedCost({
+    required String id,
+    required String description,
+    required double amount,
+  });
+
   Future<void> deleteLocationFixedCost(String id);
 
   Future<List<LocationOption>> fetchLocations();
@@ -579,6 +585,38 @@ class LocalPengeluaranRepository implements PengeluaranRepository {
     );
     _locationFixedCosts.add(newFc);
     return newFc;
+  }
+
+  @override
+  Future<LocationFixedCost> updateLocationFixedCost({
+    required String id,
+    required String description,
+    required double amount,
+  }) async {
+    await Future.delayed(const Duration(milliseconds: 250));
+    final trimmed = description.trim();
+    if (trimmed.isEmpty) {
+      throw const PengeluaranException('Keterangan biaya tetap wajib diisi.');
+    }
+    if (amount <= 0) {
+      throw const PengeluaranException('Jumlah biaya harus lebih dari Rp 0.');
+    }
+
+    final index = _locationFixedCosts.indexWhere((fc) => fc.id == id);
+    if (index == -1) {
+      throw const PengeluaranException('Biaya tetap tidak ditemukan.');
+    }
+
+    final existing = _locationFixedCosts[index];
+    final updated = LocationFixedCost(
+      id: existing.id,
+      locationId: existing.locationId,
+      locationName: existing.locationName,
+      description: trimmed,
+      amount: amount,
+    );
+    _locationFixedCosts[index] = updated;
+    return updated;
   }
 
   @override

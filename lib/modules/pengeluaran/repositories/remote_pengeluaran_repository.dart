@@ -347,6 +347,21 @@ class RemotePengeluaranRepository implements PengeluaranRepository {
   }
 
   @override
+  Future<LocationFixedCost> updateLocationFixedCost({
+    required String id,
+    required String description,
+    required double amount,
+  }) async {
+    final json = await _api.put(
+      'fixed-costs/$id',
+      body: {'description': description.trim(), 'amount': amount.round()},
+    ) as Map<String, dynamic>;
+    final updated = _fixedCostFromJson(json);
+    await cache?.upsertFixedCost(updated);
+    return updated;
+  }
+
+  @override
   Future<void> deleteLocationFixedCost(String id) async {
     await _api.delete('fixed-costs/$id');
     await cache?.deleteFixedCost(id);

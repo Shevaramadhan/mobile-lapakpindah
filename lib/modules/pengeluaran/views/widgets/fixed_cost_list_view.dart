@@ -16,6 +16,7 @@ class FixedCostListView extends StatelessWidget {
     required this.errorMessage,
     required this.onRetry,
     required this.onAdd,
+    this.onEdit,
     required this.onDelete,
   });
 
@@ -24,6 +25,7 @@ class FixedCostListView extends StatelessWidget {
   final String errorMessage;
   final VoidCallback onRetry;
   final VoidCallback onAdd;
+  final ValueChanged<LocationFixedCost>? onEdit;
   final ValueChanged<LocationFixedCost> onDelete;
 
   @override
@@ -149,6 +151,12 @@ class FixedCostListView extends StatelessWidget {
                       ],
                     ),
                   ),
+                  if (onEdit != null)
+                    IconButton(
+                      tooltip: 'Ubah biaya tetap',
+                      icon: const Icon(Icons.edit_outlined, size: 20),
+                      onPressed: () => onEdit!(item),
+                    ),
                   IconButton(
                     tooltip: 'Hapus biaya tetap',
                     icon: const Icon(

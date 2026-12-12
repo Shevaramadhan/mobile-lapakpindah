@@ -1,8 +1,8 @@
 import 'package:flutter/material.dart';
-import 'package:flutter/services.dart';
 import 'package:image_picker/image_picker.dart';
 import 'package:provider/provider.dart';
 import 'package:lapakpindah/core/theme/app_spacing.dart';
+import 'package:lapakpindah/core/utils/rupiah_input_formatter.dart';
 import 'package:lapakpindah/core/widgets/custom_button.dart';
 import 'package:lapakpindah/core/widgets/custom_text_field.dart';
 import 'package:lapakpindah/core/widgets/state_views.dart';
@@ -168,8 +168,6 @@ class _TambahPengeluaranScreenState extends State<TambahPengeluaranScreen> {
                         ErrorBanner(message: vm.saveError!),
                       ],
                       const SizedBox(height: AppSpacing.xl),
-                      // [TATA LETAK UI & MODIFIKASI POSISI TOMBOL]
-                      // Blok tombol ini yang dipindahkan ke atas Column children jika diminta modifikasi tata letak form.
                       // onPressed bernilai null jika _canSave false (otomatis disabled abu-abu).
                       LapakPrimaryButton(
                         label: vm.isSaving
@@ -208,10 +206,7 @@ class _TambahPengeluaranScreenState extends State<TambahPengeluaranScreen> {
           autovalidateMode: AutovalidateMode.onUserInteraction,
           // ═══ [VALIDATION] Validator nominal dipasang ke field ═══
           validator: vm.validateAmount,
-          // ═══ [VALIDATION] Input formatter: hanya angka ═══
-          inputFormatters: [
-            FilteringTextInputFormatter.allow(RegExp(r'[0-9]')),
-          ],
+          inputFormatters: const [RupiahInputFormatter()],
           decoration: const InputDecoration(hintText: '0', prefixText: 'Rp  '),
         ),
       ],

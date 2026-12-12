@@ -228,6 +228,27 @@ class _PengeluaranScreenState extends State<PengeluaranScreen> {
     );
   }
 
+  Future<void> _editFixedCost(LocationFixedCost item) async {
+    final vm = context.read<PengeluaranViewModel>();
+    final result = await showEditFixedCostDialog(context, item);
+    if (result == null || !mounted) return;
+
+    final ok = await vm.updateFixedCost(
+      id: item.id,
+      description: result['description'] as String,
+      amount: result['amount'] as double,
+    );
+    if (!mounted) return;
+    _showStatusSnackBar(
+      ok: ok,
+      message: ok
+          ? 'Biaya tetap diperbarui.'
+          : (vm.errorMessage.isNotEmpty
+                ? vm.errorMessage
+                : 'Gagal memperbarui biaya tetap.'),
+    );
+  }
+
   Future<void> _confirmDeleteFixedCost(LocationFixedCost item) async {
     final vm = context.read<PengeluaranViewModel>();
     final confirmed = await showDeleteFixedCostDialog(context, item);
@@ -289,6 +310,7 @@ class _PengeluaranScreenState extends State<PengeluaranScreen> {
                     errorMessage: vm.errorMessage,
                     onRetry: vm.loadFixedCosts,
                     onAdd: _addFixedCost,
+                    onEdit: _editFixedCost,
                     onDelete: _confirmDeleteFixedCost,
                   ),
                 },
