@@ -19,7 +19,7 @@ class LocationRepository {
   // Bukan `static`: list ikut hilang saat aplikasi ditutup.
   final List<Location> _locations;
 
-  // ── Read ──\
+  // ── Read ──
   Future<List<Location>> fetchAll() async {
     await Future.delayed(const Duration(milliseconds: 300));
     return List.unmodifiable(_locations);
@@ -41,10 +41,19 @@ class LocationRepository {
   }
 
   // ── Create ──
-  Future<Location> add({required String name, String? note}) async {
+  /// [latitude] & [longitude] opsional (FR-02), tetapi harus diisi berpasangan.
+  Future<Location> add({
+    required String name,
+    String? note,
+    double? latitude,
+    double? longitude,
+  }) async {
     await Future.delayed(const Duration(milliseconds: 600));
     if (name.trim().isEmpty) {
       throw const LocationException('Nama tempat wajib diisi');
+    }
+    if ((latitude == null) != (longitude == null)) {
+      throw const LocationException('Koordinat lokasi tidak lengkap.');
     }
 
     // Aturan data: nama lokasi harus unik (pengaman kedua setelah validasi form).
@@ -58,6 +67,8 @@ class LocationRepository {
       id: DateTime.now().microsecondsSinceEpoch.toString(),
       name: name.trim(),
       note: (trimmedNote == null || trimmedNote.isEmpty) ? null : trimmedNote,
+      latitude: latitude,
+      longitude: longitude,
     );
     _locations.add(location);
     return location;

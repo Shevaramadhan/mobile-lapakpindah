@@ -104,12 +104,9 @@ void main() {
     await tester.pump();
     expect(find.text('Nama tempat sudah dipakai lokasi lain'), findsOneWidget);
 
-    // Bagian koordinat (tampilan saja): tombol GPS hanya memberi pesan
+    // Bagian koordinat: form baru dibuka tanpa koordinat lama.
+    // Alur tombol GPS (FR-02) diuji di test/location_gps_test.dart.
     expect(find.text('Peta belum tersedia'), findsOneWidget);
-    await tester.ensureVisible(find.text('Ambil lokasi saat ini'));
-    await tester.pump();
-    await tester.tap(find.text('Ambil lokasi saat ini'));
-    await tester.pump();
-    expect(find.textContaining('Fitur GPS belum tersedia'), findsOneWidget);
+    expect(find.text('Ambil lokasi saat ini'), findsOneWidget);
   });
 }

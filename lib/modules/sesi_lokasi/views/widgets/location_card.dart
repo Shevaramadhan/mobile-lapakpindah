@@ -89,7 +89,7 @@ class LocationCard extends StatelessWidget {
                             background: AppColors.successContainer,
                             foreground: AppColors.success,
                           ),
-                        // Chip kuning: koordinat belum diambil lewat GPS (FR-02 menyusul)
+                        // Chip kuning: koordinat belum diambil lewat GPS (FR-02)
                         if (!location.hasCoordinate)
                           _Chip(
                             label: 'Koordinat belum ditandai',

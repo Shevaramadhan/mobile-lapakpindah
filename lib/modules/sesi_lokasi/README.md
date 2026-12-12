@@ -73,18 +73,39 @@ ada sesi contoh di CFD Jam Gadang; `--dart-define=LAPAK_DEMO=false` untuk mulai 
 | Tahap | Yang terjadi | Kode |
 |---|---|---|
 | **Event** | Ketuk kartu lokasi → Detail → "Buka lapak di sini" → lembar Buka Lapak | `LocationListScreen._openDetail()`, `showOpenSessionSheet()` |
-| **State** | Jam buka otomatis; rencana jam tutup dipilih (`showTimePicker`); `isSaving` saat menyimpan | `_OpenSessionSheetState`, `SessionViewModel.openSession()` |
+| **State** | Jam buka otomatis; rencana jam tutup diketik dalam format 24 jam (`pickTime24h` → `showTimePicker` mode ketik); `isSaving` saat menyimpan | `_OpenSessionSheetState`, `SessionViewModel.openSession()` |
 | **Validation** | Hanya satu sesi aktif; rencana/jam tutup harus setelah jam buka; jam tutup tidak boleh di masa depan | `SessionRepository.open()/close()/correctTimes()` |
 | **Feedback** | Gagal → `ErrorBanner` di lembar; berhasil → SnackBar, banner "Sesi aktif", chip "Sedang buka" | `ActiveSessionBanner`, `LocationCard` |
-| **Result** | Lembar ditutup dengan `Navigator.pop(context, sesi)`; tutup lapak lewat banner/Detail/Beranda; koreksi jam lewat pensil di Riwayat Sesi | `showCloseSessionSheet()`, `showEditSessionSheet()` |
+| **Result** | Lembar ditutup dengan `Navigator.pop(context, sesi)`; tutup lapak lewat banner/Detail/Beranda; koreksi jam lewat pensil di Riwayat Sesi. Detail Lokasi menampilkan riwayat sesi lokasi itu saja; Riwayat Sesi (tab Lokasi) berisi semua lokasi dengan filter rentang tanggal (kalender berbahasa Indonesia, `pickDateRange`) dan filter lokasi | `showCloseSessionSheet()`, `showEditSessionSheet()` |
 
-Test otomatis: `test/session_workflow_test.dart`. FR-04 (Rute) dan FR-05 (notifikasi jam tutup) menyusul.
+Test otomatis: `test/session_workflow_test.dart`. FR-05 (notifikasi jam tutup) menyusul.
+
+## Rute & bagikan lokasi lewat Google Maps (FR-04)
+| Tahap | Yang terjadi | Kode |
+|---|---|---|
+| **Event** | Detail Lokasi → tombol **Rute** atau **Bagikan** | `LocationDetailScreen._openRoute()` / `_shareLocation()` |
+| **Validation** | Tombol nonaktif jika lokasi belum punya koordinat (+ teks ajakan menandai lewat GPS) | `_InfoCard(onRoute/onShare: null)` |
+| **Proses** | Rute: `https://www.google.com/maps/dir/?api=1&destination=lat,lng` dibuka di aplikasi Google Maps (`url_launcher`, `LaunchMode.externalApplication`). Bagikan: teks nama + catatan + link `maps/search/?api=1&query=lat,lng` lewat lembar Bagikan HP (`share_plus`) | `services/maps_service.dart`, `LocationViewModel.openDirections()/shareLocation()` |
+| **Feedback** | Gagal membuka Maps → SnackBar "Google Maps tidak dapat dibuka…"; gagal bagikan → SnackBar | `location_detail_screen.dart` |
+
+Butuh internet (NFR-01). Test: `test/location_maps_test.dart` (Maps & Bagikan palsu).
+
+## Ambil koordinat GPS (FR-02)
+| Tahap | Yang terjadi | Kode |
+|---|---|---|
+| **Event** | Form Tambah Lokasi → tombol **"Ambil lokasi saat ini"** | `LocationFormScreen._takeLocation()` |
+| **State** | `isLocating` = true → tombol berputar & nonaktif (tidak bisa diketuk dua kali), tombol Simpan ikut menunggu; berhasil → `pickedCoordinates` terisi | `LocationViewModel.takeCurrentLocation()` |
+| **Validation** | Izin GPS mengikuti flowchart kuliah (GPS aktif? → izin? → ditolak permanen?) di `LocationService`; repository menolak koordinat yang tidak berpasangan | `lib/core/services/location_service.dart`, `LocationRepository.add()` |
+| **Feedback** | Berhasil → peta OSM (`LocationMap`) + angka Lat/Lng + SnackBar. Gagal → SnackBar sesuai penyebab: GPS mati (**Pengaturan**), ditolak (pesan saja), ditolak permanen (**Buka Pengaturan**), waktu habis (**Coba lagi**) | `CoordinateSection`, `_takeLocation()` |
+| **Result** | Koordinat ikut tersimpan saat **Simpan lokasi**; kartu lokasi tidak lagi menampilkan chip "Koordinat belum ditandai". Koordinat boleh dikosongkan | `LocationViewModel.addLocation()` |
+
+Form dikosongkan (`resetForm()`) setiap kali dibuka, termasuk saat dibuka dari Modul 4.
+Test otomatis: `test/location_gps_test.dart` (GPS palsu lewat `GeolocatorAdapter`).
 
 ## Practical Challenge: alur "Tambah Lokasi" (sudah dibuat)
 Data lokasi sementara disimpan **di memori** (`LocationRepository._locations`): daftar kosong saat
-aplikasi dibuka, dan kosong lagi setiap aplikasi dijalankan ulang. GPS (FR-02) menyusul:
-bagian **Koordinat lokasi** di form (`views/widgets/coordinate_section.dart`) masih tampilan saja —
-kotak peta berisi pesan "Peta belum tersedia" dan tombol "Ambil lokasi saat ini" hanya memunculkan SnackBar.
+aplikasi dibuka, dan kosong lagi setiap aplikasi dijalankan ulang. Bagian **Koordinat lokasi**
+(FR-02) dijelaskan di bagian *Ambil koordinat GPS* di atas.
 
 | Tahap | Yang terjadi | Kode |
 |---|---|---|

@@ -18,7 +18,7 @@ Future<SalesSession?> showOpenSessionSheet(
   context.read<SessionViewModel>().clearSaveError();
   return showModalBottomSheet<SalesSession>(
     context: context,
-    isScrollControlled: true, // tinggi mengikuti isi & naik saat keyboard
+    isScrollControlled: true, // tinggi mengikuti isi (layar kecil bisa digulir)
     showDragHandle: true,
     builder: (_) => _OpenSessionSheet(location: location),
   );
@@ -74,11 +74,13 @@ class _OpenSessionSheetState extends State<_OpenSessionSheet> {
       builder: (context, vm, _) {
         return SingleChildScrollView(
           child: Padding(
-            padding: EdgeInsets.fromLTRB(
+            // Tanpa isian ketik (jam dipilih lewat roda), jadi tidak perlu
+            // ruang tambahan untuk keyboard.
+            padding: const EdgeInsets.fromLTRB(
               AppSpacing.lg,
               0,
               AppSpacing.lg,
-              AppSpacing.lg + MediaQuery.of(context).viewInsets.bottom,
+              AppSpacing.lg,
             ),
             child: Column(
               mainAxisSize: MainAxisSize.min,

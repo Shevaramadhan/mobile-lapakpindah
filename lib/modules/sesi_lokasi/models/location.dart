@@ -1,4 +1,7 @@
-/// Koordinat [latitude] & [longitude] masih null karena fitur GPS (FR-02)
+/// Lokasi jualan (FR-01).
+///
+/// [latitude] & [longitude] diisi dari GPS perangkat (FR-02); null jika
+/// koordinat belum ditandai.
 class Location {
   final String id;
   final String name;
