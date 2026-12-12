@@ -1,3 +1,17 @@
+import '../../sesi_lokasi/models/location.dart';
+
+/// Memetakan satu objek JSON lokasi dari endpoint `GET /locations` menjadi [Location].
+///
+/// Ditempatkan di lapis model agar `RemoteEvaluationRepository` dan
+/// `RemoteProfitTargetRepository` tidak menduplikasi kode parsing maupun saling mengimpor.
+Location locationFromApiJson(Map<String, dynamic> map) => Location(
+  id: map['id'].toString(),
+  name: map['name'] as String,
+  note: map['note'] as String?,
+  latitude: (map['latitude'] as num?)?.toDouble(),
+  longitude: (map['longitude'] as num?)?.toDouble(),
+);
+
 /// Peringkat satu lokasi pada periode evaluasi (FR-16).
 class LocationRanking {
   const LocationRanking({

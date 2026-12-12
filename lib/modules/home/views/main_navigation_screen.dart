@@ -1,10 +1,15 @@
 import 'package:flutter/material.dart';
+import 'package:provider/provider.dart';
+import 'package:lapakpindah/core/network/api_client.dart';
+import 'package:lapakpindah/core/services/fcm_service.dart';
 import 'package:lapakpindah/core/theme/app_spacing.dart';
+import 'package:lapakpindah/modules/auth/view_models/auth_view_model.dart';
 import 'package:lapakpindah/modules/home/views/home_screen.dart';
 import 'package:lapakpindah/modules/sesi_lokasi/views/location_list_screen.dart';
 import 'package:lapakpindah/modules/pengeluaran/views/pengeluaran_screen.dart';
 import 'package:lapakpindah/modules/penjualan/views/sale_screen.dart';
 import 'package:lapakpindah/modules/evaluasi_lokasi/views/evaluation_screen.dart';
+import 'package:lapakpindah/routes/app_routes.dart';
 
 /// Screen utama setelah login dengan navigasi adaptif 5 tab (M3: Adaptive UI).
 ///
@@ -25,13 +30,33 @@ class MainNavigationScreen extends StatefulWidget {
 }
 
 class _MainNavigationScreenState extends State<MainNavigationScreen> {
-  // ── Daftar tab (urutan = index) ──
+  // ── Daftar tab (urutan = index; ikon filled saat aktif, outlined saat nonaktif) ──
   static const _tabs = [
-    _NavItemData(icon: Icons.home_outlined, label: 'Beranda'),
-    _NavItemData(icon: Icons.location_on_outlined, label: 'Lokasi'),
-    _NavItemData(icon: Icons.receipt_long_outlined, label: 'Biaya'),
-    _NavItemData(icon: Icons.shopping_bag_outlined, label: 'Penjualan'),
-    _NavItemData(icon: Icons.bar_chart, label: 'Evaluasi'),
+    _NavItemData(
+      icon: Icons.home_outlined,
+      activeIcon: Icons.home_rounded,
+      label: 'Beranda',
+    ),
+    _NavItemData(
+      icon: Icons.location_on_outlined,
+      activeIcon: Icons.location_on_rounded,
+      label: 'Lokasi',
+    ),
+    _NavItemData(
+      icon: Icons.receipt_long_outlined,
+      activeIcon: Icons.receipt_long_rounded,
+      label: 'Biaya',
+    ),
+    _NavItemData(
+      icon: Icons.shopping_bag_outlined,
+      activeIcon: Icons.shopping_bag_rounded,
+      label: 'Penjualan',
+    ),
+    _NavItemData(
+      icon: Icons.bar_chart_outlined,
+      activeIcon: Icons.bar_chart_rounded,
+      label: 'Evaluasi',
+    ),
   ];
 
   /// Key menjaga [IndexedStack] tidak ter-remount saat ukuran layar berubah
@@ -40,6 +65,51 @@ class _MainNavigationScreenState extends State<MainNavigationScreen> {
 
   /// Tab yang sedang aktif.
   int _currentIndex = 0;
+
+  @override
+  void initState() {
+    super.initState();
+    fcmService.requestedTab.addListener(_onFcmTabRequested);
+    // Tandai layar utama siap menerima deep-link notifikasi FCM (termasuk dari kondisi terminated),
+    // sekaligus pastikan sesi login & token JWT pulih saat pengguna me-refresh langsung di /#/home.
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (!mounted) return;
+      fcmService.markHomeReady();
+      _ensureSessionRestored();
+    });
+  }
+
+  Future<void> _ensureSessionRestored() async {
+    AuthViewModel? auth;
+    try {
+      auth = context.read<AuthViewModel>();
+    } on ProviderNotFoundException {
+      return;
+    }
+    if (auth.isLoggedIn) return;
+    final restored = await auth.checkSavedSession();
+    if (!mounted) return;
+    // Pada mode server (API_BASE_URL aktif), jika belum ada sesi tersimpan, arahkan ke Login.
+    if (!restored && ApiClient.shared != null) {
+      Navigator.pushNamedAndRemoveUntil(context, AppRoutes.login, (_) => false);
+    }
+  }
+
+  @override
+  void dispose() {
+    fcmService.requestedTab.removeListener(_onFcmTabRequested);
+    fcmService.markHomeClosed();
+    super.dispose();
+  }
+
+  void _onFcmTabRequested() {
+    final targetTab = fcmService.requestedTab.value;
+    if (targetTab == null || targetTab < 0 || targetTab >= _tabs.length) return;
+    if (mounted) {
+      setState(() => _currentIndex = targetTab);
+    }
+    fcmService.clearRequestedTab();
+  }
 
   void _onTabSelected(int index) => setState(() => _currentIndex = index);
 
@@ -98,6 +168,7 @@ class _MainNavigationScreenState extends State<MainNavigationScreen> {
                     for (final tab in _tabs)
                       NavigationRailDestination(
                         icon: Icon(tab.icon),
+                        selectedIcon: Icon(tab.activeIcon),
                         label: Text(tab.label),
                       ),
                   ],
@@ -113,21 +184,24 @@ class _MainNavigationScreenState extends State<MainNavigationScreen> {
     );
   }
 
-  // ── Bottom navigation kustom (item aktif berlatar oranye) ──
-  // Ukuran dari Figma: tinggi 64, jarak tepi 6.
+  // ── Bottom navigation kustom sesuai desain Figma (tab aktif oranye penuh) ──
   Widget _buildBottomNavBar() {
     final colorScheme = Theme.of(context).colorScheme;
 
     return Container(
       decoration: BoxDecoration(
         color: colorScheme.surface,
-        border: Border(top: BorderSide(color: colorScheme.outlineVariant)),
+        border: Border(
+          top: BorderSide(
+            color: colorScheme.outlineVariant.withValues(alpha: 0.6),
+          ),
+        ),
       ),
-      padding: const EdgeInsets.symmetric(horizontal: 6),
+      padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 4),
       child: SafeArea(
         top: false,
         child: SizedBox(
-          height: AppSpacing.navBarHeight,
+          height: AppSpacing.navBarHeight - 8,
           child: Row(
             children: [
               for (var i = 0; i < _tabs.length; i++)
@@ -146,7 +220,7 @@ class _MainNavigationScreenState extends State<MainNavigationScreen> {
   }
 }
 
-/// Satu item bottom navigation: ikon + label.
+/// Satu item bottom navigation sesuai Figma: kotak oranye penuh saat aktif.
 class _NavItem extends StatelessWidget {
   const _NavItem({
     required this.data,
@@ -160,15 +234,14 @@ class _NavItem extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    // Warna dari tema: aktif = primary/onPrimary, tidak aktif = abu
     final colorScheme = Theme.of(context).colorScheme;
     final color = isActive
         ? colorScheme.onPrimary
         : colorScheme.onSurfaceVariant;
-    final radius = BorderRadius.circular(6);
+    final radius = BorderRadius.circular(AppSpacing.borderRadius);
 
     return Padding(
-      padding: const EdgeInsets.symmetric(horizontal: 1),
+      padding: const EdgeInsets.symmetric(horizontal: 2),
       child: Material(
         color: isActive ? colorScheme.primary : Colors.transparent,
         borderRadius: radius,
@@ -179,17 +252,21 @@ class _NavItem extends StatelessWidget {
             // Area sentuh minimal 48dp (NFR-03)
             constraints: const BoxConstraints(minHeight: 48),
             child: Column(
-              // min: tinggi bottom nav mengikuti isi. Tanpa ini, Column
-              // memenuhi seluruh layar dan isi Beranda tertutup.
               mainAxisSize: MainAxisSize.min,
               mainAxisAlignment: MainAxisAlignment.center,
               children: [
-                Icon(data.icon, size: 20, color: color),
+                Icon(
+                  isActive ? data.activeIcon : data.icon,
+                  size: 20,
+                  color: color,
+                ),
                 const SizedBox(height: 2),
                 Text(
                   data.label,
-                  style: Theme.of(context).textTheme.labelSmall
-                      ?.copyWith(color: color),
+                  style: Theme.of(context).textTheme.labelSmall?.copyWith(
+                    color: color,
+                    fontWeight: isActive ? FontWeight.w700 : FontWeight.w600,
+                  ),
                   maxLines: 1,
                   overflow: TextOverflow.ellipsis,
                 ),
@@ -202,9 +279,14 @@ class _NavItem extends StatelessWidget {
   }
 }
 
-/// Data satu tab: ikon + label.
+/// Data satu tab: ikon normal, ikon aktif, dan label.
 class _NavItemData {
-  const _NavItemData({required this.icon, required this.label});
+  const _NavItemData({
+    required this.icon,
+    required this.activeIcon,
+    required this.label,
+  });
   final IconData icon;
+  final IconData activeIcon;
   final String label;
 }

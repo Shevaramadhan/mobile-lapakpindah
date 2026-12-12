@@ -37,15 +37,18 @@ class GreetingHeader extends StatelessWidget {
           ),
         ),
 
-        // ── Chip status sesi (titik hijau = aktif, abu = tidak ada sesi) ──
+        // ── Chip status sesi sesuai desain Figma ──
         Container(
-          padding: const EdgeInsets.symmetric(
-            horizontal: AppSpacing.sm,
-            vertical: AppSpacing.xs,
-          ),
+          padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 5),
           decoration: BoxDecoration(
-            color: colorScheme.surfaceContainer,
-            border: Border.all(color: colorScheme.outlineVariant),
+            color: isSessionActive
+                ? AppColors.successContainer
+                : colorScheme.surfaceContainer,
+            border: Border.all(
+              color: isSessionActive
+                  ? AppColors.success.withValues(alpha: 0.25)
+                  : colorScheme.outlineVariant,
+            ),
             borderRadius: BorderRadius.circular(AppSpacing.borderRadius),
           ),
           child: Row(
@@ -59,10 +62,15 @@ class GreetingHeader extends StatelessWidget {
                     ? AppColors.success
                     : colorScheme.onSurfaceVariant,
               ),
-              const SizedBox(width: AppSpacing.xs),
+              const SizedBox(width: 6),
               Text(
                 isSessionActive ? 'Sesi aktif' : 'Tidak ada sesi',
-                style: textTheme.labelLarge,
+                style: textTheme.labelMedium?.copyWith(
+                  fontWeight: FontWeight.w700,
+                  color: isSessionActive
+                      ? AppColors.success
+                      : colorScheme.onSurfaceVariant,
+                ),
               ),
             ],
           ),

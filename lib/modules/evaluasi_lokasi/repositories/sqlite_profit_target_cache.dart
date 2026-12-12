@@ -17,25 +17,18 @@ class SqliteProfitTargetCache {
   final DbHelper _dbHelper;
 
   /// Menyimpan seluruh daftar target dari server ke SQLite lokal secara atomik.
-  Future<void> replaceAll(
-    List<ProfitTarget> targets, {
-    int userId = 1,
-  }) async {
+  Future<void> replaceAll(List<ProfitTarget> targets, {int userId = 1}) async {
     if (kIsWeb) return;
     try {
       final db = await _dbHelper.database;
       await db.transaction((txn) async {
         // Pastikan user & lokasi rujukan ada agar PRAGMA foreign_keys = ON terpenuhi.
-        await txn.insert(
-          DbTables.users,
-          {
-            'id': userId,
-            'display_name': 'Pengguna Lokal',
-            'phone': 'cache-$userId',
-            'pin_hash': '',
-          },
-          conflictAlgorithm: ConflictAlgorithm.ignore,
-        );
+        await txn.insert(DbTables.users, {
+          'id': userId,
+          'display_name': 'Pengguna Lokal',
+          'phone': 'cache-$userId',
+          'pin_hash': '',
+        }, conflictAlgorithm: ConflictAlgorithm.ignore);
 
         await txn.delete(DbTables.profitTargets);
 
@@ -43,15 +36,11 @@ class SqliteProfitTargetCache {
           final locId = int.tryParse(target.locationId);
           if (locId == null) continue;
 
-          await txn.insert(
-            DbTables.locations,
-            {
-              'id': locId,
-              'user_id': userId,
-              'name': target.locationName ?? 'Lokasi #$locId',
-            },
-            conflictAlgorithm: ConflictAlgorithm.ignore,
-          );
+          await txn.insert(DbTables.locations, {
+            'id': locId,
+            'user_id': userId,
+            'name': target.locationName ?? 'Lokasi #$locId',
+          }, conflictAlgorithm: ConflictAlgorithm.ignore);
 
           await txn.insert(
             DbTables.profitTargets,
@@ -78,25 +67,17 @@ class SqliteProfitTargetCache {
     try {
       final db = await _dbHelper.database;
       await db.transaction((txn) async {
-        await txn.insert(
-          DbTables.users,
-          {
-            'id': userId,
-            'display_name': 'Pengguna Lokal',
-            'phone': 'cache-$userId',
-            'pin_hash': '',
-          },
-          conflictAlgorithm: ConflictAlgorithm.ignore,
-        );
-        await txn.insert(
-          DbTables.locations,
-          {
-            'id': locId,
-            'user_id': userId,
-            'name': target.locationName ?? 'Lokasi #$locId',
-          },
-          conflictAlgorithm: ConflictAlgorithm.ignore,
-        );
+        await txn.insert(DbTables.users, {
+          'id': userId,
+          'display_name': 'Pengguna Lokal',
+          'phone': 'cache-$userId',
+          'pin_hash': '',
+        }, conflictAlgorithm: ConflictAlgorithm.ignore);
+        await txn.insert(DbTables.locations, {
+          'id': locId,
+          'user_id': userId,
+          'name': target.locationName ?? 'Lokasi #$locId',
+        }, conflictAlgorithm: ConflictAlgorithm.ignore);
         await txn.insert(
           DbTables.profitTargets,
           target.toMap(),
@@ -118,11 +99,7 @@ class SqliteProfitTargetCache {
     if (kIsWeb) return;
     try {
       final db = await _dbHelper.database;
-      await db.delete(
-        DbTables.profitTargets,
-        where: 'id = ?',
-        whereArgs: [id],
-      );
+      await db.delete(DbTables.profitTargets, where: 'id = ?', whereArgs: [id]);
     } catch (e, st) {
       AppLogger.error(
         'Gagal menghapus cache SQLite profit_targets',

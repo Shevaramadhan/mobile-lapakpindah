@@ -95,34 +95,42 @@ class _LoginScreenState extends State<LoginScreen> {
     // Latar putih (colorScheme.surface) sesuai desain login
     final surface = Theme.of(context).colorScheme.surface;
 
-    // Sedang mengecek akun yang diingat → tampilkan indikator loading
+    // Sedang mengecek akun yang diingat → tampilkan indikator loading ringkas
     if (_isCheckingSession) {
       return Scaffold(
         backgroundColor: surface,
-        body: const LoadingView(message: 'Membuka LapakPindah...'),
+        body: const LoadingView(
+          message: 'Membuka LapakPindah...',
+          compact: true,
+        ),
       );
     }
 
     return Scaffold(
       backgroundColor: surface,
       body: SafeArea(
-        // M3 Layout: SingleChildScrollView agar tidak overflow saat keyboard muncul
-        child: SingleChildScrollView(
-          padding: const EdgeInsets.symmetric(
-            horizontal: AppSpacing.xl,
-            vertical: AppSpacing.lg,
-          ),
-          child: Form(
-            key: _formKey,
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.stretch,
-              children: [
-                _buildTopHeader(),
-                const SizedBox(height: 64),
-                _buildLoginForm(),
-                const SizedBox(height: AppSpacing.xl),
-                _buildBottomFooter(),
-              ],
+        // M3 Layout: SingleChildScrollView + ConstrainedBox agar proporsional di HP & Tablet
+        child: Center(
+          child: ConstrainedBox(
+            constraints: const BoxConstraints(maxWidth: 460),
+            child: SingleChildScrollView(
+              padding: const EdgeInsets.symmetric(
+                horizontal: AppSpacing.xl,
+                vertical: AppSpacing.lg,
+              ),
+              child: Form(
+                key: _formKey,
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.stretch,
+                  children: [
+                    _buildTopHeader(),
+                    const SizedBox(height: 40),
+                    _buildLoginForm(),
+                    const SizedBox(height: AppSpacing.lg),
+                    _buildBottomFooter(),
+                  ],
+                ),
+              ),
             ),
           ),
         ),

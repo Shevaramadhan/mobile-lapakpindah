@@ -182,7 +182,9 @@ void main() {
     );
     await tester.pumpAndSettle();
 
+    expect(find.byType(BackdropFilter), findsOneWidget);
     expect(find.text('Target Disimpan!'), findsOneWidget);
+    expect(find.text('Target berhasil disimpan!'), findsNothing);
     expect(find.textContaining('tersimpan sementara'), findsNothing);
     expect(
       find.textContaining('Target laba berhasil disimpan'),
@@ -190,4 +192,53 @@ void main() {
     );
     expect(tester.takeException(), isNull);
   });
+
+  testWidgets(
+    'RankingCardContent menampilkan lokasi 0 sesi dengan Rp 0 dan dapat dipilih',
+    (tester) async {
+      tester.view.physicalSize = const Size(390, 884);
+      tester.view.devicePixelRatio = 1;
+      addTearDown(tester.view.reset);
+
+      final vm = EvaluationViewModel(
+        locationsRepository: _ThreeLocations(),
+        repository: EvaluationRepository(
+          initialSessions: [
+            SessionProfit(
+              id: 's1',
+              locationId: 'cfd',
+              date: DateTime(2026, 12, 1),
+              revenue: 200000,
+              expense: 50000,
+            ),
+          ],
+        ),
+        targetsRepository: ProfitTargetRepository(),
+        reminderService: _NoopReminder(),
+        now: () => DateTime(2026, 12, 1),
+      );
+
+      await tester.pumpWidget(
+        ChangeNotifierProvider<EvaluationViewModel>.value(
+          value: vm,
+          child: MaterialApp(
+            theme: AppTheme.lightTheme,
+            home: const EvaluationScreen(),
+          ),
+        ),
+      );
+      await tester.pumpAndSettle();
+
+      expect(find.text('CFD Jam Gadang'), findsOneWidget);
+      expect(find.text('Pasar Raya'), findsOneWidget);
+      expect(find.text('0 sesi'), findsNWidgets(2));
+      expect(find.text('BELUM ADA SESI'), findsNWidgets(2));
+
+      await tester.tap(find.text('Pasar Raya'));
+      await tester.pumpAndSettle();
+      expect(vm.selectedLocationId, 'pasar');
+      expect(vm.averageFor('pasar'), isNull);
+      expect(tester.takeException(), isNull);
+    },
+  );
 }

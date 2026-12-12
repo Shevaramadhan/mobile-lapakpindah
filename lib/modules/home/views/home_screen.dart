@@ -3,6 +3,8 @@ import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 import 'package:lapakpindah/core/theme/app_spacing.dart';
 import 'package:lapakpindah/core/utils/view_status.dart';
+import 'package:lapakpindah/core/widgets/fcm_registration_card.dart';
+import 'package:lapakpindah/core/widgets/skeleton_widgets.dart';
 import 'package:lapakpindah/core/widgets/state_views.dart';
 import 'package:lapakpindah/modules/auth/view_models/auth_view_model.dart';
 import 'package:lapakpindah/modules/home/models/dashboard_summary.dart';
@@ -47,12 +49,54 @@ class _HomeScreenState extends State<HomeScreen> {
 
   // ── Aksi: menu profil ──
   void _onProfileMenuSelected(String value) {
-    if (value == 'error') {
+    if (value == 'fcm') {
+      _showFcmDialog();
+    } else if (value == 'error') {
       setState(() => _simulateError = !_simulateError);
       _loadDashboard();
     } else if (value == 'logout') {
       _logout();
     }
+  }
+
+  /// Menampilkan dialog Status Perangkat FCM & salin FID tanpa memenuhi Beranda.
+  void _showFcmDialog() {
+    showDialog<void>(
+      context: context,
+      builder: (dialogContext) => Dialog(
+        insetPadding: const EdgeInsets.symmetric(
+          horizontal: AppSpacing.lg,
+          vertical: AppSpacing.xl,
+        ),
+        child: ConstrainedBox(
+          constraints: const BoxConstraints(maxWidth: 440),
+          child: SingleChildScrollView(
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                const FcmRegistrationCard(initiallyExpanded: true),
+                Padding(
+                  padding: const EdgeInsets.fromLTRB(
+                    AppSpacing.md,
+                    0,
+                    AppSpacing.md,
+                    AppSpacing.sm,
+                  ),
+                  child: Align(
+                    alignment: Alignment.centerRight,
+                    child: TextButton(
+                      onPressed: () => Navigator.pop(dialogContext),
+                      child: const Text('Tutup'),
+                    ),
+                  ),
+                ),
+              ],
+            ),
+          ),
+        ),
+      ),
+    );
   }
 
   // ── Dialog konfirmasi (dipakai ulang oleh Keluar & Tutup lapak) ──
@@ -125,11 +169,9 @@ class _HomeScreenState extends State<HomeScreen> {
       appBar: _buildAppBar(),
       body: Consumer<HomeViewModel>(
         builder: (context, vm, _) {
-          // Pilih tampilan sesuai status: loading / error / success
+          // Pilih tampilan sesuai status: loading (wireframe) / error / success
           return switch (vm.status) {
-            ViewStatus.loading => const LoadingView(
-              message: 'Memuat beranda...',
-            ),
+            ViewStatus.loading => const HomeSkeletonView(),
             ViewStatus.error => ErrorView(
               message: vm.errorMessage,
               onRetry: _loadDashboard,
@@ -165,6 +207,10 @@ class _HomeScreenState extends State<HomeScreen> {
           tooltip: 'Profil',
           onSelected: _onProfileMenuSelected,
           itemBuilder: (context) => [
+            const PopupMenuItem(
+              value: 'fcm',
+              child: Text('Status Perangkat FCM'),
+            ),
             if (kDebugMode)
               CheckedPopupMenuItem(
                 value: 'error',
@@ -200,35 +246,53 @@ class _HomeScreenState extends State<HomeScreen> {
     // Nama pengguna dari sesi login global (AuthViewModel)
     final userName = context.watch<AuthViewModel>().userName ?? 'Pengguna';
 
-    return RefreshIndicator(
-      // Tarik ke bawah untuk memuat ulang
-      onRefresh: _loadDashboard,
-      child: ListView(
-        padding: const EdgeInsets.all(AppSpacing.lg),
-        children: [
-          GreetingHeader(
-            userName: userName,
-            isSessionActive: summary.isSessionActive,
-          ),
-          const SizedBox(height: AppSpacing.md),
-          summary.isSessionActive
-              ? ActiveSessionCard(
-                  summary: summary,
-                  onClose: () =>
-                      _closeSession(summary.locationName ?? 'lokasi ini'),
-                )
-              : ClosedSessionCard(
-                  onOpen: () => widget.onNavigateToTab?.call(1),
+    return LayoutBuilder(
+      builder: (context, constraints) {
+        // Tinggi peta menyesuaikan sisa ruang layar: tidak menyisakan ruang kosong di HP tinggi,
+        // namun tetap muat 1 layar penuh di HP standar (390x844) tanpa scroll berlebih.
+        final mapHeight = (constraints.maxHeight - 590).clamp(124.0, 220.0);
+
+        return RefreshIndicator(
+          // Tarik ke bawah untuk memuat ulang
+          onRefresh: _loadDashboard,
+          child: Center(
+            child: ConstrainedBox(
+              constraints: const BoxConstraints(maxWidth: 600),
+              child: ListView(
+                padding: const EdgeInsets.symmetric(
+                  horizontal: AppSpacing.lg,
+                  vertical: 10,
                 ),
-          // Estimasi bersih hanya relevan saat ada sesi aktif
-          if (summary.isSessionActive) ...[
-            const SizedBox(height: AppSpacing.md),
-            NetEstimateCard(summary: summary),
-          ],
-          const SizedBox(height: AppSpacing.md),
-          ModuleGrid(onNavigateToTab: widget.onNavigateToTab),
-        ],
-      ),
+                children: [
+                  GreetingHeader(
+                    userName: userName,
+                    isSessionActive: summary.isSessionActive,
+                  ),
+                  const SizedBox(height: AppSpacing.sm),
+                  summary.isSessionActive
+                      ? ActiveSessionCard(
+                          summary: summary,
+                          mapHeight: mapHeight,
+                          onClose: () => _closeSession(
+                            summary.locationName ?? 'lokasi ini',
+                          ),
+                        )
+                      : ClosedSessionCard(
+                          onOpen: () => widget.onNavigateToTab?.call(1),
+                        ),
+                  // Estimasi bersih hanya relevan saat ada sesi aktif
+                  if (summary.isSessionActive) ...[
+                    const SizedBox(height: AppSpacing.sm),
+                    NetEstimateCard(summary: summary),
+                  ],
+                  const SizedBox(height: AppSpacing.sm),
+                  ModuleGrid(onNavigateToTab: widget.onNavigateToTab),
+                ],
+              ),
+            ),
+          ),
+        );
+      },
     );
   }
 }

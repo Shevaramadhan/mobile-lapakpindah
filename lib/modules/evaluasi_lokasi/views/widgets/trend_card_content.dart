@@ -5,7 +5,7 @@ import '../../models/profit_series.dart';
 import '../../view_models/evaluation_view_model.dart';
 import 'profit_trend_chart.dart';
 
-/// Isi visual kartu tren laba; pilihan periode mengubah data dan grouping (FR-17).
+/// Isi visual kartu tren laba sesuai desain Figma; pilihan periode mengubah data dan grouping (FR-17).
 class TrendCardContent extends StatelessWidget {
   const TrendCardContent({super.key, required this.vm});
   final EvaluationViewModel vm;

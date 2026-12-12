@@ -356,7 +356,7 @@ void main() {
     });
 
     test('sharePdf meneruskan periodLabel yang aktif', () async {
-      vm.selectPeriod(EvaluationPeriod.month);
+      await vm.selectPeriod(EvaluationPeriod.month);
       final ok = await vm.sharePdf(File('/tmp/laporan.pdf'));
       expect(ok, isTrue);
       expect(pdfService.shareCalls, 1);
