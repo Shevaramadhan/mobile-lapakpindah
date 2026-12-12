@@ -37,16 +37,22 @@ class GreetingHeader extends StatelessWidget {
           ),
         ),
 
-        // ── Chip status sesi (titik hijau = aktif, abu = tidak ada sesi) ──
+        // ── Chip status sesi (pill lembut; hijau = aktif, abu = tutup) ──
         Container(
           padding: const EdgeInsets.symmetric(
-            horizontal: AppSpacing.sm,
-            vertical: AppSpacing.xs,
+            horizontal: AppSpacing.md,
+            vertical: 6,
           ),
           decoration: BoxDecoration(
-            color: colorScheme.surfaceContainer,
-            border: Border.all(color: colorScheme.outlineVariant),
-            borderRadius: BorderRadius.circular(AppSpacing.borderRadius),
+            color: isSessionActive
+                ? AppColors.successContainer
+                : colorScheme.surfaceContainer,
+            border: Border.all(
+              color: isSessionActive
+                  ? AppColors.success.withValues(alpha: 0.25)
+                  : colorScheme.outlineVariant.withValues(alpha: 0.5),
+            ),
+            borderRadius: BorderRadius.circular(AppSpacing.borderRadiusPill),
           ),
           child: Row(
             mainAxisSize: MainAxisSize.min,
@@ -59,10 +65,15 @@ class GreetingHeader extends StatelessWidget {
                     ? AppColors.success
                     : colorScheme.onSurfaceVariant,
               ),
-              const SizedBox(width: AppSpacing.xs),
+              const SizedBox(width: 6),
               Text(
                 isSessionActive ? 'Sesi aktif' : 'Tidak ada sesi',
-                style: textTheme.labelLarge,
+                style: textTheme.labelMedium?.copyWith(
+                  fontWeight: FontWeight.w700,
+                  color: isSessionActive
+                      ? AppColors.success
+                      : colorScheme.onSurfaceVariant,
+                ),
               ),
             ],
           ),

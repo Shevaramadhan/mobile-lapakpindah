@@ -83,26 +83,30 @@ class RankingCardContent extends StatelessWidget {
                       child: Row(
                         children: [
                           Container(
-                            width: 32,
-                            height: 32,
+                            width: 34,
+                            height: 34,
                             alignment: Alignment.center,
                             decoration: BoxDecoration(
                               color: isTop
                                   ? AppColors.warningContainer
                                   : colorScheme.surfaceContainer,
                               borderRadius: BorderRadius.circular(
-                                AppSpacing.borderRadiusCard,
+                                AppSpacing.borderRadius,
                               ),
                             ),
-                            child: Text(
-                              item.hasSessions ? '${i + 1}' : '–',
-                              style: textTheme.titleSmall?.copyWith(
-                                fontSize: 14,
-                                color: isTop
-                                    ? colorScheme.onPrimaryContainer
-                                    : colorScheme.onSurfaceVariant,
-                              ),
-                            ),
+                            child: isTop
+                                ? Icon(
+                                    Icons.emoji_events_rounded,
+                                    size: 18,
+                                    color: colorScheme.onPrimaryContainer,
+                                  )
+                                : Text(
+                                    item.hasSessions ? '${i + 1}' : '–',
+                                    style: textTheme.titleSmall?.copyWith(
+                                      fontSize: 14,
+                                      color: colorScheme.onSurfaceVariant,
+                                    ),
+                                  ),
                           ),
                           const SizedBox(width: AppSpacing.md),
                           Expanded(

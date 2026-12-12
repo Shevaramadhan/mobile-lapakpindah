@@ -26,13 +26,33 @@ class MainNavigationScreen extends StatefulWidget {
 }
 
 class _MainNavigationScreenState extends State<MainNavigationScreen> {
-  // ── Daftar tab (urutan = index) ──
+  // ── Daftar tab (urutan = index; ikon filled saat aktif, outlined saat nonaktif) ──
   static const _tabs = [
-    _NavItemData(icon: Icons.home_outlined, label: 'Beranda'),
-    _NavItemData(icon: Icons.location_on_outlined, label: 'Lokasi'),
-    _NavItemData(icon: Icons.receipt_long_outlined, label: 'Biaya'),
-    _NavItemData(icon: Icons.shopping_bag_outlined, label: 'Penjualan'),
-    _NavItemData(icon: Icons.bar_chart, label: 'Evaluasi'),
+    _NavItemData(
+      icon: Icons.home_outlined,
+      activeIcon: Icons.home_rounded,
+      label: 'Beranda',
+    ),
+    _NavItemData(
+      icon: Icons.location_on_outlined,
+      activeIcon: Icons.location_on_rounded,
+      label: 'Lokasi',
+    ),
+    _NavItemData(
+      icon: Icons.receipt_long_outlined,
+      activeIcon: Icons.receipt_long_rounded,
+      label: 'Biaya',
+    ),
+    _NavItemData(
+      icon: Icons.shopping_bag_outlined,
+      activeIcon: Icons.shopping_bag_rounded,
+      label: 'Penjualan',
+    ),
+    _NavItemData(
+      icon: Icons.bar_chart_outlined,
+      activeIcon: Icons.bar_chart_rounded,
+      label: 'Evaluasi',
+    ),
   ];
 
   /// Key menjaga [IndexedStack] tidak ter-remount saat ukuran layar berubah
@@ -125,6 +145,7 @@ class _MainNavigationScreenState extends State<MainNavigationScreen> {
                     for (final tab in _tabs)
                       NavigationRailDestination(
                         icon: Icon(tab.icon),
+                        selectedIcon: Icon(tab.activeIcon),
                         label: Text(tab.label),
                       ),
                   ],
@@ -140,15 +161,25 @@ class _MainNavigationScreenState extends State<MainNavigationScreen> {
     );
   }
 
-  // ── Bottom navigation kustom (item aktif berlatar oranye) ──
-  // Ukuran dari Figma: tinggi 64, jarak tepi 6.
+  // ── Bottom navigation bergaya Material 3 pill indicator lembut ──
   Widget _buildBottomNavBar() {
     final colorScheme = Theme.of(context).colorScheme;
 
     return Container(
       decoration: BoxDecoration(
         color: colorScheme.surface,
-        border: Border(top: BorderSide(color: colorScheme.outlineVariant)),
+        border: Border(
+          top: BorderSide(
+            color: colorScheme.outlineVariant.withValues(alpha: 0.45),
+          ),
+        ),
+        boxShadow: [
+          BoxShadow(
+            color: colorScheme.shadow.withValues(alpha: 0.05),
+            blurRadius: 8,
+            offset: const Offset(0, -2),
+          ),
+        ],
       ),
       padding: const EdgeInsets.symmetric(horizontal: 6),
       child: SafeArea(
@@ -173,7 +204,7 @@ class _MainNavigationScreenState extends State<MainNavigationScreen> {
   }
 }
 
-/// Satu item bottom navigation: ikon + label.
+/// Satu item bottom navigation: pill indicator lembut + ikon aktif + label.
 class _NavItem extends StatelessWidget {
   const _NavItem({
     required this.data,
@@ -187,51 +218,64 @@ class _NavItem extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    // Warna dari tema: aktif = primary/onPrimary, tidak aktif = abu
     final colorScheme = Theme.of(context).colorScheme;
-    final color = isActive
-        ? colorScheme.onPrimary
-        : colorScheme.onSurfaceVariant;
-    final radius = BorderRadius.circular(6);
+    final activeColor = colorScheme.onPrimaryContainer;
+    final inactiveColor = colorScheme.onSurfaceVariant;
+    final color = isActive ? activeColor : inactiveColor;
 
-    return Padding(
-      padding: const EdgeInsets.symmetric(horizontal: 1),
-      child: Material(
-        color: isActive ? colorScheme.primary : Colors.transparent,
-        borderRadius: radius,
-        child: InkWell(
-          onTap: onTap,
-          borderRadius: radius,
-          child: ConstrainedBox(
-            // Area sentuh minimal 48dp (NFR-03)
-            constraints: const BoxConstraints(minHeight: 48),
-            child: Column(
-              // min: tinggi bottom nav mengikuti isi. Tanpa ini, Column
-              // memenuhi seluruh layar dan isi Beranda tertutup.
-              mainAxisSize: MainAxisSize.min,
-              mainAxisAlignment: MainAxisAlignment.center,
-              children: [
-                Icon(data.icon, size: 20, color: color),
-                const SizedBox(height: 2),
-                Text(
-                  data.label,
-                  style: Theme.of(context).textTheme.labelSmall
-                      ?.copyWith(color: color),
-                  maxLines: 1,
-                  overflow: TextOverflow.ellipsis,
+    return InkWell(
+      onTap: onTap,
+      borderRadius: BorderRadius.circular(AppSpacing.borderRadiusCard),
+      child: ConstrainedBox(
+        // Area sentuh minimal 48dp (NFR-03)
+        constraints: const BoxConstraints(minHeight: 48),
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          mainAxisAlignment: MainAxisAlignment.center,
+          children: [
+            AnimatedContainer(
+              duration: const Duration(milliseconds: 200),
+              curve: Curves.easeOut,
+              padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 4),
+              decoration: BoxDecoration(
+                color: isActive
+                    ? colorScheme.primaryContainer
+                    : Colors.transparent,
+                borderRadius: BorderRadius.circular(
+                  AppSpacing.borderRadiusPill,
                 ),
-              ],
+              ),
+              child: Icon(
+                isActive ? data.activeIcon : data.icon,
+                size: 21,
+                color: color,
+              ),
             ),
-          ),
+            const SizedBox(height: 3),
+            Text(
+              data.label,
+              style: Theme.of(context).textTheme.labelSmall?.copyWith(
+                color: color,
+                fontWeight: isActive ? FontWeight.w800 : FontWeight.w600,
+              ),
+              maxLines: 1,
+              overflow: TextOverflow.ellipsis,
+            ),
+          ],
         ),
       ),
     );
   }
 }
 
-/// Data satu tab: ikon + label.
+/// Data satu tab: ikon normal, ikon aktif, dan label.
 class _NavItemData {
-  const _NavItemData({required this.icon, required this.label});
+  const _NavItemData({
+    required this.icon,
+    required this.activeIcon,
+    required this.label,
+  });
   final IconData icon;
+  final IconData activeIcon;
   final String label;
 }

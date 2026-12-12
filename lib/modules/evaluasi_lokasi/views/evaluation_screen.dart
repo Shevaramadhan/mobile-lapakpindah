@@ -4,6 +4,7 @@ import 'package:provider/provider.dart';
 
 import '../../../core/theme/app_spacing.dart';
 import '../../../core/utils/view_status.dart';
+import '../../../core/widgets/skeleton_widgets.dart';
 import '../../../core/widgets/state_views.dart';
 import '../../../routes/app_routes.dart';
 import '../../auth/view_models/auth_view_model.dart';
@@ -207,7 +208,6 @@ class _EvaluationScreenState extends State<EvaluationScreen> {
     final displayName = _greetingName(context);
 
     return Scaffold(
-      backgroundColor: colorScheme.surface,
       appBar: AppBar(
         automaticallyImplyLeading: false,
         titleSpacing: AppSpacing.lg,
@@ -250,9 +250,7 @@ class _EvaluationScreenState extends State<EvaluationScreen> {
           child: ConstrainedBox(
             constraints: const BoxConstraints(maxWidth: 600),
             child: switch (vm.status) {
-              ViewStatus.loading => const LoadingView(
-                message: 'Memuat evaluasi...',
-              ),
+              ViewStatus.loading => const EvaluationSkeletonView(),
               ViewStatus.error => ErrorView(
                 message: vm.errorMessage,
                 onRetry: vm.load,
@@ -261,7 +259,7 @@ class _EvaluationScreenState extends State<EvaluationScreen> {
                 onRefresh: vm.load,
                 child: ListView(
                   physics: const AlwaysScrollableScrollPhysics(),
-                  padding: const EdgeInsets.fromLTRB(20, 6, 20, 24),
+                  padding: const EdgeInsets.fromLTRB(20, 12, 20, 24),
                   children: [
                     Padding(
                       padding: const EdgeInsets.only(left: 2),
@@ -276,27 +274,27 @@ class _EvaluationScreenState extends State<EvaluationScreen> {
                         ],
                       ),
                     ),
-                    const SizedBox(height: 6),
+                    const SizedBox(height: AppSpacing.md),
                     EvaluationCard(child: RankingCardContent(vm: vm)),
-                    const SizedBox(height: 6),
+                    const SizedBox(height: AppSpacing.md),
                     EvaluationCard(child: TrendCardContent(vm: vm)),
-                    const SizedBox(height: 6),
+                    const SizedBox(height: AppSpacing.md),
                     TargetProgressCard(
                       vm: vm,
                       onEditTarget: _openTarget,
                       onDeleteTarget: _deleteTarget,
                     ),
-                    const SizedBox(height: AppSpacing.sm),
+                    const SizedBox(height: AppSpacing.md),
                     ManageTargetCard(
                       onTap: () => _openTarget(vm.selectedLocationId),
                     ),
-                    const SizedBox(height: AppSpacing.sm),
+                    const SizedBox(height: AppSpacing.md),
                     ExportPdfCard(
                       periodLabel: vm.periodLabel,
                       isExporting: vm.exportingPdf,
                       onExport: () => _exportPdf(vm, displayName),
                     ),
-                    const SizedBox(height: AppSpacing.sm),
+                    const SizedBox(height: AppSpacing.md),
                     WeeklyReminderCard(
                       enabled: vm.weeklyReminderEnabled,
                       isUpdating: vm.updatingReminder,

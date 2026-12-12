@@ -4,6 +4,7 @@ import 'package:provider/provider.dart';
 import 'package:lapakpindah/core/theme/app_spacing.dart';
 import 'package:lapakpindah/core/utils/view_status.dart';
 import 'package:lapakpindah/core/widgets/fcm_registration_card.dart';
+import 'package:lapakpindah/core/widgets/skeleton_widgets.dart';
 import 'package:lapakpindah/core/widgets/state_views.dart';
 import 'package:lapakpindah/modules/auth/view_models/auth_view_model.dart';
 import 'package:lapakpindah/modules/home/models/dashboard_summary.dart';
@@ -126,11 +127,9 @@ class _HomeScreenState extends State<HomeScreen> {
       appBar: _buildAppBar(),
       body: Consumer<HomeViewModel>(
         builder: (context, vm, _) {
-          // Pilih tampilan sesuai status: loading / error / success
+          // Pilih tampilan sesuai status: loading (wireframe) / error / success
           return switch (vm.status) {
-            ViewStatus.loading => const LoadingView(
-              message: 'Memuat beranda...',
-            ),
+            ViewStatus.loading => const HomeSkeletonView(),
             ViewStatus.error => ErrorView(
               message: vm.errorMessage,
               onRetry: _loadDashboard,
@@ -204,33 +203,38 @@ class _HomeScreenState extends State<HomeScreen> {
     return RefreshIndicator(
       // Tarik ke bawah untuk memuat ulang
       onRefresh: _loadDashboard,
-      child: ListView(
-        padding: const EdgeInsets.all(AppSpacing.lg),
-        children: [
-          GreetingHeader(
-            userName: userName,
-            isSessionActive: summary.isSessionActive,
+      child: Center(
+        child: ConstrainedBox(
+          constraints: const BoxConstraints(maxWidth: 600),
+          child: ListView(
+            padding: const EdgeInsets.all(AppSpacing.lg),
+            children: [
+              GreetingHeader(
+                userName: userName,
+                isSessionActive: summary.isSessionActive,
+              ),
+              const SizedBox(height: AppSpacing.md),
+              summary.isSessionActive
+                  ? ActiveSessionCard(
+                      summary: summary,
+                      onClose: () =>
+                          _closeSession(summary.locationName ?? 'lokasi ini'),
+                    )
+                  : ClosedSessionCard(
+                      onOpen: () => widget.onNavigateToTab?.call(1),
+                    ),
+              // Estimasi bersih hanya relevan saat ada sesi aktif
+              if (summary.isSessionActive) ...[
+                const SizedBox(height: AppSpacing.md),
+                NetEstimateCard(summary: summary),
+              ],
+              const SizedBox(height: AppSpacing.md),
+              ModuleGrid(onNavigateToTab: widget.onNavigateToTab),
+              const SizedBox(height: AppSpacing.md),
+              const FcmRegistrationCard(initiallyExpanded: false),
+            ],
           ),
-          const SizedBox(height: AppSpacing.md),
-          summary.isSessionActive
-              ? ActiveSessionCard(
-                  summary: summary,
-                  onClose: () =>
-                      _closeSession(summary.locationName ?? 'lokasi ini'),
-                )
-              : ClosedSessionCard(
-                  onOpen: () => widget.onNavigateToTab?.call(1),
-                ),
-          // Estimasi bersih hanya relevan saat ada sesi aktif
-          if (summary.isSessionActive) ...[
-            const SizedBox(height: AppSpacing.md),
-            NetEstimateCard(summary: summary),
-          ],
-          const SizedBox(height: AppSpacing.md),
-          ModuleGrid(onNavigateToTab: widget.onNavigateToTab),
-          const SizedBox(height: AppSpacing.md),
-          const FcmRegistrationCard(),
-        ],
+        ),
       ),
     );
   }

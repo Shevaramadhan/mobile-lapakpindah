@@ -7,6 +7,7 @@ import '../../../core/utils/rupiah_input_formatter.dart';
 import '../../../core/utils/validators.dart';
 import '../../../core/utils/view_status.dart';
 import '../../../core/widgets/custom_button.dart';
+import '../../../core/widgets/skeleton_widgets.dart';
 import '../../../core/widgets/state_views.dart';
 import '../../../routes/app_routes.dart';
 import '../models/profit_target.dart';
@@ -167,7 +168,7 @@ class _ProfitTargetFormScreenState extends State<ProfitTargetFormScreen> {
             child: ConstrainedBox(
               constraints: const BoxConstraints(maxWidth: 600),
               child: switch (vm.status) {
-                ViewStatus.loading => const LoadingView(
+                ViewStatus.loading => const FormSkeletonView(
                   message: 'Memuat lokasi dan target...',
                 ),
                 ViewStatus.error => ErrorView(

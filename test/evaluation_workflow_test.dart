@@ -98,6 +98,8 @@ void main() {
     );
     await tester.pumpAndSettle();
     await tester.scrollUntilVisible(find.text('Kelola Target'), 200);
+    await tester.ensureVisible(find.text('Kelola Target'));
+    await tester.pumpAndSettle();
     await tester.tap(find.text('Kelola Target'));
     await tester.pumpAndSettle();
   }

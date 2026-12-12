@@ -95,34 +95,44 @@ class _LoginScreenState extends State<LoginScreen> {
     // Latar putih (colorScheme.surface) sesuai desain login
     final surface = Theme.of(context).colorScheme.surface;
 
-    // Sedang mengecek akun yang diingat → tampilkan indikator loading
+    // Sedang mengecek akun yang diingat → tampilkan indikator loading ringkas
     if (_isCheckingSession) {
       return Scaffold(
         backgroundColor: surface,
-        body: const LoadingView(message: 'Membuka LapakPindah...'),
+        body: const LoadingView(
+          message: 'Membuka LapakPindah...',
+          compact: true,
+        ),
       );
     }
 
     return Scaffold(
       backgroundColor: surface,
       body: SafeArea(
-        // M3 Layout: SingleChildScrollView agar tidak overflow saat keyboard muncul
-        child: SingleChildScrollView(
-          padding: const EdgeInsets.symmetric(
-            horizontal: AppSpacing.xl,
-            vertical: AppSpacing.lg,
-          ),
-          child: Form(
-            key: _formKey,
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.stretch,
-              children: [
-                _buildTopHeader(),
-                const SizedBox(height: 64),
-                _buildLoginForm(),
-                const SizedBox(height: AppSpacing.xl),
-                _buildBottomFooter(),
-              ],
+        // M3 Layout: SingleChildScrollView + ConstrainedBox agar proporsional di HP & Tablet
+        child: Center(
+          child: ConstrainedBox(
+            constraints: const BoxConstraints(maxWidth: 460),
+            child: SingleChildScrollView(
+              padding: const EdgeInsets.symmetric(
+                horizontal: AppSpacing.xl,
+                vertical: AppSpacing.lg,
+              ),
+              child: Form(
+                key: _formKey,
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.stretch,
+                  children: [
+                    _buildTopHeader(),
+                    const SizedBox(height: AppSpacing.xl),
+                    _buildWelcomeBanner(),
+                    const SizedBox(height: AppSpacing.xl),
+                    _buildLoginForm(),
+                    const SizedBox(height: AppSpacing.lg),
+                    _buildBottomFooter(),
+                  ],
+                ),
+              ),
             ),
           ),
         ),
@@ -166,6 +176,65 @@ class _LoginScreenState extends State<LoginScreen> {
           ),
         ),
       ],
+    );
+  }
+
+  // ── Banner sambutan singkat UMKM agar bagian atas proporsional ──
+  Widget _buildWelcomeBanner() {
+    final colorScheme = Theme.of(context).colorScheme;
+    final textTheme = Theme.of(context).textTheme;
+
+    return Container(
+      padding: const EdgeInsets.all(AppSpacing.md),
+      decoration: BoxDecoration(
+        gradient: LinearGradient(
+          begin: Alignment.topLeft,
+          end: Alignment.bottomRight,
+          colors: [
+            colorScheme.primaryContainer.withValues(alpha: 0.8),
+            colorScheme.surfaceContainer.withValues(alpha: 0.65),
+          ],
+        ),
+        borderRadius: BorderRadius.circular(AppSpacing.borderRadiusCard),
+        border: Border.all(
+          color: colorScheme.outlineVariant.withValues(alpha: 0.5),
+        ),
+      ),
+      child: Row(
+        children: [
+          Container(
+            width: 40,
+            height: 40,
+            decoration: BoxDecoration(
+              color: colorScheme.surface,
+              borderRadius: BorderRadius.circular(AppSpacing.borderRadius),
+            ),
+            alignment: Alignment.center,
+            child: Icon(
+              Icons.trending_up_rounded,
+              color: colorScheme.primary,
+              size: 22,
+            ),
+          ),
+          const SizedBox(width: AppSpacing.md),
+          Expanded(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(
+                  'Kelola lapak keliling lebih rapi',
+                  style: textTheme.labelLarge,
+                ),
+                const SizedBox(height: 2),
+                Text(
+                  'Pantau lokasi jualan, modal, penjualan, hingga lokasi paling cuan.',
+                  style: textTheme.labelMedium,
+                ),
+              ],
+            ),
+          ),
+        ],
+      ),
     );
   }
 
