@@ -5,19 +5,17 @@ import 'package:lapakpindah/core/theme/app_colors.dart';
 import 'package:lapakpindah/core/theme/app_spacing.dart';
 import 'package:lapakpindah/core/utils/format_rupiah.dart';
 import 'package:lapakpindah/core/utils/view_status.dart';
+import 'package:lapakpindah/core/widgets/notification_bell_button.dart';
 import 'package:lapakpindah/core/widgets/state_views.dart';
 import 'package:lapakpindah/modules/pengeluaran/models/expense.dart';
 import 'package:lapakpindah/modules/pengeluaran/models/location_fixed_cost.dart';
 import 'package:lapakpindah/modules/pengeluaran/view_models/pengeluaran_view_model.dart';
-import 'package:lapakpindah/modules/pengeluaran/view_models/tambah_pengeluaran_view_model.dart';
-import 'package:lapakpindah/modules/pengeluaran/views/tambah_pengeluaran_screen.dart';
-import 'package:lapakpindah/modules/pengeluaran/views/widgets/active_session_bar.dart';
-import 'package:lapakpindah/modules/pengeluaran/views/widgets/expense_card.dart';
+import 'package:lapakpindah/modules/pengeluaran/views/widgets/active_expense_tab.dart';
 import 'package:lapakpindah/modules/pengeluaran/views/widgets/expense_detail_sheet.dart';
 import 'package:lapakpindah/modules/pengeluaran/views/widgets/expense_dialogs.dart';
 import 'package:lapakpindah/modules/pengeluaran/views/widgets/expense_history_view.dart';
-import 'package:lapakpindah/modules/pengeluaran/views/widgets/expense_limit_card.dart';
 import 'package:lapakpindah/modules/pengeluaran/views/widgets/fixed_cost_list_view.dart';
+import 'package:lapakpindah/routes/app_routes.dart';
 
 /// Screen Daftar Pengeluaran (Tab Biaya, Modul 2 — MVVM).
 class PengeluaranScreen extends StatefulWidget {
@@ -49,31 +47,29 @@ class _PengeluaranScreenState extends State<PengeluaranScreen> {
     if (sessionId == null) return;
     final wasLimitReached = vm.isLimitReached;
 
-    final result = await Navigator.of(context).push<Expense>(
-      MaterialPageRoute(
-        builder: (_) => ChangeNotifierProvider(
-          create: (_) => TambahPengeluaranViewModel(sessionId: sessionId),
-          child: TambahPengeluaranScreen(sessionId: sessionId),
-        ),
-      ),
+    final result = await Navigator.pushNamed<Expense>(
+      context,
+      AppRoutes.expenseForm,
+      arguments: sessionId,
     );
     if (!mounted || result == null) return;
 
     vm.applyNewExpense(result);
     vm.loadHistory();
 
+    final colorScheme = Theme.of(context).colorScheme;
     ScaffoldMessenger.of(context).showSnackBar(
       SnackBar(
         behavior: SnackBarBehavior.floating,
-        backgroundColor: AppColors.textPrimary,
+        backgroundColor: colorScheme.inverseSurface,
         content: Row(
           children: [
-            const Icon(Icons.check_circle, color: Color(0xFF16A34A), size: 20),
+            const Icon(Icons.check_circle, color: AppColors.success, size: 20),
             const SizedBox(width: AppSpacing.sm),
             Text(
               'Pengeluaran ditambahkan!',
               style: Theme.of(context).textTheme.labelLarge
-                  ?.copyWith(color: Colors.white),
+                  ?.copyWith(color: colorScheme.onInverseSurface),
             ),
           ],
         ),
@@ -263,10 +259,11 @@ class _PengeluaranScreenState extends State<PengeluaranScreen> {
   }
 
   void _showStatusSnackBar({required bool ok, required String message}) {
+    final colorScheme = Theme.of(context).colorScheme;
     ScaffoldMessenger.of(context).showSnackBar(
       SnackBar(
         behavior: SnackBarBehavior.floating,
-        backgroundColor: ok ? const Color(0xFF15803D) : const Color(0xFFB91C1C),
+        backgroundColor: ok ? AppColors.success : colorScheme.error,
         content: Text(message),
       ),
     );
@@ -278,6 +275,12 @@ class _PengeluaranScreenState extends State<PengeluaranScreen> {
       appBar: AppBar(
         automaticallyImplyLeading: false,
         title: const Text('Pengeluaran'),
+        actions: const [
+          Padding(
+            padding: EdgeInsets.only(right: AppSpacing.md),
+            child: NotificationBellButton(size: 40),
+          ),
+        ],
       ),
       body: Consumer<PengeluaranViewModel>(
         builder: (context, vm, _) {
@@ -289,13 +292,32 @@ class _PengeluaranScreenState extends State<PengeluaranScreen> {
           }
           return Column(
             children: [
-              _buildViewSwitcher(),
+              _buildViewSwitcher(vm),
               Expanded(
                 child: switch (_viewIndex) {
                   0 =>
                     vm.hasActiveSession
-                        ? _buildWithSession(vm)
-                        : _buildNoSession(),
+                        ? ActiveExpenseTab(
+                            session: vm.activeSession!,
+                            hasLimit: vm.hasLimit,
+                            limitAmount: vm.limit?.limitAmount ?? 0,
+                            totalExpense: vm.totalExpense,
+                            remainingLimit: vm.remainingLimit,
+                            usagePercent: vm.usagePercent,
+                            isLimitReached: vm.isLimitReached,
+                            selectedCategory: vm.selectedCategory,
+                            expenses: vm.filteredExpenses,
+                            onSelectCategory: vm.setCategoryFilter,
+                            onEditLimit: () =>
+                                _editLimit(vm.limit?.limitAmount ?? 0),
+                            onTapExpense: _showExpenseDetail,
+                            onEditExpense: _editExpense,
+                            onDeleteExpense: _confirmDelete,
+                          )
+                        : NoActiveSessionView(
+                            onNavigateToLocationTab:
+                                widget.onNavigateToLocationTab,
+                          ),
                   1 => ExpenseHistoryView(
                     status: vm.historyStatus,
                     groups: vm.historyGroups,
@@ -335,7 +357,7 @@ class _PengeluaranScreenState extends State<PengeluaranScreen> {
     );
   }
 
-  Widget _buildViewSwitcher() {
+  Widget _buildViewSwitcher(PengeluaranViewModel vm) {
     return Padding(
       padding: const EdgeInsets.fromLTRB(
         AppSpacing.lg,
@@ -365,175 +387,11 @@ class _PengeluaranScreenState extends State<PengeluaranScreen> {
         onSelectionChanged: (s) {
           final next = s.first;
           setState(() => _viewIndex = next);
-          if (next == 2) {
-            context.read<PengeluaranViewModel>().loadFixedCosts();
-          }
+          if (next == 1) vm.loadHistory();
+          if (next == 2) vm.loadFixedCosts();
         },
         showSelectedIcon: false,
       ),
-    );
-  }
-
-  Widget _buildCategoryFilter(PengeluaranViewModel vm) {
-    final selected = vm.selectedCategory;
-    return SingleChildScrollView(
-      scrollDirection: Axis.horizontal,
-      child: Row(
-        children: [
-          FilterChip(
-            label: const Text('Semua'),
-            selected: selected == null,
-            onSelected: (_) => vm.setCategoryFilter(null),
-          ),
-          for (final cat in ExpenseCategory.values) ...[
-            const SizedBox(width: AppSpacing.sm),
-            FilterChip(
-              label: Text(cat.label),
-              selected: selected == cat,
-              onSelected: (_) => vm.setCategoryFilter(cat),
-            ),
-          ],
-        ],
-      ),
-    );
-  }
-
-  Widget _buildWithSession(PengeluaranViewModel vm) {
-    final session = vm.activeSession!;
-    final limitAmount = vm.limit?.limitAmount ?? 0;
-    final filtered = vm.filteredExpenses;
-    return ListView(
-      padding: const EdgeInsets.fromLTRB(
-        AppSpacing.lg,
-        AppSpacing.md,
-        AppSpacing.lg,
-        96,
-      ),
-      children: [
-        ActiveSessionBar(session: session),
-        const SizedBox(height: AppSpacing.md),
-        if (vm.hasLimit)
-          ExpenseLimitCard(
-            totalExpense: vm.totalExpense,
-            limitAmount: limitAmount,
-            remainingLimit: vm.remainingLimit,
-            usagePercent: vm.usagePercent,
-            isLimitReached: vm.isLimitReached,
-            onEditLimit: () => _editLimit(limitAmount),
-          )
-        else
-          OutlinedButton.icon(
-            onPressed: () => _editLimit(0),
-            icon: const Icon(Icons.tune, size: 18),
-            label: const Text('Atur batas anggaran sesi'),
-          ),
-        const SizedBox(height: AppSpacing.md),
-        _buildCategoryFilter(vm),
-        const SizedBox(height: AppSpacing.sm),
-        Row(
-          mainAxisAlignment: MainAxisAlignment.spaceBetween,
-          children: [
-            Text(
-              'Daftar pengeluaran',
-              style: Theme.of(context).textTheme.labelLarge
-                  ?.copyWith(fontWeight: FontWeight.w700),
-            ),
-            Text(
-              '${filtered.length} item',
-              style: Theme.of(context).textTheme.bodySmall,
-            ),
-          ],
-        ),
-        const SizedBox(height: AppSpacing.sm),
-        if (filtered.isEmpty)
-          const EmptyView(
-            icon: Icons.receipt_long_outlined,
-            message: 'Tidak ada pengeluaran untuk kategori ini.',
-          )
-        else
-          for (final expense in filtered) ...[
-            ExpenseCard(
-              expense: expense,
-              onTap: () => _showExpenseDetail(expense),
-              onEdit: () => _editExpense(expense),
-              onDelete: () => _confirmDelete(expense),
-            ),
-            const SizedBox(height: AppSpacing.sm),
-          ],
-      ],
-    );
-  }
-
-  Widget _buildNoSession() {
-    final textTheme = Theme.of(context).textTheme;
-    final colorScheme = Theme.of(context).colorScheme;
-    return ListView(
-      padding: const EdgeInsets.all(AppSpacing.lg),
-      children: [
-        Container(
-          padding: const EdgeInsets.all(AppSpacing.md),
-          decoration: BoxDecoration(
-            color: const Color(0xFFEEF2FF),
-            borderRadius: BorderRadius.circular(12),
-            border: Border.all(color: const Color(0xFFC7D2FE)),
-          ),
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              Text(
-                'Belum ada sesi berjalan',
-                style: textTheme.labelLarge?.copyWith(
-                  fontWeight: FontWeight.w700,
-                  color: const Color(0xFF3730A3),
-                ),
-              ),
-              const SizedBox(height: 4),
-              Text(
-                'Pengeluaran hanya bisa dicatat saat lapak dibuka.',
-                style: textTheme.bodySmall?.copyWith(
-                  color: const Color(0xFF3730A3),
-                ),
-              ),
-            ],
-          ),
-        ),
-        const SizedBox(height: 72),
-        Center(
-          child: Container(
-            width: 80,
-            height: 80,
-            decoration: const BoxDecoration(
-              color: AppColors.primarySoft,
-              shape: BoxShape.circle,
-            ),
-            child: Icon(
-              Icons.receipt_long_outlined,
-              size: 36,
-              color: colorScheme.primary,
-            ),
-          ),
-        ),
-        const SizedBox(height: AppSpacing.lg),
-        Text(
-          'Belum ada sesi berjalan',
-          textAlign: TextAlign.center,
-          style: textTheme.titleSmall?.copyWith(
-            fontWeight: FontWeight.w700,
-            color: AppColors.textPrimary,
-          ),
-        ),
-        const SizedBox(height: AppSpacing.sm),
-        Text(
-          'Buka lapak di tab Lokasi untuk mulai\nmencatat pengeluaran.',
-          textAlign: TextAlign.center,
-          style: textTheme.bodySmall?.copyWith(color: AppColors.textSecondary),
-        ),
-        const SizedBox(height: AppSpacing.lg),
-        FilledButton(
-          onPressed: widget.onNavigateToLocationTab,
-          child: const Text('Ke tab Lokasi'),
-        ),
-      ],
     );
   }
 }

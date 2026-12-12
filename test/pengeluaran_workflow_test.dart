@@ -1,13 +1,122 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:provider/provider.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import 'package:lapakpindah/main.dart';
 import 'package:lapakpindah/modules/pengeluaran/models/expense.dart';
+import 'package:lapakpindah/modules/pengeluaran/models/expense_limit.dart';
+import 'package:lapakpindah/modules/pengeluaran/models/location_fixed_cost.dart';
 import 'package:lapakpindah/modules/pengeluaran/models/session_info.dart';
 import 'package:lapakpindah/modules/pengeluaran/repositories/pengeluaran_repository.dart';
 import 'package:lapakpindah/modules/pengeluaran/view_models/pengeluaran_view_model.dart';
 import 'package:lapakpindah/modules/pengeluaran/view_models/tambah_pengeluaran_view_model.dart';
+import 'package:lapakpindah/modules/pengeluaran/views/pengeluaran_screen.dart';
 import 'package:lapakpindah/modules/pengeluaran/views/tambah_pengeluaran_screen.dart';
+
+class _FakePengeluaranRepository implements PengeluaranRepository {
+  _FakePengeluaranRepository({
+    this.activeSession,
+    this.sessionExpenses = const [],
+    this.limit,
+  });
+
+  final SessionInfo? activeSession;
+  final List<Expense> sessionExpenses;
+  final ExpenseLimit? limit;
+  int markNotifiedCalls = 0;
+
+  @override
+  Future<SessionInfo?> getActiveSession() async => activeSession;
+
+  @override
+  Future<List<Expense>> applyLocationFixedCostsToSession({
+    required String sessionId,
+    required String locationId,
+  }) async => const [];
+
+  @override
+  Future<void> setActiveSession(
+    SessionInfo? session, {
+    bool autoApplyFixedCosts = false,
+  }) async {}
+
+  @override
+  Future<ExpenseLimit?> getLimit(String sessionId) async => limit;
+
+  @override
+  Future<List<Expense>> fetchExpensesBySession(String sessionId) async =>
+      sessionExpenses;
+
+  @override
+  Future<Expense> addExpense({
+    required String sessionId,
+    required String description,
+    required double amount,
+    ExpenseCategory category = ExpenseCategory.bahanBaku,
+    String? receiptPhotoPath,
+    bool isFixedCost = false,
+  }) => throw UnimplementedError();
+
+  @override
+  Future<Expense> updateExpense({
+    required String id,
+    required String description,
+    required double amount,
+    ExpenseCategory? category,
+    String? receiptPhotoPath,
+    String? previousReceiptPhotoPath,
+  }) => throw UnimplementedError();
+
+  @override
+  Future<void> deleteExpense(String id) async {}
+
+  @override
+  Future<List<Expense>> fetchAllExpenses() async => sessionExpenses;
+
+  @override
+  Future<List<ExpenseHistoryGroup>> fetchHistoryGroupedBySession() async =>
+      const [];
+
+  @override
+  Future<ExpenseLimit> setLimit({
+    required String sessionId,
+    required double limitAmount,
+  }) async => ExpenseLimit(sessionId: sessionId, limitAmount: limitAmount);
+
+  @override
+  Future<void> markLimitNotified(String sessionId) async {
+    markNotifiedCalls++;
+  }
+
+  @override
+  Future<List<LocationFixedCost>> fetchAllFixedCosts() async => const [];
+
+  @override
+  Future<List<LocationFixedCost>> fetchLocationFixedCosts(
+    String locationId,
+  ) async => const [];
+
+  @override
+  Future<LocationFixedCost> addLocationFixedCost({
+    required String locationId,
+    required String locationName,
+    required String description,
+    required double amount,
+  }) => throw UnimplementedError();
+
+  @override
+  Future<LocationFixedCost> updateLocationFixedCost({
+    required String id,
+    required String description,
+    required double amount,
+  }) => throw UnimplementedError();
+
+  @override
+  Future<void> deleteLocationFixedCost(String id) async {}
+
+  @override
+  Future<List<LocationOption>> fetchLocations() async => const [];
+}
 
 void main() {
   setUp(() {
@@ -44,16 +153,19 @@ void main() {
       expect(vm.validateAmount('25000'), isNull);
     });
 
-    test("parsing nominal: '20.000' dan '20.000,50' terurai benar menjadi 20000", () {
-      final vm = TambahPengeluaranViewModel(sessionId: 'test-session');
-      vm.setAmountText('20.000');
-      expect(vm.amount, 20000);
-      expect(vm.validateAmount('20.000'), isNull);
+    test(
+      "parsing nominal: '20.000' dan '20.000,50' terurai benar menjadi 20000",
+      () {
+        final vm = TambahPengeluaranViewModel(sessionId: 'test-session');
+        vm.setAmountText('20.000');
+        expect(vm.amount, 20000);
+        expect(vm.validateAmount('20.000'), isNull);
 
-      vm.setAmountText('20.000,50');
-      expect(vm.amount, 20000);
-      expect(vm.validateAmount('20.000,50'), isNull);
-    });
+        vm.setAmountText('20.000,50');
+        expect(vm.amount, 20000);
+        expect(vm.validateAmount('20.000,50'), isNull);
+      },
+    );
 
     test('save() berhasil mengembalikan objek Expense', () async {
       final vm = TambahPengeluaranViewModel(sessionId: 'test-session');
@@ -67,19 +179,22 @@ void main() {
       expect(saved?.sessionId, 'test-session');
     });
 
-    test('save() mencegah double call / race condition via re-entry guard', () async {
-      final vm = TambahPengeluaranViewModel(sessionId: 'test-session');
-      vm.setDescription('Beli sendok plastik');
-      vm.setAmountText('15000');
+    test(
+      'save() mencegah double call / race condition via re-entry guard',
+      () async {
+        final vm = TambahPengeluaranViewModel(sessionId: 'test-session');
+        vm.setDescription('Beli sendok plastik');
+        vm.setAmountText('15000');
 
-      // Panggil save dua kali secara bersamaan (simulasi double-tap)
-      final future1 = vm.save();
-      final future2 = vm.save();
-      final results = await Future.wait([future1, future2]);
+        // Panggil save dua kali secara bersamaan (simulasi double-tap)
+        final future1 = vm.save();
+        final future2 = vm.save();
+        final results = await Future.wait([future1, future2]);
 
-      expect(results[0], isNotNull);
-      expect(results[1], isNull); // Panggilan kedua harus diblokir oleh guard
-    });
+        expect(results[0], isNotNull);
+        expect(results[1], isNull); // Panggilan kedua harus diblokir oleh guard
+      },
+    );
 
     test('LocalPengeluaranRepository adalah singleton dan tersinkronisasi antar ViewModel', () async {
       final repo1 = LocalPengeluaranRepository();
@@ -94,7 +209,9 @@ void main() {
 
       final listVm = PengeluaranViewModel();
       await listVm.loadData();
-      final existsInList = listVm.expenses.any((e) => e.description == 'Bumbu Dapur Tambahan');
+      final existsInList = listVm.expenses.any(
+        (e) => e.description == 'Bumbu Dapur Tambahan',
+      );
       expect(existsInList, isTrue);
     });
   });
@@ -113,13 +230,15 @@ void main() {
       expect(vm.isLimitReached, isFalse);
 
       // Tambahkan item baru Rp 50.000 (total jadi Rp 210.000, tembus limit)
-      vm.applyNewExpense(Expense(
-        id: 'new-01',
-        sessionId: 'session-cfd-01',
-        description: 'Minyak 2L',
-        amount: 50000,
-        recordedAt: DateTime.now(),
-      ));
+      vm.applyNewExpense(
+        Expense(
+          id: 'new-01',
+          sessionId: 'session-cfd-01',
+          description: 'Minyak 2L',
+          amount: 50000,
+          recordedAt: DateTime.now(),
+        ),
+      );
 
       expect(vm.expenses.length, 6);
       expect(vm.totalExpense, 210000);
@@ -140,60 +259,81 @@ void main() {
         plannedCloseTime: DateTime.now().add(const Duration(hours: 4)),
       );
 
-      final addedCosts = await repo.setActiveSession(newSession, autoApplyFixedCosts: true);
+      final addedCosts = await repo.setActiveSession(
+        newSession,
+        autoApplyFixedCosts: true,
+      );
       // Di loc-cfd ada 2 template biaya tetap: Retribusi (10.000) dan Sewa tempat (50.000)
       expect(addedCosts.length, 2);
-      expect(addedCosts.any((e) => e.description == 'Retribusi' && e.amount == 10000), isTrue);
-      expect(addedCosts.any((e) => e.description == 'Sewa tempat' && e.amount == 50000), isTrue);
+      expect(
+        addedCosts.any(
+          (e) => e.description == 'Retribusi' && e.amount == 10000,
+        ),
+        isTrue,
+      );
+      expect(
+        addedCosts.any(
+          (e) => e.description == 'Sewa tempat' && e.amount == 50000,
+        ),
+        isTrue,
+      );
 
-      final sessionExpenses = await repo.fetchExpensesBySession('new-session-99');
+      final sessionExpenses = await repo.fetchExpensesBySession(
+        'new-session-99',
+      );
       expect(sessionExpenses.length, 2);
     });
 
-    test('FR-10 notifikasi hanya dipicu 1x per sesi (flag _notifiedSessions)', () async {
-      final repo = LocalPengeluaranRepository();
-      // session-cfd-01 awal total: 160.000, limit: 200.000
-      expect(repo.isSessionNotified('session-cfd-01'), isFalse);
+    test(
+      'FR-10 notifikasi hanya dipicu 1x per sesi (flag _notifiedSessions)',
+      () async {
+        final repo = LocalPengeluaranRepository();
+        // session-cfd-01 awal total: 160.000, limit: 200.000
+        expect(repo.isSessionNotified('session-cfd-01'), isFalse);
 
-      // Tambah biaya 50.000 -> total 210.000 (melebihi limit)
-      await repo.addExpense(
-        sessionId: 'session-cfd-01',
-        description: 'Beli Daging',
-        amount: 50000,
-      );
-      expect(repo.isSessionNotified('session-cfd-01'), isTrue);
+        // Tambah biaya 50.000 -> total 210.000 (melebihi limit)
+        await repo.addExpense(
+          sessionId: 'session-cfd-01',
+          description: 'Beli Daging',
+          amount: 50000,
+        );
+        expect(repo.isSessionNotified('session-cfd-01'), isTrue);
 
-      // Tambah biaya lagi 30.000 -> flag tetap true dan tidak crash/spam
-      await repo.addExpense(
-        sessionId: 'session-cfd-01',
-        description: 'Beli Bumbu',
-        amount: 30000,
-      );
-      expect(repo.isSessionNotified('session-cfd-01'), isTrue);
-    });
+        // Tambah biaya lagi 30.000 -> flag tetap true dan tidak crash/spam
+        await repo.addExpense(
+          sessionId: 'session-cfd-01',
+          description: 'Beli Bumbu',
+          amount: 30000,
+        );
+        expect(repo.isSessionNotified('session-cfd-01'), isTrue);
+      },
+    );
 
-    test('updateExpense dan setLimit memicu pengecekan batas dan notifikasi', () async {
-      final repo = LocalPengeluaranRepository();
-      // session-cfd-01 limit awal: 200.000, total: 160.000
-      expect(repo.isSessionNotified('session-cfd-01'), isFalse);
+    test(
+      'updateExpense dan setLimit memicu pengecekan batas dan notifikasi',
+      () async {
+        final repo = LocalPengeluaranRepository();
+        // session-cfd-01 limit awal: 200.000, total: 160.000
+        expect(repo.isSessionNotified('session-cfd-01'), isFalse);
 
-      // Turunkan limit menjadi 150.000 (di bawah total 160.000)
-      await repo.setLimit(sessionId: 'session-cfd-01', limitAmount: 150000);
-      expect(repo.isSessionNotified('session-cfd-01'), isTrue);
+        // Turunkan limit menjadi 150.000 (di bawah total 160.000)
+        await repo.setLimit(sessionId: 'session-cfd-01', limitAmount: 150000);
+        expect(repo.isSessionNotified('session-cfd-01'), isTrue);
 
-      // Reset repo untuk tes updateExpense
-      repo.resetForTesting();
-      expect(repo.isSessionNotified('session-cfd-01'), isFalse);
+        // Reset repo untuk tes updateExpense
+        repo.resetForTesting();
+        expect(repo.isSessionNotified('session-cfd-01'), isFalse);
 
-      // Update exp-01 (Gas LPG dari 40.000 menjadi 90.000 -> total jadi 210.000)
-      await repo.updateExpense(
-        id: 'exp-01',
-        description: 'Gas LPG 12kg',
-        amount: 90000,
-        category: ExpenseCategory.operasional,
-      );
-      expect(repo.isSessionNotified('session-cfd-01'), isTrue);
-    });
+        // Update exp-01 (Gas LPG dari 40.000 menjadi 90.000 -> total jadi 210.000)
+        await repo.updateExpense(
+          id: 'exp-01',
+          description: 'Gas LPG 12kg',
+          amount: 90000,
+          category: ExpenseCategory.operasional,
+        );
+        expect(repo.isSessionNotified('session-cfd-01'), isTrue);
+      },
+    );
   });
 
   testWidgets('Workflow Tambah Pengeluaran end-to-end', (tester) async {
@@ -240,10 +380,7 @@ void main() {
       find.widgetWithText(TextFormField, 'Contoh: beli es batu'),
       'Minyak goreng 2 liter',
     );
-    await tester.enterText(
-      find.widgetWithText(TextFormField, '0'),
-      '30000',
-    );
+    await tester.enterText(find.widgetWithText(TextFormField, '0'), '30000');
     await tester.pump();
 
     // Tombol simpan sekarang aktif
@@ -265,4 +402,76 @@ void main() {
     expect(find.text('Pengeluaran ditambahkan!'), findsOneWidget);
     expect(find.text('Minyak goreng 2 liter'), findsOneWidget);
   });
+
+  test('PengeluaranViewModel dengan FakeRepository: sesi kosong, filter, dan notifikasi 1x', () async {
+    final emptyVm = PengeluaranViewModel(
+      repository: _FakePengeluaranRepository(activeSession: null),
+    );
+    await emptyVm.loadData();
+    expect(emptyVm.hasActiveSession, isFalse);
+    expect(emptyVm.expenses, isEmpty);
+
+    final session = SessionInfo(
+      id: 's-9',
+      locationId: 'loc-1',
+      locationName: 'Pasar Pagi',
+      openTime: DateTime(2026, 12, 12, 6, 0),
+      plannedCloseTime: DateTime(2026, 12, 12, 12, 0),
+    );
+    final fakeRepo = _FakePengeluaranRepository(
+      activeSession: session,
+      limit: const ExpenseLimit(sessionId: 's-9', limitAmount: 50000),
+      sessionExpenses: [
+        Expense(
+          id: 'e1',
+          sessionId: 's-9',
+          description: 'Es batu',
+          amount: 30000,
+          category: ExpenseCategory.bahanBaku,
+          recordedAt: DateTime(2026, 12, 12, 7, 0),
+        ),
+        Expense(
+          id: 'e2',
+          sessionId: 's-9',
+          description: 'Retribusi lapak',
+          amount: 25000,
+          category: ExpenseCategory.sewaRetribusi,
+          recordedAt: DateTime(2026, 12, 12, 7, 5),
+        ),
+      ],
+    );
+    final vm = PengeluaranViewModel(repository: fakeRepo);
+    await vm.loadData();
+
+    expect(vm.hasActiveSession, isTrue);
+    expect(vm.isLimitReached, isTrue);
+    vm.setCategoryFilter(ExpenseCategory.bahanBaku);
+    expect(vm.filteredExpenses.length, 1);
+    expect(vm.filteredExpenses.single.id, 'e1');
+
+    await vm.markLimitNotifiedIfNeeded();
+    await vm.markLimitNotifiedIfNeeded();
+    expect(fakeRepo.markNotifiedCalls, 1);
+  });
+
+  testWidgets(
+    'PengeluaranScreen menonaktifkan tombol tambah saat sesi kosong',
+    (tester) async {
+      final vm = PengeluaranViewModel(
+        repository: _FakePengeluaranRepository(activeSession: null),
+      );
+      await tester.pumpWidget(
+        MaterialApp(
+          home: ChangeNotifierProvider.value(
+            value: vm,
+            child: const PengeluaranScreen(),
+          ),
+        ),
+      );
+      await tester.pumpAndSettle();
+
+      expect(find.text('Belum ada sesi berjalan'), findsWidgets);
+      expect(find.byType(FloatingActionButton), findsNothing);
+    },
+  );
 }

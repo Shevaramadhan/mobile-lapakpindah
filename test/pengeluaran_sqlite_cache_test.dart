@@ -22,6 +22,7 @@ import 'package:lapakpindah/modules/pengeluaran/view_models/tambah_pengeluaran_v
 import 'package:lapakpindah/modules/pengeluaran/views/tambah_pengeluaran_screen.dart';
 import 'package:lapakpindah/modules/pengeluaran/views/widgets/expense_card.dart';
 import 'package:lapakpindah/modules/pengeluaran/views/widgets/expense_dialogs.dart';
+import 'package:lapakpindah/modules/pengeluaran/views/widgets/expense_history_view.dart';
 import 'package:lapakpindah/modules/pengeluaran/views/widgets/fixed_cost_list_view.dart';
 
 void main() {
@@ -334,5 +335,73 @@ void main() {
         expect(find.text('Biaya tetap'), findsOneWidget);
       },
     );
+
+    testWidgets('ExpenseHistoryView memfilter grup berdasarkan lokasi', (
+      tester,
+    ) async {
+      final groups = [
+        ExpenseHistoryGroup(
+          session: SessionInfo(
+            id: 's-1',
+            locationId: 'loc-1',
+            locationName: 'CFD Jam Gadang',
+            openTime: DateTime(2026, 12, 10, 7, 0),
+            plannedCloseTime: DateTime(2026, 12, 10, 11, 0),
+          ),
+          expenses: [
+            Expense(
+              id: 'e-1',
+              sessionId: 's-1',
+              description: 'Es batu CFD',
+              amount: 10000,
+              recordedAt: DateTime(2026, 12, 10, 7, 30),
+            ),
+          ],
+          total: 10000,
+        ),
+        ExpenseHistoryGroup(
+          session: SessionInfo(
+            id: 's-2',
+            locationId: 'loc-2',
+            locationName: 'Pasar Atas',
+            openTime: DateTime(2026, 12, 11, 8, 0),
+            plannedCloseTime: DateTime(2026, 12, 11, 13, 0),
+          ),
+          expenses: [
+            Expense(
+              id: 'e-2',
+              sessionId: 's-2',
+              description: 'Parkir Pasar Atas',
+              amount: 5000,
+              recordedAt: DateTime(2026, 12, 11, 8, 15),
+            ),
+          ],
+          total: 5000,
+        ),
+      ];
+
+      await tester.pumpWidget(
+        MaterialApp(
+          home: Scaffold(
+            body: ExpenseHistoryView(
+              status: ViewStatus.success,
+              groups: groups,
+              errorMessage: '',
+              onRetry: () {},
+              onTapExpense: (_) {},
+            ),
+          ),
+        ),
+      );
+
+      expect(find.text('Es batu CFD'), findsOneWidget);
+      expect(find.text('Parkir Pasar Atas'), findsOneWidget);
+
+      await tester.tap(find.widgetWithText(FilterChip, 'Pasar Atas'));
+      await tester.pumpAndSettle();
+
+      expect(find.text('Es batu CFD'), findsNothing);
+      expect(find.text('Parkir Pasar Atas'), findsOneWidget);
+    });
   });
 }

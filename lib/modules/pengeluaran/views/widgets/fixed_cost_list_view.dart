@@ -159,10 +159,10 @@ class FixedCostListView extends StatelessWidget {
                     ),
                   IconButton(
                     tooltip: 'Hapus biaya tetap',
-                    icon: const Icon(
+                    icon: Icon(
                       Icons.delete_outline,
                       size: 20,
-                      color: Color(0xFFB91C1C),
+                      color: colorScheme.error,
                     ),
                     onPressed: () => onDelete(item),
                   ),

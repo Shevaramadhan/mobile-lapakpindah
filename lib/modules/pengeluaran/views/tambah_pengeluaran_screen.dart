@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:image_picker/image_picker.dart';
 import 'package:provider/provider.dart';
+import 'package:lapakpindah/core/theme/app_colors.dart';
 import 'package:lapakpindah/core/theme/app_spacing.dart';
 import 'package:lapakpindah/core/utils/rupiah_input_formatter.dart';
 import 'package:lapakpindah/core/widgets/custom_button.dart';
@@ -129,58 +130,64 @@ class _TambahPengeluaranScreenState extends State<TambahPengeluaranScreen> {
           child: Scaffold(
             appBar: AppBar(title: const Text('Tambah pengeluaran')),
             body: SafeArea(
-              child: SingleChildScrollView(
-                padding: const EdgeInsets.all(AppSpacing.lg),
-                child: Form(
-                  key: _formKey,
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.stretch,
-                    children: [
-                      LapakTextField(
-                        label: 'Keterangan pengeluaran',
-                        hintText: 'Contoh: beli es batu',
-                        controller: _descriptionController,
-                        maxLength: _descriptionMaxLength,
-                        enabled: !vm.isSaving,
-                        autovalidateMode: AutovalidateMode.onUserInteraction,
-                        // ═══ [VALIDATION] Validator keterangan dipasang ke field ═══
-                        validator: vm.validateDescription,
-                        onChanged: _onDescriptionChanged,
-                        onFieldSubmitted: (_) =>
-                            FocusScope.of(context).nextFocus(),
-                      ),
-                      const SizedBox(height: AppSpacing.md),
-                      Row(
-                        crossAxisAlignment: CrossAxisAlignment.start,
+              child: Center(
+                child: ConstrainedBox(
+                  constraints: const BoxConstraints(maxWidth: 600),
+                  child: SingleChildScrollView(
+                    padding: const EdgeInsets.all(AppSpacing.lg),
+                    child: Form(
+                      key: _formKey,
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.stretch,
                         children: [
-                          Expanded(child: _buildCategoryDropdown(vm)),
-                          const SizedBox(width: AppSpacing.md),
-                          Expanded(child: _buildAmountField(vm, textTheme)),
+                          LapakTextField(
+                            label: 'Keterangan pengeluaran',
+                            hintText: 'Contoh: beli es batu',
+                            controller: _descriptionController,
+                            maxLength: _descriptionMaxLength,
+                            enabled: !vm.isSaving,
+                            autovalidateMode:
+                                AutovalidateMode.onUserInteraction,
+                            // ═══ [VALIDATION] Validator keterangan dipasang ke field ═══
+                            validator: vm.validateDescription,
+                            onChanged: _onDescriptionChanged,
+                            onFieldSubmitted: (_) =>
+                                FocusScope.of(context).nextFocus(),
+                          ),
+                          const SizedBox(height: AppSpacing.md),
+                          Row(
+                            crossAxisAlignment: CrossAxisAlignment.start,
+                            children: [
+                              Expanded(child: _buildCategoryDropdown(vm)),
+                              const SizedBox(width: AppSpacing.md),
+                              Expanded(child: _buildAmountField(vm, textTheme)),
+                            ],
+                          ),
+                          const SizedBox(height: AppSpacing.md),
+                          _buildReceiptBox(vm),
+                          const SizedBox(height: AppSpacing.md),
+                          _buildHintBanner(textTheme),
+                          if (vm.saveError != null) ...[
+                            const SizedBox(height: AppSpacing.md),
+                            // ═══ [FEEDBACK] Banner error jika gagal simpan ═══
+                            ErrorBanner(message: vm.saveError!),
+                          ],
+                          const SizedBox(height: AppSpacing.xl),
+                          // onPressed bernilai null jika _canSave false (otomatis disabled abu-abu).
+                          LapakPrimaryButton(
+                            label: vm.isSaving
+                                ? 'Menyimpan...'
+                                : vm.saveError != null
+                                ? 'Coba simpan lagi'
+                                : 'Simpan pengeluaran',
+                            isLoading: vm.isSaving,
+                            onPressed: _canSave && !vm.isSaving
+                                ? () => _save(vm)
+                                : null,
+                          ),
                         ],
                       ),
-                      const SizedBox(height: AppSpacing.md),
-                      _buildReceiptBox(vm),
-                      const SizedBox(height: AppSpacing.md),
-                      _buildHintBanner(textTheme),
-                      if (vm.saveError != null) ...[
-                        const SizedBox(height: AppSpacing.md),
-                        // ═══ [FEEDBACK] Banner error jika gagal simpan ═══
-                        ErrorBanner(message: vm.saveError!),
-                      ],
-                      const SizedBox(height: AppSpacing.xl),
-                      // onPressed bernilai null jika _canSave false (otomatis disabled abu-abu).
-                      LapakPrimaryButton(
-                        label: vm.isSaving
-                            ? 'Menyimpan...'
-                            : vm.saveError != null
-                            ? 'Coba simpan lagi'
-                            : 'Simpan pengeluaran',
-                        isLoading: vm.isSaving,
-                        onPressed: _canSave && !vm.isSaving
-                            ? () => _save(vm)
-                            : null,
-                      ),
-                    ],
+                    ),
                   ),
                 ),
               ),
@@ -214,26 +221,23 @@ class _TambahPengeluaranScreenState extends State<TambahPengeluaranScreen> {
   }
 
   Widget _buildHintBanner(TextTheme textTheme) {
+    final colorScheme = Theme.of(context).colorScheme;
     return Container(
       padding: const EdgeInsets.all(12),
       decoration: BoxDecoration(
-        color: const Color(0xFFFFF9E3),
+        color: AppColors.warningContainer,
         borderRadius: BorderRadius.circular(8),
       ),
       child: Row(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          const Icon(
-            Icons.lightbulb_outline,
-            size: 18,
-            color: Color(0xFF92600A),
-          ),
+          Icon(Icons.lightbulb_outline, size: 18, color: colorScheme.onSurface),
           const SizedBox(width: 8),
           Expanded(
             child: Text(
               'Foto nota membantu pencocokan biaya.',
               style: textTheme.bodySmall?.copyWith(
-                color: const Color(0xFF92600A),
+                color: colorScheme.onSurface,
               ),
             ),
           ),
@@ -269,18 +273,17 @@ class _TambahPengeluaranScreenState extends State<TambahPengeluaranScreen> {
 
   Widget _buildReceiptBox(TambahPengeluaranViewModel vm) {
     final textTheme = Theme.of(context).textTheme;
+    final colorScheme = Theme.of(context).colorScheme;
     final hasPhoto = vm.receiptPhotoPath != null;
     return GestureDetector(
       onTap: vm.isSaving ? null : () => _pickReceiptPhoto(vm),
       child: Container(
         padding: const EdgeInsets.symmetric(vertical: 16),
         decoration: BoxDecoration(
-          color: const Color(0xFFF9FAFB),
+          color: colorScheme.surfaceContainerLowest,
           borderRadius: BorderRadius.circular(12),
           border: Border.all(
-            color: hasPhoto
-                ? Theme.of(context).colorScheme.primary
-                : Theme.of(context).colorScheme.outlineVariant,
+            color: hasPhoto ? colorScheme.primary : colorScheme.outlineVariant,
             width: 1.5,
           ),
         ),
@@ -290,7 +293,7 @@ class _TambahPengeluaranScreenState extends State<TambahPengeluaranScreen> {
                   const Icon(
                     Icons.check_circle,
                     size: 28,
-                    color: Color(0xFF16A34A),
+                    color: AppColors.success,
                   ),
                   const SizedBox(height: 8),
                   Text('Foto nota terpasang', style: textTheme.labelLarge),
@@ -310,16 +313,16 @@ class _TambahPengeluaranScreenState extends State<TambahPengeluaranScreen> {
                       ),
                       const SizedBox(width: 8),
                       TextButton.icon(
-                        icon: const Icon(
+                        icon: Icon(
                           Icons.delete_outline,
                           size: 16,
-                          color: Color(0xFFB91C1C),
+                          color: colorScheme.error,
                         ),
-                        label: const Text(
+                        label: Text(
                           'Hapus foto',
                           style: TextStyle(
                             fontSize: 12,
-                            color: Color(0xFFB91C1C),
+                            color: colorScheme.error,
                           ),
                         ),
                         onPressed: vm.isSaving
@@ -332,10 +335,10 @@ class _TambahPengeluaranScreenState extends State<TambahPengeluaranScreen> {
               )
             : Column(
                 children: [
-                  const Icon(
+                  Icon(
                     Icons.camera_alt_outlined,
                     size: 28,
-                    color: Color(0xFF9CA3AF),
+                    color: colorScheme.onSurfaceVariant,
                   ),
                   const SizedBox(height: 8),
                   Text('Bukti nota (opsional)', style: textTheme.labelLarge),

@@ -48,8 +48,8 @@ class ExpenseCard extends StatelessWidget {
                 height: 44,
                 decoration: BoxDecoration(
                   color: isFixed
-                      ? AppColors.primarySoft
-                      : const Color(0xFFE5E7EB),
+                      ? colorScheme.primaryContainer
+                      : colorScheme.surfaceContainerHighest,
                   borderRadius: BorderRadius.circular(8),
                 ),
                 child: Icon(
@@ -57,7 +57,7 @@ class ExpenseCard extends StatelessWidget {
                   size: 22,
                   color: isFixed
                       ? colorScheme.primary
-                      : const Color(0xFF9CA3AF),
+                      : colorScheme.onSurfaceVariant,
                 ),
               ),
               const SizedBox(width: AppSpacing.sm),
@@ -95,14 +95,14 @@ class ExpenseCard extends StatelessWidget {
                             vertical: 1,
                           ),
                           decoration: BoxDecoration(
-                            color: const Color(0xFFF3F4F6),
+                            color: colorScheme.surfaceContainerHighest,
                             borderRadius: BorderRadius.circular(6),
                           ),
                           child: Text(
                             expense.category.label,
                             style: textTheme.labelSmall?.copyWith(
                               fontSize: 10,
-                              color: AppColors.textSecondary,
+                              color: colorScheme.onSurfaceVariant,
                             ),
                           ),
                         ),
@@ -113,16 +113,16 @@ class ExpenseCard extends StatelessWidget {
                               vertical: 1,
                             ),
                             decoration: BoxDecoration(
-                              color: const Color(0xFFEFF6FF),
+                              color: colorScheme.secondaryContainer,
                               borderRadius: BorderRadius.circular(6),
                             ),
                             child: Row(
                               mainAxisSize: MainAxisSize.min,
                               children: [
-                                const Icon(
+                                Icon(
                                   Icons.receipt_long,
                                   size: 11,
-                                  color: Color(0xFF2563EB),
+                                  color: colorScheme.onSecondaryContainer,
                                 ),
                                 const SizedBox(width: 2),
                                 Flexible(
@@ -132,7 +132,7 @@ class ExpenseCard extends StatelessWidget {
                                     style: textTheme.labelSmall?.copyWith(
                                       fontSize: 10,
                                       fontWeight: FontWeight.w600,
-                                      color: const Color(0xFF2563EB),
+                                      color: colorScheme.onSecondaryContainer,
                                     ),
                                   ),
                                 ),
@@ -146,14 +146,14 @@ class ExpenseCard extends StatelessWidget {
                               vertical: 1,
                             ),
                             decoration: BoxDecoration(
-                              color: AppColors.primarySoft,
+                              color: colorScheme.primaryContainer,
                               borderRadius: BorderRadius.circular(8),
                             ),
                             child: Text(
                               'Biaya tetap',
                               style: textTheme.labelSmall?.copyWith(
                                 fontWeight: FontWeight.w700,
-                                color: colorScheme.primary,
+                                color: colorScheme.onPrimaryContainer,
                               ),
                             ),
                           ),
@@ -215,19 +215,19 @@ class ExpenseCard extends StatelessWidget {
                             ),
                           ),
                         if (onDelete != null && !isFixed)
-                          const PopupMenuItem(
+                          PopupMenuItem(
                             value: 'delete',
                             child: Row(
                               children: [
                                 Icon(
                                   Icons.delete_outline,
                                   size: 18,
-                                  color: Color(0xFFB91C1C),
+                                  color: colorScheme.error,
                                 ),
-                                SizedBox(width: 8),
+                                const SizedBox(width: 8),
                                 Text(
                                   'Hapus',
-                                  style: TextStyle(color: Color(0xFFB91C1C)),
+                                  style: TextStyle(color: colorScheme.error),
                                 ),
                               ],
                             ),

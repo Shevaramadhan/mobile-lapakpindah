@@ -15,26 +15,29 @@ Future<void> showExpenseLimitWarningDialog(
 }) {
   return showDialog<void>(
     context: context,
-    builder: (dialogContext) => AlertDialog(
-      icon: const Icon(
-        Icons.warning_amber_rounded,
-        color: Color(0xFFB91C1C),
-        size: 40,
-      ),
-      title: const Text('Batas pengeluaran tercapai'),
-      content: Text(
-        'Total pengeluaran sesi ini sudah mencapai '
-        '${formatRupiah(totalExpense)}, melewati batas '
-        '${formatRupiah(limitAmount)}. '
-        'Pertimbangkan untuk menekan biaya berikutnya.',
-      ),
-      actions: [
-        FilledButton(
-          onPressed: () => Navigator.pop(dialogContext),
-          child: const Text('Mengerti'),
+    builder: (dialogContext) {
+      final colorScheme = Theme.of(dialogContext).colorScheme;
+      return AlertDialog(
+        icon: Icon(
+          Icons.warning_amber_rounded,
+          color: colorScheme.error,
+          size: 40,
         ),
-      ],
-    ),
+        title: const Text('Batas pengeluaran tercapai'),
+        content: Text(
+          'Total pengeluaran sesi ini sudah mencapai '
+          '${formatRupiah(totalExpense)}, melewati batas '
+          '${formatRupiah(limitAmount)}. '
+          'Pertimbangkan untuk menekan biaya berikutnya.',
+        ),
+        actions: [
+          FilledButton(
+            onPressed: () => Navigator.pop(dialogContext),
+            child: const Text('Mengerti'),
+          ),
+        ],
+      );
+    },
   );
 }
 
@@ -51,31 +54,31 @@ Future<Map<String, dynamic>?> showEditExpenseDialog(
 Future<bool?> showDeleteExpenseDialog(BuildContext context, Expense expense) {
   return showDialog<bool>(
     context: context,
-    builder: (dialogContext) => AlertDialog(
-      icon: const Icon(
-        Icons.delete_outline,
-        color: Color(0xFFB91C1C),
-        size: 36,
-      ),
-      title: const Text('Hapus pengeluaran?'),
-      content: Text(
-        'Catatan "${expense.description}" sebesar '
-        '${formatRupiah(expense.amount)} akan dihapus permanen.',
-      ),
-      actions: [
-        TextButton(
-          onPressed: () => Navigator.pop(dialogContext, false),
-          child: const Text('Batal'),
+    builder: (dialogContext) {
+      final colorScheme = Theme.of(dialogContext).colorScheme;
+      return AlertDialog(
+        icon: Icon(Icons.delete_outline, color: colorScheme.error, size: 36),
+        title: const Text('Hapus pengeluaran?'),
+        content: Text(
+          'Catatan "${expense.description}" sebesar '
+          '${formatRupiah(expense.amount)} akan dihapus permanen.',
         ),
-        FilledButton(
-          style: FilledButton.styleFrom(
-            backgroundColor: const Color(0xFFB91C1C),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.pop(dialogContext, false),
+            child: const Text('Batal'),
           ),
-          onPressed: () => Navigator.pop(dialogContext, true),
-          child: const Text('Hapus'),
-        ),
-      ],
-    ),
+          FilledButton(
+            style: FilledButton.styleFrom(
+              backgroundColor: colorScheme.error,
+              foregroundColor: colorScheme.onError,
+            ),
+            onPressed: () => Navigator.pop(dialogContext, true),
+            child: const Text('Hapus'),
+          ),
+        ],
+      );
+    },
   );
 }
 
@@ -116,25 +119,29 @@ Future<bool?> showDeleteFixedCostDialog(
 ) {
   return showDialog<bool>(
     context: context,
-    builder: (dialogContext) => AlertDialog(
-      title: const Text('Hapus biaya tetap?'),
-      content: Text(
-        '"${item.description}" akan dihapus dari biaya tetap lokasi.',
-      ),
-      actions: [
-        TextButton(
-          onPressed: () => Navigator.pop(dialogContext, false),
-          child: const Text('Batal'),
+    builder: (dialogContext) {
+      final colorScheme = Theme.of(dialogContext).colorScheme;
+      return AlertDialog(
+        title: const Text('Hapus biaya tetap?'),
+        content: Text(
+          '"${item.description}" akan dihapus dari biaya tetap lokasi.',
         ),
-        FilledButton(
-          style: FilledButton.styleFrom(
-            backgroundColor: const Color(0xFFB91C1C),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.pop(dialogContext, false),
+            child: const Text('Batal'),
           ),
-          onPressed: () => Navigator.pop(dialogContext, true),
-          child: const Text('Hapus'),
-        ),
-      ],
-    ),
+          FilledButton(
+            style: FilledButton.styleFrom(
+              backgroundColor: colorScheme.error,
+              foregroundColor: colorScheme.onError,
+            ),
+            onPressed: () => Navigator.pop(dialogContext, true),
+            child: const Text('Hapus'),
+          ),
+        ],
+      );
+    },
   );
 }
 
@@ -148,16 +155,6 @@ String? _validatePositiveAmount(String? value, String emptyOrZeroMessage) {
   final parsed = _parseRupiahAmount(value);
   if (parsed == null || parsed <= 0) return emptyOrZeroMessage;
   return null;
-}
-
-Future<String?> _pickReceiptFromCamera() async {
-  final picked = await ImagePicker().pickImage(
-    source: ImageSource.camera,
-    maxWidth: 1600,
-    maxHeight: 1600,
-    imageQuality: 80,
-  );
-  return picked?.path;
 }
 
 class _EditExpenseDialog extends StatefulWidget {
@@ -175,6 +172,7 @@ class _EditExpenseDialogState extends State<_EditExpenseDialog> {
   late final TextEditingController _amountController;
   late ExpenseCategory _selectedCategory;
   String? _currentReceiptPath;
+  String? _cameraError;
 
   @override
   void initState() {
@@ -195,9 +193,21 @@ class _EditExpenseDialogState extends State<_EditExpenseDialog> {
   }
 
   Future<void> _pickReceipt() async {
-    final path = await _pickReceiptFromCamera();
-    if (path != null && mounted) {
-      setState(() => _currentReceiptPath = path);
+    try {
+      final picked = await ImagePicker().pickImage(
+        source: ImageSource.camera,
+        maxWidth: 1600,
+        maxHeight: 1600,
+        imageQuality: 80,
+      );
+      if (!mounted) return;
+      setState(() => _cameraError = null);
+      if (picked != null) {
+        setState(() => _currentReceiptPath = picked.path);
+      }
+    } catch (_) {
+      if (!mounted) return;
+      setState(() => _cameraError = 'Gagal membuka kamera. Coba lagi.');
     }
   }
 
@@ -267,6 +277,14 @@ class _EditExpenseDialogState extends State<_EditExpenseDialog> {
                   ),
                   onPressed: _pickReceipt,
                 ),
+              if (_cameraError != null) ...[
+                const SizedBox(height: 6),
+                Text(
+                  _cameraError!,
+                  style: Theme.of(context).textTheme.bodySmall
+                      ?.copyWith(color: Theme.of(context).colorScheme.error),
+                ),
+              ],
             ],
           ),
         ),
@@ -302,16 +320,17 @@ class _ReceiptEditPreview extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final colorScheme = Theme.of(context).colorScheme;
     return Container(
       padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
       decoration: BoxDecoration(
-        color: const Color(0xFFF9FAFB),
+        color: colorScheme.surfaceContainerLowest,
         borderRadius: BorderRadius.circular(8),
-        border: Border.all(color: Theme.of(context).colorScheme.outlineVariant),
+        border: Border.all(color: colorScheme.outlineVariant),
       ),
       child: Row(
         children: [
-          const Icon(Icons.receipt_long, color: Color(0xFF2563EB), size: 18),
+          Icon(Icons.receipt_long, color: colorScheme.primary, size: 18),
           const SizedBox(width: 8),
           const Expanded(
             child: Text('Foto terpasang', style: TextStyle(fontSize: 12)),
@@ -323,10 +342,10 @@ class _ReceiptEditPreview extends StatelessWidget {
           ),
           IconButton(
             tooltip: 'Hapus foto',
-            icon: const Icon(
+            icon: Icon(
               Icons.delete_outline,
               size: 18,
-              color: Color(0xFFB91C1C),
+              color: colorScheme.error,
             ),
             onPressed: onRemove,
           ),

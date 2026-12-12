@@ -80,8 +80,8 @@ class ExpenseDetailSheet extends StatelessWidget {
               padding: const EdgeInsets.all(AppSpacing.md),
               decoration: BoxDecoration(
                 color: isFixed
-                    ? AppColors.primarySoft
-                    : const Color(0xFFF9FAFB),
+                    ? colorScheme.primaryContainer
+                    : colorScheme.surfaceContainerLowest,
                 borderRadius: BorderRadius.circular(12),
                 border: Border.all(
                   color: isFixed
@@ -141,20 +141,20 @@ class ExpenseDetailSheet extends StatelessWidget {
                     visualDensity: VisualDensity.compact,
                   ),
                 if (hasReceipt)
-                  const Chip(
+                  Chip(
                     avatar: Icon(
                       Icons.receipt_long,
                       size: 16,
-                      color: Color(0xFF2563EB),
+                      color: colorScheme.onSecondaryContainer,
                     ),
                     label: Text(
                       'Ada Foto Nota',
                       style: TextStyle(
-                        color: Color(0xFF2563EB),
+                        color: colorScheme.onSecondaryContainer,
                         fontWeight: FontWeight.w600,
                       ),
                     ),
-                    backgroundColor: Color(0xFFEFF6FF),
+                    backgroundColor: colorScheme.secondaryContainer,
                     padding: EdgeInsets.zero,
                     visualDensity: VisualDensity.compact,
                   ),
@@ -168,7 +168,7 @@ class ExpenseDetailSheet extends StatelessWidget {
             Container(
               padding: const EdgeInsets.all(AppSpacing.md),
               decoration: BoxDecoration(
-                color: const Color(0xFFF9FAFB),
+                color: colorScheme.surfaceContainerLowest,
                 borderRadius: BorderRadius.circular(8),
                 border: Border.all(color: colorScheme.outlineVariant),
               ),
@@ -236,7 +236,8 @@ class ExpenseDetailSheet extends StatelessWidget {
                     Expanded(
                       child: FilledButton.icon(
                         style: FilledButton.styleFrom(
-                          backgroundColor: const Color(0xFFB91C1C),
+                          backgroundColor: colorScheme.error,
+                          foregroundColor: colorScheme.onError,
                         ),
                         icon: const Icon(Icons.delete_outline, size: 18),
                         label: const Text('Hapus'),
@@ -272,7 +273,7 @@ class ExpenseDetailSheet extends StatelessWidget {
           constraints: const BoxConstraints(maxHeight: 220),
           width: double.infinity,
           decoration: BoxDecoration(
-            color: const Color(0xFFF3F4F6),
+            color: Theme.of(context).colorScheme.surfaceContainerHighest,
             borderRadius: BorderRadius.circular(10),
             border: Border.all(
               color: Theme.of(context).colorScheme.outlineVariant,
@@ -288,7 +289,7 @@ class ExpenseDetailSheet extends StatelessWidget {
                         width: double.infinity,
                         fit: BoxFit.cover,
                         errorBuilder: (context, error, stackTrace) =>
-                            _buildPlaceholder(),
+                            _buildPlaceholder(context),
                       )
                     else
                       Image.file(
@@ -296,7 +297,7 @@ class ExpenseDetailSheet extends StatelessWidget {
                         width: double.infinity,
                         fit: BoxFit.cover,
                         errorBuilder: (context, error, stackTrace) =>
-                            _buildPlaceholder(),
+                            _buildPlaceholder(context),
                       ),
                     Container(
                       margin: const EdgeInsets.all(8),
@@ -322,24 +323,32 @@ class ExpenseDetailSheet extends StatelessWidget {
                     ),
                   ],
                 )
-              : _buildPlaceholder(),
+              : _buildPlaceholder(context),
         ),
       ),
     );
   }
 
-  Widget _buildPlaceholder() {
-    return const Padding(
-      padding: EdgeInsets.all(24.0),
+  Widget _buildPlaceholder(BuildContext context) {
+    final colorScheme = Theme.of(context).colorScheme;
+    return Padding(
+      padding: const EdgeInsets.all(24.0),
       child: Center(
         child: Column(
           mainAxisSize: MainAxisSize.min,
           children: [
-            Icon(Icons.receipt_long, size: 36, color: Color(0xFF9CA3AF)),
-            SizedBox(height: 8),
+            Icon(
+              Icons.receipt_long,
+              size: 36,
+              color: colorScheme.onSurfaceVariant,
+            ),
+            const SizedBox(height: 8),
             Text(
               'Foto nota terlampir',
-              style: TextStyle(color: Color(0xFF6B7280), fontSize: 12),
+              style: TextStyle(
+                color: colorScheme.onSurfaceVariant,
+                fontSize: 12,
+              ),
             ),
           ],
         ),

@@ -94,7 +94,7 @@ class ExpenseLimitCard extends StatelessWidget {
             child: LinearProgressIndicator(
               value: (usagePercent / 100).clamp(0.0, 1.0),
               minHeight: 8,
-              backgroundColor: const Color(0xFFF3F4F6),
+              backgroundColor: colorScheme.surfaceContainerHighest,
               valueColor: AlwaysStoppedAnimation<Color>(accentColor),
             ),
           ),
