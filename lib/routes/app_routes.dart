@@ -4,7 +4,11 @@ import 'package:lapakpindah/core/widgets/not_found_screen.dart';
 import 'package:lapakpindah/modules/auth/views/login_screen.dart';
 import 'package:lapakpindah/modules/auth/views/register_placeholder_screen.dart';
 import 'package:lapakpindah/modules/home/views/main_navigation_screen.dart';
+import 'package:lapakpindah/modules/onboarding/views/onboarding_screen.dart';
+import 'package:lapakpindah/modules/sesi_lokasi/models/location.dart';
+import 'package:lapakpindah/modules/sesi_lokasi/views/location_detail_screen.dart';
 import 'package:lapakpindah/modules/sesi_lokasi/views/location_form_screen.dart';
+import 'package:lapakpindah/modules/sesi_lokasi/views/session_history_screen.dart';
 import 'package:lapakpindah/modules/pengeluaran/models/expense.dart';
 import 'package:lapakpindah/modules/pengeluaran/view_models/tambah_pengeluaran_view_model.dart';
 import 'package:lapakpindah/modules/pengeluaran/views/tambah_pengeluaran_screen.dart';
@@ -30,10 +34,14 @@ class AppRoutes {
   AppRoutes._();
 
   // ── 1. Nama route disimpan sebagai konstanta (hindari salah ketik) ──
+  static const String onboarding = '/onboarding';
   static const String login = '/login';
   static const String register = '/register';
   static const String home = '/home';
   static const String locationForm = '/lokasi/tambah'; // Modul 1
+  // Modul 1: argumen Location / id lokasi (opsional)
+  static const String locationDetail = '/lokasi/detail';
+  static const String sessionHistory = '/sesi/riwayat';
   static const String expenseForm = '/pengeluaran/tambah'; // Modul 2
   static const String saleHistory = '/penjualan/riwayat'; // Modul 3
   static const String productCatalog = '/penjualan/produk'; // Modul 3
@@ -43,6 +51,34 @@ class AppRoutes {
 
   /// Generic route harus sama dengan tipe result `pushNamed<T>` pemanggil.
   static Route<dynamic>? onGenerateRoute(RouteSettings settings) {
+    // Panduan awal 4 slide (arguments: true untuk mode lihat ulang dari menu Profil)
+    if (settings.name == onboarding) {
+      final isReplay = settings.arguments == true;
+      return MaterialPageRoute<void>(
+        settings: settings,
+        builder: (_) => OnboardingScreen(isReplay: isReplay),
+      );
+    }
+
+    // Modul 1: layar yang butuh data dikirim lewat `arguments`
+    if (settings.name == locationDetail) {
+      final args = settings.arguments;
+      return MaterialPageRoute<void>(
+        settings: settings,
+        builder: (_) => args is Location
+            ? LocationDetailScreen(location: args)
+            : NotFoundScreen(routeName: settings.name),
+      );
+    }
+    if (settings.name == sessionHistory) {
+      final args = settings.arguments;
+      return MaterialPageRoute<void>(
+        settings: settings,
+        builder: (_) =>
+            SessionHistoryScreen(locationId: args is String ? args : null),
+      );
+    }
+
     // Modul 2 — Form Tambah Pengeluaran (memerlukan argumen `sessionId` String)
     if (settings.name == expenseForm) {
       final args = settings.arguments;

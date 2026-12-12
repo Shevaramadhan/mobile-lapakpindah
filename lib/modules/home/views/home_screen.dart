@@ -14,6 +14,7 @@ import 'package:lapakpindah/modules/home/views/widgets/greeting_header.dart';
 import 'package:lapakpindah/modules/home/views/widgets/module_grid.dart';
 import 'package:lapakpindah/modules/home/views/widgets/net_estimate_card.dart';
 import 'package:lapakpindah/modules/home/views/widgets/session_card.dart';
+import 'package:lapakpindah/modules/sesi_lokasi/views/widgets/session_times_sheet.dart';
 import 'package:lapakpindah/routes/app_routes.dart';
 
 /// Screen Beranda LapakPindah (View pada MVVM).
@@ -21,11 +22,15 @@ import 'package:lapakpindah/routes/app_routes.dart';
 /// File ini hanya mengatur state layar, aksi pengguna, dan susunan bagian.
 /// Tampilan tiap bagian ada di folder `widgets/`.
 class HomeScreen extends StatefulWidget {
-  const HomeScreen({super.key, this.onNavigateToTab});
+  const HomeScreen({super.key, this.onNavigateToTab, this.isActive = true});
 
   /// Callback pindah tab di bottom navigation (dipakai kartu modul).
   /// Index: 1 Lokasi, 2 Biaya, 3 Penjualan, 4 Evaluasi.
   final void Function(int index)? onNavigateToTab;
+
+  /// true saat tab Beranda tampil. Sesi & total bisa berubah di tab lain,
+  /// jadi ringkasan dimuat ulang setiap tab ini dibuka lagi.
+  final bool isActive;
 
   @override
   State<HomeScreen> createState() => _HomeScreenState();
@@ -42,6 +47,15 @@ class _HomeScreenState extends State<HomeScreen> {
     WidgetsBinding.instance.addPostFrameCallback((_) => _loadDashboard());
   }
 
+  @override
+  void didUpdateWidget(HomeScreen oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    // Dijadwalkan setelah frame: notifyListeners tidak boleh saat build.
+    if (widget.isActive && !oldWidget.isActive) {
+      WidgetsBinding.instance.addPostFrameCallback((_) => _loadDashboard());
+    }
+  }
+
   Future<void> _loadDashboard() {
     return context.read<HomeViewModel>().loadDashboard(
       simulateError: _simulateError,
@@ -50,7 +64,9 @@ class _HomeScreenState extends State<HomeScreen> {
 
   // ── Aksi: menu profil ──
   void _onProfileMenuSelected(String value) {
-    if (value == 'fcm') {
+    if (value == 'onboarding') {
+      Navigator.pushNamed(context, AppRoutes.onboarding, arguments: true);
+    } else if (value == 'fcm') {
       _showFcmDialog();
     } else if (value == 'error') {
       setState(() => _simulateError = !_simulateError);
@@ -100,7 +116,7 @@ class _HomeScreenState extends State<HomeScreen> {
     );
   }
 
-  // ── Dialog konfirmasi (dipakai ulang oleh Keluar & Tutup lapak) ──
+  // ── Dialog konfirmasi (dipakai oleh Keluar) ──
 
   /// Menampilkan dialog Ya/Batal. Mengembalikan true jika pengguna
   /// menekan tombol [confirmLabel]. Dialog mengembalikan nilai lewat
@@ -148,15 +164,19 @@ class _HomeScreenState extends State<HomeScreen> {
   }
 
   // ── Aksi: tutup lapak ──
+  // Memakai lembar Tutup Lapak milik Modul 1 (FR-03): jam tutup tercatat
+  // otomatis dan bisa dikoreksi sebelum sesi ditutup.
   Future<void> _closeSession(String locationName) async {
-    final confirmed = await _confirm(
-      title: 'Tutup lapak?',
-      message: 'Sesi jualan di $locationName akan diakhiri.',
-      confirmLabel: 'Tutup lapak',
+    final session = context.read<HomeViewModel>().activeSession;
+    if (session == null) return;
+    final closed = await showCloseSessionSheet(
+      context,
+      session: session,
+      locationName: locationName,
     );
-    if (!confirmed || !mounted) return;
+    if (closed == null || !mounted) return;
 
-    await context.read<HomeViewModel>().closeSession();
+    await _loadDashboard();
     if (!mounted) return;
     ScaffoldMessenger.of(context).showSnackBar(
       const SnackBar(content: Text('Lapak ditutup. Sesi jualan selesai.')),
@@ -210,6 +230,10 @@ class _HomeScreenState extends State<HomeScreen> {
           tooltip: 'Profil',
           onSelected: _onProfileMenuSelected,
           itemBuilder: (context) => [
+            const PopupMenuItem(
+              value: 'onboarding',
+              child: Text('Lihat Panduan Aplikasi'),
+            ),
             const PopupMenuItem(
               value: 'fcm',
               child: Text('Status Perangkat FCM'),

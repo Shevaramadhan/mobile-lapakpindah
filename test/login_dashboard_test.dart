@@ -64,7 +64,7 @@ void main() {
     await tester.pump(const Duration(seconds: 1)); // transisi + muat dashboard
     await tester.pump(const Duration(seconds: 1));
 
-    // Beranda tampil dengan data dummy
+    // Beranda tampil dengan sesi contoh dari Modul 1 (LAPAK_DEMO)
     expect(find.text('Halo, Bang Radit'), findsOneWidget);
     expect(find.text('Lapak sedang buka'), findsOneWidget);
     expect(find.text('CFD Jam Gadang'), findsOneWidget);
@@ -73,8 +73,10 @@ void main() {
     // Drag dari area teks sapaan, bukan dari peta (peta menangkap geseran).
     await tester.drag(find.text('Lapak sedang buka'), const Offset(0, -400));
     await tester.pump();
-    expect(find.text('Sudah balik modal'), findsOneWidget);
-    expect(find.text('Rp 400.000'), findsOneWidget);
+    // Total asli: penjualan contoh masih kosong, pengeluaran contoh Modul 2
+    // untuk sesi 'session-cfd-01' = Rp 160.000 → belum balik modal.
+    expect(find.text('Belum balik modal'), findsOneWidget);
+    expect(find.text('Rp 160.000'), findsOneWidget);
   });
 
   // ── "Ingat akun ini di perangkat ini" ──

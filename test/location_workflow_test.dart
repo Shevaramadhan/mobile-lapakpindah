@@ -4,6 +4,7 @@ import 'package:shared_preferences/shared_preferences.dart';
 import 'package:lapakpindah/core/utils/validators.dart';
 import 'package:lapakpindah/main.dart';
 import 'package:lapakpindah/modules/sesi_lokasi/repositories/location_repository.dart';
+import 'package:lapakpindah/modules/sesi_lokasi/repositories/session_repository.dart';
 
 void main() {
   // ── Validator panjang maksimal ──
@@ -44,7 +45,10 @@ void main() {
   ) async {
     SharedPreferences.setMockInitialValues({});
     await tester.pumpWidget(
-      LapakPindahApp(locationRepository: LocationRepository()),
+      LapakPindahApp(
+        locationRepository: LocationRepository(),
+        sessionRepository: SessionRepository(), // tanpa sesi contoh
+      ),
     );
     await tester.pumpAndSettle();
 
@@ -100,12 +104,9 @@ void main() {
     await tester.pump();
     expect(find.text('Nama tempat sudah dipakai lokasi lain'), findsOneWidget);
 
-    // Bagian koordinat (tampilan saja): tombol GPS hanya memberi pesan
+    // Bagian koordinat: form baru dibuka tanpa koordinat lama.
+    // Alur tombol GPS (FR-02) diuji di test/location_gps_test.dart.
     expect(find.text('Peta belum tersedia'), findsOneWidget);
-    await tester.ensureVisible(find.text('Ambil lokasi saat ini'));
-    await tester.pump();
-    await tester.tap(find.text('Ambil lokasi saat ini'));
-    await tester.pump();
-    expect(find.textContaining('Fitur GPS belum tersedia'), findsOneWidget);
+    expect(find.text('Ambil lokasi saat ini'), findsOneWidget);
   });
 }
