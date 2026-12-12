@@ -46,7 +46,8 @@ class Expense {
   });
 
   /// true jika pengeluaran memiliki foto nota.
-  bool get hasReceipt => receiptPhotoPath != null && receiptPhotoPath!.isNotEmpty;
+  bool get hasReceipt =>
+      receiptPhotoPath != null && receiptPhotoPath!.isNotEmpty;
 
   /// Konversi dari Map (row SQLite) ke objek Expense.
   factory Expense.fromMap(Map<String, dynamic> map) {

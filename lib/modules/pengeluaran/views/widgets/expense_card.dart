@@ -47,13 +47,17 @@ class ExpenseCard extends StatelessWidget {
                 width: 44,
                 height: 44,
                 decoration: BoxDecoration(
-                  color: isFixed ? AppColors.primarySoft : const Color(0xFFE5E7EB),
+                  color: isFixed
+                      ? colorScheme.primaryContainer
+                      : colorScheme.surfaceContainerHighest,
                   borderRadius: BorderRadius.circular(8),
                 ),
                 child: Icon(
                   isFixed ? Icons.receipt_outlined : Icons.description_outlined,
                   size: 22,
-                  color: isFixed ? colorScheme.primary : const Color(0xFF9CA3AF),
+                  color: isFixed
+                      ? colorScheme.primary
+                      : colorScheme.onSurfaceVariant,
                 ),
               ),
               const SizedBox(width: AppSpacing.sm),
@@ -74,7 +78,10 @@ class ExpenseCard extends StatelessWidget {
                       overflow: TextOverflow.ellipsis,
                     ),
                     const SizedBox(height: 2),
-                    Row(
+                    Wrap(
+                      spacing: AppSpacing.sm,
+                      runSpacing: 4,
+                      crossAxisAlignment: WrapCrossAlignment.center,
                       children: [
                         Text(
                           _formatClock(expense.recordedAt),
@@ -82,76 +89,74 @@ class ExpenseCard extends StatelessWidget {
                             color: AppColors.textSecondary,
                           ),
                         ),
-                        const SizedBox(width: AppSpacing.sm),
                         Container(
                           padding: const EdgeInsets.symmetric(
                             horizontal: 6,
                             vertical: 1,
                           ),
                           decoration: BoxDecoration(
-                            color: const Color(0xFFF3F4F6),
+                            color: colorScheme.surfaceContainerHighest,
                             borderRadius: BorderRadius.circular(6),
                           ),
                           child: Text(
                             expense.category.label,
                             style: textTheme.labelSmall?.copyWith(
                               fontSize: 10,
-                              color: AppColors.textSecondary,
+                              color: colorScheme.onSurfaceVariant,
                             ),
                           ),
                         ),
-                        if (expense.hasReceipt) ...[
-                          const SizedBox(width: 4),
+                        if (expense.hasReceipt)
                           Container(
                             padding: const EdgeInsets.symmetric(
                               horizontal: 5,
                               vertical: 1,
                             ),
                             decoration: BoxDecoration(
-                              color: const Color(0xFFEFF6FF),
+                              color: colorScheme.secondaryContainer,
                               borderRadius: BorderRadius.circular(6),
                             ),
                             child: Row(
                               mainAxisSize: MainAxisSize.min,
                               children: [
-                                const Icon(
+                                Icon(
                                   Icons.receipt_long,
                                   size: 11,
-                                  color: Color(0xFF2563EB),
+                                  color: colorScheme.onSecondaryContainer,
                                 ),
                                 const SizedBox(width: 2),
-                                Text(
-                                  'Nota',
-                                  style: textTheme.labelSmall?.copyWith(
-                                    fontSize: 10,
-                                    fontWeight: FontWeight.w600,
-                                    color: const Color(0xFF2563EB),
+                                Flexible(
+                                  child: Text(
+                                    'Nota',
+                                    overflow: TextOverflow.ellipsis,
+                                    style: textTheme.labelSmall?.copyWith(
+                                      fontSize: 10,
+                                      fontWeight: FontWeight.w600,
+                                      color: colorScheme.onSecondaryContainer,
+                                    ),
                                   ),
                                 ),
                               ],
                             ),
                           ),
-                        ],
-                        if (isFixed) ...[
-                          const SizedBox(width: AppSpacing.sm),
+                        if (isFixed)
                           Container(
                             padding: const EdgeInsets.symmetric(
                               horizontal: 8,
                               vertical: 1,
                             ),
                             decoration: BoxDecoration(
-                              color: AppColors.primarySoft,
+                              color: colorScheme.primaryContainer,
                               borderRadius: BorderRadius.circular(8),
                             ),
                             child: Text(
                               'Biaya tetap',
                               style: textTheme.labelSmall?.copyWith(
                                 fontWeight: FontWeight.w700,
-                                color: colorScheme.primary,
+                                color: colorScheme.onPrimaryContainer,
                               ),
                             ),
                           ),
-                        ],
                       ],
                     ),
                   ],
@@ -173,11 +178,12 @@ class ExpenseCard extends StatelessWidget {
                   ),
                   if (onTap != null || onEdit != null || onDelete != null)
                     PopupMenuButton<String>(
-                      padding: EdgeInsets.zero,
-                      iconSize: 18,
+                      tooltip: 'Opsi pengeluaran',
+                      padding: const EdgeInsets.all(12),
+                      iconSize: 20,
                       icon: const Icon(
                         Icons.more_vert,
-                        size: 18,
+                        size: 20,
                         color: AppColors.textSecondary,
                       ),
                       onSelected: (val) {
@@ -209,13 +215,20 @@ class ExpenseCard extends StatelessWidget {
                             ),
                           ),
                         if (onDelete != null && !isFixed)
-                          const PopupMenuItem(
+                          PopupMenuItem(
                             value: 'delete',
                             child: Row(
                               children: [
-                                Icon(Icons.delete_outline, size: 18, color: Color(0xFFB91C1C)),
-                                SizedBox(width: 8),
-                                Text('Hapus', style: TextStyle(color: Color(0xFFB91C1C))),
+                                Icon(
+                                  Icons.delete_outline,
+                                  size: 18,
+                                  color: colorScheme.error,
+                                ),
+                                const SizedBox(width: 8),
+                                Text(
+                                  'Hapus',
+                                  style: TextStyle(color: colorScheme.error),
+                                ),
                               ],
                             ),
                           ),

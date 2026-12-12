@@ -15,6 +15,7 @@ class ActiveSessionBar extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final textTheme = Theme.of(context).textTheme;
+    final colorScheme = Theme.of(context).colorScheme;
 
     // Format jam buka dan rencana tutup: "06.10" & "10.30"
     final openStr = _formatTime(session.openTime);
@@ -23,9 +24,9 @@ class ActiveSessionBar extends StatelessWidget {
     return Container(
       padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
       decoration: BoxDecoration(
-        color: const Color(0xFFFFFBEB), // kuning muda dari Figma
+        color: AppColors.warningContainer,
         borderRadius: BorderRadius.circular(12),
-        border: Border.all(color: const Color(0xFFFDE68A)),
+        border: Border.all(color: colorScheme.outlineVariant),
       ),
       child: Row(
         children: [
@@ -34,7 +35,7 @@ class ActiveSessionBar extends StatelessWidget {
             width: 10,
             height: 10,
             decoration: const BoxDecoration(
-              color: Color(0xFF16A34A),
+              color: AppColors.success,
               shape: BoxShape.circle,
             ),
           ),
@@ -48,14 +49,14 @@ class ActiveSessionBar extends StatelessWidget {
                   'Sesi aktif · ${session.locationName}',
                   style: textTheme.labelLarge?.copyWith(
                     fontWeight: FontWeight.w700,
-                    color: AppColors.textPrimary,
+                    color: colorScheme.onSurface,
                   ),
                 ),
                 const SizedBox(height: 2),
                 Text(
                   'Buka $openStr · rencana tutup $closeStr',
                   style: textTheme.bodySmall?.copyWith(
-                    color: AppColors.textSecondary,
+                    color: colorScheme.onSurfaceVariant,
                   ),
                 ),
               ],

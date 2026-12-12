@@ -1,4 +1,5 @@
 import 'dart:io';
+
 import 'package:flutter/material.dart';
 import 'package:lapakpindah/core/theme/app_colors.dart';
 import 'package:lapakpindah/core/theme/app_spacing.dart';
@@ -78,7 +79,9 @@ class ExpenseDetailSheet extends StatelessWidget {
             Container(
               padding: const EdgeInsets.all(AppSpacing.md),
               decoration: BoxDecoration(
-                color: isFixed ? AppColors.primarySoft : const Color(0xFFF9FAFB),
+                color: isFixed
+                    ? colorScheme.primaryContainer
+                    : colorScheme.surfaceContainerLowest,
                 borderRadius: BorderRadius.circular(12),
                 border: Border.all(
                   color: isFixed
@@ -121,23 +124,37 @@ class ExpenseDetailSheet extends StatelessWidget {
                 ),
                 if (isFixed)
                   Chip(
-                    avatar: Icon(Icons.push_pin, size: 16, color: colorScheme.primary),
+                    avatar: Icon(
+                      Icons.push_pin,
+                      size: 16,
+                      color: colorScheme.primary,
+                    ),
                     label: Text(
                       'Biaya Tetap',
-                      style: TextStyle(color: colorScheme.primary, fontWeight: FontWeight.w600),
+                      style: TextStyle(
+                        color: colorScheme.primary,
+                        fontWeight: FontWeight.w600,
+                      ),
                     ),
                     backgroundColor: AppColors.primarySoft,
                     padding: EdgeInsets.zero,
                     visualDensity: VisualDensity.compact,
                   ),
                 if (hasReceipt)
-                  const Chip(
-                    avatar: Icon(Icons.receipt_long, size: 16, color: Color(0xFF2563EB)),
+                  Chip(
+                    avatar: Icon(
+                      Icons.receipt_long,
+                      size: 16,
+                      color: colorScheme.onSecondaryContainer,
+                    ),
                     label: Text(
                       'Ada Foto Nota',
-                      style: TextStyle(color: Color(0xFF2563EB), fontWeight: FontWeight.w600),
+                      style: TextStyle(
+                        color: colorScheme.onSecondaryContainer,
+                        fontWeight: FontWeight.w600,
+                      ),
                     ),
-                    backgroundColor: Color(0xFFEFF6FF),
+                    backgroundColor: colorScheme.secondaryContainer,
                     padding: EdgeInsets.zero,
                     visualDensity: VisualDensity.compact,
                   ),
@@ -151,7 +168,7 @@ class ExpenseDetailSheet extends StatelessWidget {
             Container(
               padding: const EdgeInsets.all(AppSpacing.md),
               decoration: BoxDecoration(
-                color: const Color(0xFFF9FAFB),
+                color: colorScheme.surfaceContainerLowest,
                 borderRadius: BorderRadius.circular(8),
                 border: Border.all(color: colorScheme.outlineVariant),
               ),
@@ -170,7 +187,11 @@ class ExpenseDetailSheet extends StatelessWidget {
             const SizedBox(height: 4),
             Row(
               children: [
-                const Icon(Icons.access_time, size: 16, color: AppColors.textSecondary),
+                const Icon(
+                  Icons.access_time,
+                  size: 16,
+                  color: AppColors.textSecondary,
+                ),
                 const SizedBox(width: 6),
                 Text(
                   _formatFullDateTime(expense.recordedAt),
@@ -215,7 +236,8 @@ class ExpenseDetailSheet extends StatelessWidget {
                     Expanded(
                       child: FilledButton.icon(
                         style: FilledButton.styleFrom(
-                          backgroundColor: const Color(0xFFB91C1C),
+                          backgroundColor: colorScheme.error,
+                          foregroundColor: colorScheme.onError,
                         ),
                         icon: const Icon(Icons.delete_outline, size: 18),
                         label: const Text('Hapus'),
@@ -234,20 +256,24 @@ class ExpenseDetailSheet extends StatelessWidget {
     );
   }
 
+  bool _isRemoteUrl(String path) =>
+      path.startsWith('http://') || path.startsWith('https://');
+
   /// Tampilan foto nota dengan kemampuan tap untuk memperbesar.
   Widget _buildReceiptImage(BuildContext context, String path) {
-    final file = File(path);
-    final exists = file.existsSync();
+    final isRemote = _isRemoteUrl(path);
+    final file = isRemote ? null : File(path);
+    final exists = isRemote || (file?.existsSync() ?? false);
 
     return GestureDetector(
-      onTap: exists ? () => _showFullscreenImage(context, file) : null,
+      onTap: exists ? () => _showFullscreenImage(context, path, file) : null,
       child: ClipRRect(
         borderRadius: BorderRadius.circular(10),
         child: Container(
           constraints: const BoxConstraints(maxHeight: 220),
           width: double.infinity,
           decoration: BoxDecoration(
-            color: const Color(0xFFF3F4F6),
+            color: Theme.of(context).colorScheme.surfaceContainerHighest,
             borderRadius: BorderRadius.circular(10),
             border: Border.all(
               color: Theme.of(context).colorScheme.outlineVariant,
@@ -257,15 +283,28 @@ class ExpenseDetailSheet extends StatelessWidget {
               ? Stack(
                   alignment: Alignment.bottomRight,
                   children: [
-                    Image.file(
-                      file,
-                      width: double.infinity,
-                      fit: BoxFit.cover,
-                      errorBuilder: (context, error, stackTrace) => _buildPlaceholder(),
-                    ),
+                    if (isRemote)
+                      Image.network(
+                        path,
+                        width: double.infinity,
+                        fit: BoxFit.cover,
+                        errorBuilder: (context, error, stackTrace) =>
+                            _buildPlaceholder(context),
+                      )
+                    else
+                      Image.file(
+                        file!,
+                        width: double.infinity,
+                        fit: BoxFit.cover,
+                        errorBuilder: (context, error, stackTrace) =>
+                            _buildPlaceholder(context),
+                      ),
                     Container(
                       margin: const EdgeInsets.all(8),
-                      padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
+                      padding: const EdgeInsets.symmetric(
+                        horizontal: 8,
+                        vertical: 4,
+                      ),
                       decoration: BoxDecoration(
                         color: Colors.black.withValues(alpha: 0.6),
                         borderRadius: BorderRadius.circular(6),
@@ -284,24 +323,32 @@ class ExpenseDetailSheet extends StatelessWidget {
                     ),
                   ],
                 )
-              : _buildPlaceholder(),
+              : _buildPlaceholder(context),
         ),
       ),
     );
   }
 
-  Widget _buildPlaceholder() {
-    return const Padding(
-      padding: EdgeInsets.all(24.0),
+  Widget _buildPlaceholder(BuildContext context) {
+    final colorScheme = Theme.of(context).colorScheme;
+    return Padding(
+      padding: const EdgeInsets.all(24.0),
       child: Center(
         child: Column(
           mainAxisSize: MainAxisSize.min,
           children: [
-            Icon(Icons.receipt_long, size: 36, color: Color(0xFF9CA3AF)),
-            SizedBox(height: 8),
+            Icon(
+              Icons.receipt_long,
+              size: 36,
+              color: colorScheme.onSurfaceVariant,
+            ),
+            const SizedBox(height: 8),
             Text(
               'Foto nota terlampir',
-              style: TextStyle(color: Color(0xFF6B7280), fontSize: 12),
+              style: TextStyle(
+                color: colorScheme.onSurfaceVariant,
+                fontSize: 12,
+              ),
             ),
           ],
         ),
@@ -309,7 +356,7 @@ class ExpenseDetailSheet extends StatelessWidget {
     );
   }
 
-  void _showFullscreenImage(BuildContext context, File file) {
+  void _showFullscreenImage(BuildContext context, String path, File? file) {
     showDialog<void>(
       context: context,
       builder: (dialogContext) => Dialog.fullscreen(
@@ -320,7 +367,9 @@ class ExpenseDetailSheet extends StatelessWidget {
               child: InteractiveViewer(
                 minScale: 0.5,
                 maxScale: 4.0,
-                child: Image.file(file, fit: BoxFit.contain),
+                child: file != null
+                    ? Image.file(file, fit: BoxFit.contain)
+                    : Image.network(path, fit: BoxFit.contain),
               ),
             ),
             Positioned(
@@ -339,12 +388,21 @@ class ExpenseDetailSheet extends StatelessWidget {
 
   static String _formatFullDateTime(DateTime dt) {
     const months = [
-      'Jan', 'Feb', 'Mar', 'Apr', 'Mei', 'Jun',
-      'Jul', 'Agu', 'Sep', 'Okt', 'Nov', 'Des'
+      'Jan',
+      'Feb',
+      'Mar',
+      'Apr',
+      'Mei',
+      'Jun',
+      'Jul',
+      'Agu',
+      'Sep',
+      'Okt',
+      'Nov',
+      'Des',
     ];
     final hour = dt.hour.toString().padLeft(2, '0');
     final minute = dt.minute.toString().padLeft(2, '0');
     return '${dt.day} ${months[dt.month - 1]} ${dt.year} • $hour.$minute WIB';
   }
 }
-
