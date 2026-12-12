@@ -25,34 +25,60 @@ Halaman pendukung (In Scope PRD): **riwayat sesi** dengan filter tanggal dan lok
 | `Location` | id, name, note, latitude, longitude |
 | `SalesSession` | id, location_id, date, open_time, planned_close_time, close_time, status (aktif/selesai) |
 
-## Rencana file (MVVM)
+## Struktur file (MVVM)
 ```
 sesi_lokasi/
  ┣ models/
  ┃ ┣ location.dart
- ┃ ┗ sales_session.dart
+ ┃ ┗ sales_session.dart             (FR-03)
  ┣ repositories/
  ┃ ┣ location_repository.dart
- ┃ ┗ session_repository.dart
+ ┃ ┗ session_repository.dart        (dipakai bersama semua modul)
  ┣ view_models/
  ┃ ┣ location_view_model.dart
  ┃ ┗ session_view_model.dart
  ┗ views/
    ┣ location_list_screen.dart      (Figma M1·1, 1a, 1b)
-   ┣ location_form_screen.dart      (M1·2 — tambah & ubah)
+   ┣ location_form_screen.dart      (M1·2 — tambah)
    ┣ location_detail_screen.dart    (M1·3, 3b)
    ┣ session_history_screen.dart    (M1·6)
+   ┣ session_format.dart            (format jam/tanggal/durasi)
    ┗ widgets/
      ┣ location_card.dart
+     ┣ coordinate_section.dart
+     ┣ active_session_banner.dart   (banner "Sesi aktif" / "Belum ada sesi")
      ┣ open_session_sheet.dart      (M1·4 Buka lapak)
-     ┗ close_session_sheet.dart     (M1·5 Tutup lapak)
+     ┣ session_times_sheet.dart     (M1·5 Tutup lapak + koreksi jam)
+     ┣ session_tile.dart            (kartu Riwayat Sesi)
+     ┗ time_field.dart
 ```
 
 ## Hubungan dengan modul lain
-- **Dipakai oleh** Modul 2, Modul 3, Modul 4, dan Beranda (sesi aktif, lokasi).
-  Karena itu `Location` dan `SalesSession` sebaiknya diselesaikan lebih dulu.
-- Saat sesi dibuka, biaya tetap lokasi dicatat otomatis sebagai pengeluaran (FR-08 Modul 2) —
-  cara penyambungannya disepakati dengan Anggota 2.
+`SessionRepository` dibuat **satu kali** di `lib/main.dart` lalu dipakai bersama, sama seperti
+`LocationRepository`. Modul lain membaca sesi lewat repository (aturan MVVM no. 3).
+
+| Pemakai | Status |
+|---|---|
+| Beranda | **Sudah**: kartu sesi, total pengeluaran, tombol "Tutup lapak" memakai lembar Tutup Lapak Modul 1. Total penjualan menunggu Modul 3 memakai id `String` |
+| Modul 2 | Biaya tetap lokasi dipicu Modul 1 saat buka lapak (`applyLocationFixedCostsToSession`, FR-08); sesi aktif masih data contoh Modul 2 |
+| Modul 3 | Belum: masih `demoSessionId` (`int`) |
+| Modul 4 | Belum: masih sesi contoh sendiri |
+
+Panduan penyambungan untuk Modul 2–4: `docs/progress/INTEGRASI_SESI_MODUL1.md`.
+
+Tab Beranda & Lokasi memuat ulang data saat dibuka lagi (`isActive`). Saat `flutter run` (LAPAK_DEMO)
+ada sesi contoh di CFD Jam Gadang; `--dart-define=LAPAK_DEMO=false` untuk mulai kosong.
+
+## Buka & tutup sesi jualan (FR-03)
+| Tahap | Yang terjadi | Kode |
+|---|---|---|
+| **Event** | Ketuk kartu lokasi → Detail → "Buka lapak di sini" → lembar Buka Lapak | `LocationListScreen._openDetail()`, `showOpenSessionSheet()` |
+| **State** | Jam buka otomatis; rencana jam tutup dipilih (`showTimePicker`); `isSaving` saat menyimpan | `_OpenSessionSheetState`, `SessionViewModel.openSession()` |
+| **Validation** | Hanya satu sesi aktif; rencana/jam tutup harus setelah jam buka; jam tutup tidak boleh di masa depan | `SessionRepository.open()/close()/correctTimes()` |
+| **Feedback** | Gagal → `ErrorBanner` di lembar; berhasil → SnackBar, banner "Sesi aktif", chip "Sedang buka" | `ActiveSessionBanner`, `LocationCard` |
+| **Result** | Lembar ditutup dengan `Navigator.pop(context, sesi)`; tutup lapak lewat banner/Detail/Beranda; koreksi jam lewat pensil di Riwayat Sesi | `showCloseSessionSheet()`, `showEditSessionSheet()` |
+
+Test otomatis: `test/session_workflow_test.dart`. FR-04 (Rute) dan FR-05 (notifikasi jam tutup) menyusul.
 
 ## Practical Challenge: alur "Tambah Lokasi" (sudah dibuat)
 Data lokasi sementara disimpan **di memori** (`LocationRepository._locations`): daftar kosong saat

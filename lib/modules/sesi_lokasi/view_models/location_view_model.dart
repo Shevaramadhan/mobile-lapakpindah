@@ -3,7 +3,6 @@ import 'package:lapakpindah/core/utils/view_status.dart';
 import 'package:lapakpindah/modules/sesi_lokasi/models/location.dart';
 import 'package:lapakpindah/modules/sesi_lokasi/repositories/location_repository.dart';
 
-
 /// Menyimpan state daftar lokasi dan proses simpan, lalu memberi tahu View
 /// lewat `notifyListeners()` setiap kali state berubah.
 class LocationViewModel extends ChangeNotifier {
@@ -50,6 +49,12 @@ class LocationViewModel extends ChangeNotifier {
   // ── Validasi nama ──
 
   bool isNameTaken(String name) => _repository.isNameTaken(name);
+
+  /// Lokasi milik sebuah sesi (untuk banner, detail, dan riwayat sesi).
+  Location? findById(String id) => _repository.findById(id);
+
+  /// Nama lokasi dari id; cadangan jika lokasi tidak ditemukan.
+  String nameOf(String id) => findById(id)?.name ?? 'Lokasi tidak dikenal';
 
   // ── Menyimpan lokasi baru ──
 

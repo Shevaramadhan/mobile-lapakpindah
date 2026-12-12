@@ -4,6 +4,7 @@ import 'package:shared_preferences/shared_preferences.dart';
 import 'package:lapakpindah/core/utils/validators.dart';
 import 'package:lapakpindah/main.dart';
 import 'package:lapakpindah/modules/sesi_lokasi/repositories/location_repository.dart';
+import 'package:lapakpindah/modules/sesi_lokasi/repositories/session_repository.dart';
 
 void main() {
   // ── Validator panjang maksimal ──
@@ -44,7 +45,10 @@ void main() {
   ) async {
     SharedPreferences.setMockInitialValues({});
     await tester.pumpWidget(
-      LapakPindahApp(locationRepository: LocationRepository()),
+      LapakPindahApp(
+        locationRepository: LocationRepository(),
+        sessionRepository: SessionRepository(), // tanpa sesi contoh
+      ),
     );
     await tester.pumpAndSettle();
 

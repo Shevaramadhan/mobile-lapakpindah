@@ -25,6 +25,15 @@ class LocationRepository {
     return List.unmodifiable(_locations);
   }
 
+  /// Lokasi dengan [id] tertentu, atau null. Dipakai modul lain untuk
+  /// menampilkan nama lokasi sebuah sesi.
+  Location? findById(String id) {
+    for (final location in _locations) {
+      if (location.id == id) return location;
+    }
+    return null;
+  }
+
   /// true jika nama sudah dipakai lokasi lain (huruf besar/kecil dianggap sama).
   bool isNameTaken(String name) {
     final key = _normalize(name);
