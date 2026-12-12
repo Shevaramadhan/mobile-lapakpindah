@@ -2,6 +2,7 @@ import '../../../core/network/api_client.dart';
 import '../../../core/network/api_exception.dart';
 import '../../../core/utils/validators.dart';
 import '../../sesi_lokasi/models/location.dart';
+import '../models/evaluation_models.dart';
 import '../models/profit_target.dart';
 import 'profit_target_repository.dart';
 import 'sqlite_profit_target_cache.dart';
@@ -26,16 +27,9 @@ class RemoteProfitTargetRepository extends ProfitTargetRepository {
   @override
   Future<List<Location>> fetchLocations() async {
     final json = await _api.get('locations') as List<dynamic>;
-    return json.map((item) {
-      final map = item as Map<String, dynamic>;
-      return Location(
-        id: map['id'].toString(),
-        name: map['name'] as String,
-        note: map['note'] as String?,
-        latitude: (map['latitude'] as num?)?.toDouble(),
-        longitude: (map['longitude'] as num?)?.toDouble(),
-      );
-    }).toList();
+    return json
+        .map((item) => locationFromApiJson(item as Map<String, dynamic>))
+        .toList();
   }
 
   @override
@@ -80,17 +74,16 @@ class RemoteProfitTargetRepository extends ProfitTargetRepository {
 
     final Map<String, dynamic> json;
     if (existing != null) {
-      json =
-          await _api.put('profit-targets/${existing.id}', body: {'amount': amount})
-              as Map<String, dynamic>;
+      json = await _api.put(
+        'profit-targets/${existing.id}',
+        body: {'amount': amount},
+      ) as Map<String, dynamic>;
     } else {
       try {
-        json =
-            await _api.post(
-                  'profit-targets',
-                  body: {'locationId': parsedLocationId, 'amount': amount},
-                )
-                as Map<String, dynamic>;
+        json = await _api.post(
+          'profit-targets',
+          body: {'locationId': parsedLocationId, 'amount': amount},
+        ) as Map<String, dynamic>;
       } on ApiException catch (e) {
         // Jika lokasi ternyata sudah punya target di server (409), sinkronkan lalu PUT.
         if (e.statusCode == 409) {

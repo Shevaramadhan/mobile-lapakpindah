@@ -18,8 +18,9 @@ import '../services/weekly_reminder_service.dart';
 
 /// State halaman Evaluasi: lokasi, peringkat, grafik tren, target, PDF, dan pengingat mingguan.
 ///
-/// Seluruh field state dienkapsulasi sebagai private dengan getter read-only
-/// agar perubahan state selalu mengalir satu arah lewat method ViewModel (MVVM).
+/// Mengikuti prinsip KISS & MVVM: satu jalur aliran data tunggal lewat kontrak
+/// [EvaluationRepository] (berlaku seragam untuk mode lokal maupun REST API)
+/// dengan seluruh state private + getter read-only.
 class EvaluationViewModel extends ChangeNotifier {
   EvaluationViewModel({
     required this.locationsRepository,
@@ -44,9 +45,8 @@ class EvaluationViewModel extends ChangeNotifier {
   String _errorMessage = '';
   List<Location> _locations = [];
   List<ProfitTarget> _targets = [];
-  List<SessionProfit> _sessions = [];
-  List<LocationRanking> _remoteRankings = [];
-  List<ProfitPoint> _remotePoints = [];
+  List<LocationRanking> _rankings = [];
+  List<ProfitPoint> _points = [];
   String? _selectedLocationId;
   EvaluationPeriod _period = EvaluationPeriod.week;
   bool _deleting = false;
@@ -63,6 +63,8 @@ class EvaluationViewModel extends ChangeNotifier {
   String get errorMessage => _errorMessage;
   List<Location> get locations => List.unmodifiable(_locations);
   List<ProfitTarget> get targets => List.unmodifiable(_targets);
+  List<LocationRanking> get rankings => List.unmodifiable(_rankings);
+  List<ProfitPoint> get points => List.unmodifiable(_points);
   String? get selectedLocationId => _selectedLocationId;
   EvaluationPeriod get period => _period;
   bool get deleting => _deleting;
@@ -93,61 +95,46 @@ class EvaluationViewModel extends ChangeNotifier {
     return (from: start, to: end);
   }
 
-  /// Ambil ulang data setelah form target ditutup atau layar aktif kembali.
+  /// Muat ulang lokasi, peringkat, target, dan tren lokasi terpilih melalui satu alur tunggal.
   Future<void> load() async {
     final request = ++_request;
     _status = ViewStatus.loading;
     notifyListeners();
     try {
-      if (repository.isRemote) {
-        final range = _currentRange();
-        final newLocations =
-            await repository.fetchLocations() ??
-            await locationsRepository.fetchAll();
-        final newRankings = await repository.fetchRanking(
-          locations: newLocations,
+      final range = _currentRange();
+      final newLocations =
+          await repository.fetchLocations() ??
+          await locationsRepository.fetchAll();
+      final newRankings = await repository.fetchRanking(
+        locations: newLocations,
+        from: range.from,
+        to: range.to,
+      );
+      final newTargets = await targetsRepository.fetchAll();
+      if (_disposed || request != _request) return;
+
+      _locations = newLocations;
+      _rankings = newRankings;
+      _targets = newTargets;
+      if (!_locations.any((l) => l.id == _selectedLocationId)) {
+        _selectedLocationId =
+            newRankings.where((r) => r.hasSessions).firstOrNull?.locationId ??
+            _locations.firstOrNull?.id;
+      }
+
+      if (_selectedLocationId != null) {
+        final newPoints = await repository.fetchTrend(
+          locationId: _selectedLocationId!,
+          grouping: grouping,
           from: range.from,
           to: range.to,
         );
-        final newTargets = await targetsRepository.fetchAll();
         if (_disposed || request != _request) return;
-
-        _locations = newLocations;
-        _remoteRankings = newRankings;
-        _targets = newTargets;
-        if (!_locations.any((l) => l.id == _selectedLocationId)) {
-          _selectedLocationId =
-              newRankings.where((r) => r.hasSessions).firstOrNull?.locationId ??
-              _locations.firstOrNull?.id;
-        }
-
-        if (_selectedLocationId != null) {
-          final newPoints = await repository.fetchTrend(
-            locationId: _selectedLocationId!,
-            grouping: grouping,
-            from: range.from,
-            to: range.to,
-          );
-          if (_disposed || request != _request) return;
-          _remotePoints = newPoints;
-        } else {
-          _remotePoints = [];
-        }
+        _points = newPoints;
       } else {
-        final newLocations = await locationsRepository.fetchAll();
-        final newSessions = await repository.fetchSessions();
-        final newTargets = await targetsRepository.fetchAll();
-        if (_disposed || request != _request) return;
-
-        _locations = newLocations;
-        _sessions = newSessions;
-        _targets = newTargets;
-        if (!_locations.any((l) => l.id == _selectedLocationId)) {
-          _selectedLocationId = _locations.firstOrNull?.id;
-        }
+        _points = [];
       }
 
-      if (_disposed || request != _request) return;
       _status = ViewStatus.success;
       notifyListeners();
       // Sinkronkan preferensi notifikasi mingguan tanpa menahan render layar evaluasi.
@@ -177,92 +164,19 @@ class EvaluationViewModel extends ChangeNotifier {
     notifyListeners();
   }
 
-  /// Peringkat lokasi terurut dari rata-rata laba per sesi tertinggi (FR-16).
-  List<LocationRanking> get rankings {
-    if (repository.isRemote) return List.unmodifiable(_remoteRankings);
-    final items = <LocationRanking>[];
-    for (final location in _locations) {
-      final sessions = sessionsFor(location.id);
-      final totalSales = sessions.fold<int>(0, (sum, s) => sum + s.revenue);
-      final totalExpense = sessions.fold<int>(0, (sum, s) => sum + s.expense);
-      final profit = totalSales - totalExpense;
-      items.add(
-        LocationRanking(
-          locationId: location.id,
-          locationName: location.name,
-          sessionCount: sessions.length,
-          totalSales: totalSales,
-          totalExpense: totalExpense,
-          profit: profit,
-          averageProfitPerSession: sessions.isEmpty
-              ? 0
-              : profit / sessions.length,
-        ),
-      );
-    }
-    items.sort((a, b) {
-      if (a.hasSessions != b.hasSessions) return a.hasSessions ? -1 : 1;
-      final byAvg = b.averageProfitPerSession.compareTo(
-        a.averageProfitPerSession,
-      );
-      if (byAvg != 0) return byAvg;
-      return a.locationName.compareTo(b.locationName);
-    });
-    return List.unmodifiable(items);
-  }
-
-  List<SessionProfit> sessionsFor(String locationId) {
-    // Filter week/month/all hanya memilih sesi untuk analisis; target tetap per sesi.
-    final today = _now();
-    final start = switch (_period) {
-      EvaluationPeriod.week => DateTime(today.year, today.month, today.day - 6),
-      EvaluationPeriod.month => DateTime(today.year, today.month, 1),
-      EvaluationPeriod.all => DateTime(1970),
-    };
-    final end = DateTime(today.year, today.month, today.day + 1);
-    return _sessions
-        .where(
-          (s) =>
-              s.locationId == locationId &&
-              !s.date.isBefore(start) &&
-              s.date.isBefore(end),
-        )
-        .toList();
-  }
-
   /// Jumlah sesi untuk satu lokasi pada periode terpilih.
-  int sessionCountFor(String locationId) {
-    if (repository.isRemote) {
-      return _remoteRankings
-              .where((r) => r.locationId == locationId)
-              .firstOrNull
-              ?.sessionCount ??
-          0;
-    }
-    return sessionsFor(locationId).length;
-  }
-
-  /// Rata-rata laba per sesi untuk lokasi dalam periode tampilan terpilih.
-  double? averageFor(String locationId) {
-    if (repository.isRemote) {
-      final item = _remoteRankings
+  int sessionCountFor(String locationId) =>
+      _rankings
           .where((r) => r.locationId == locationId)
-          .firstOrNull;
-      if (item == null || !item.hasSessions) return null;
-      return item.averageProfitPerSession;
-    }
-    final sessions = sessionsFor(locationId);
-    // null berarti belum ada sesi, sehingga UI tidak menganggapnya laba nol.
-    if (sessions.isEmpty) return null;
-    return sessions.fold<int>(0, (sum, s) => sum + s.profit) / sessions.length;
-  }
+          .firstOrNull
+          ?.sessionCount ??
+      0;
 
-  List<ProfitPoint> get points {
-    if (repository.isRemote) return List.unmodifiable(_remotePoints);
-    return groupProfits(
-      _selectedLocationId == null ? [] : sessionsFor(_selectedLocationId!),
-      grouping,
-    );
+  /// Rata-rata laba per sesi untuk lokasi terpilih, atau `null` bila belum ada sesi.
+  double? averageFor(String locationId) {
+    final item = _rankings.where((r) => r.locationId == locationId).firstOrNull;
+    if (item == null || !item.hasSessions) return null;
+    return item.averageProfitPerSession;
   }
 
   /// Target aktif untuk lokasi yang sedang ditampilkan.
@@ -276,28 +190,24 @@ class EvaluationViewModel extends ChangeNotifier {
     return _locations.where((l) => l.id == id).firstOrNull?.name;
   }
 
-  /// Event pilihan lokasi: ranking, grafik, dan kartu target ikut berubah.
-  void selectLocation(String? id) {
+  /// Event pilihan lokasi: grafik dan kartu target ikut diperbarui.
+  Future<void> selectLocation(String? id) async {
     _selectedLocationId = id;
     notifyListeners();
-    if (repository.isRemote) {
-      _refreshTrend();
-    }
+    await _refreshTrend();
   }
 
-  /// Event filter periode; grafik mingguan mengikuti periode selain 7 hari.
-  void selectPeriod(EvaluationPeriod value) {
+  /// Event filter periode: peringkat dan grafik dimuat ulang sesuai rentang baru.
+  Future<void> selectPeriod(EvaluationPeriod value) async {
     _period = value;
     notifyListeners();
-    if (repository.isRemote) {
-      load();
-    }
+    await load();
   }
 
   Future<void> _refreshTrend() async {
     final id = _selectedLocationId;
     if (id == null) {
-      _remotePoints = [];
+      _points = [];
       notifyListeners();
       return;
     }
@@ -311,7 +221,7 @@ class EvaluationViewModel extends ChangeNotifier {
         to: range.to,
       );
       if (_disposed || reqId != _trendRequest) return;
-      _remotePoints = newPoints;
+      _points = newPoints;
       notifyListeners();
     } catch (e, st) {
       AppLogger.error(

@@ -22,16 +22,9 @@ class RemoteEvaluationRepository extends EvaluationRepository {
   @override
   Future<List<Location>> fetchLocations() async {
     final json = await _api.get('locations') as List<dynamic>;
-    return json.map((item) {
-      final map = item as Map<String, dynamic>;
-      return Location(
-        id: map['id'].toString(),
-        name: map['name'] as String,
-        note: map['note'] as String?,
-        latitude: (map['latitude'] as num?)?.toDouble(),
-        longitude: (map['longitude'] as num?)?.toDouble(),
-      );
-    }).toList();
+    return json
+        .map((item) => locationFromApiJson(item as Map<String, dynamic>))
+        .toList();
   }
 
   @override
@@ -41,12 +34,10 @@ class RemoteEvaluationRepository extends EvaluationRepository {
     DateTime? to,
   }) async {
     final query = _dateRangeQuery(from: from, to: to);
-    final json =
-        await _api.get(
-              'evaluation/ranking',
-              query: query.isEmpty ? null : query,
-            )
-            as List<dynamic>;
+    final json = await _api.get(
+      'evaluation/ranking',
+      query: query.isEmpty ? null : query,
+    ) as List<dynamic>;
     return json
         .map((e) => LocationRanking.fromJson(e as Map<String, dynamic>))
         .toList();
@@ -78,12 +69,10 @@ class RemoteEvaluationRepository extends EvaluationRepository {
     DateTime? to,
   }) async {
     final query = _dateRangeQuery(from: from, to: to);
-    final json =
-        await _api.get(
-              'evaluation/report',
-              query: query.isEmpty ? null : query,
-            )
-            as Map<String, dynamic>;
+    final json = await _api.get(
+      'evaluation/report',
+      query: query.isEmpty ? null : query,
+    ) as Map<String, dynamic>;
     return EvaluationReport.fromJson(json);
   }
 
