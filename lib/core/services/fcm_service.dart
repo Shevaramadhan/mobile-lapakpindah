@@ -6,6 +6,7 @@ import 'package:flutter/material.dart';
 
 import '../../routes/app_routes.dart';
 import '../utils/app_logger.dart';
+import 'notification_inbox_service.dart';
 
 /// Kunci navigator global untuk berpindah layar saat notifikasi FCM ditekan
 /// (Modul Praktikum 3 — dibutuhkan ketika tidak ada BuildContext aktif).
@@ -147,7 +148,7 @@ class FcmService {
   }
 
   void _listenMessages() {
-    // 1. Foreground: sistem tidak menampilkan notifikasi tray, jadi tampilkan SnackBar.
+    // 1. Foreground: sistem tidak menampilkan notifikasi tray, jadi catat ke kotak masuk & tampilkan SnackBar.
     _foregroundSubscription?.cancel();
     _foregroundSubscription = FirebaseMessaging.onMessage.listen((
       RemoteMessage message,
@@ -156,6 +157,7 @@ class FcmService {
         debugPrint('Pesan foreground: ${message.messageId}');
         debugPrint('Data pesan: ${message.data}');
       }
+      _recordMessage(message, isRead: false);
       _showInAppBanner(message);
     });
 
@@ -204,7 +206,24 @@ class FcmService {
     );
   }
 
+  void _recordMessage(RemoteMessage message, {required bool isRead}) {
+    final title = message.notification?.title ?? 'Notifikasi baru';
+    final body = message.notification?.body ?? '';
+    final type = message.data['type']?.toString().trim();
+    unawaited(
+      notificationInboxService.addNotification(
+        id: message.messageId,
+        title: title,
+        body: body,
+        type: (type != null && type.isNotEmpty) ? type : 'umum',
+        payload: message.data,
+        isRead: isRead,
+      ),
+    );
+  }
+
   void _handleMessageTap(RemoteMessage message) {
+    _recordMessage(message, isRead: true);
     handlePayload(message.data);
   }
 

@@ -3,6 +3,8 @@ import 'package:flutter_local_notifications/flutter_local_notifications.dart';
 import 'package:timezone/data/latest_all.dart' as tz_data;
 import 'package:timezone/timezone.dart' as tz;
 
+import 'notification_inbox_service.dart';
+
 /// Service notifikasi lokal untuk seluruh aplikasi.
 ///
 /// Menangani notifikasi lokal keempat modul (FR-05, FR-10, FR-15, FR-20 di PRD):
@@ -120,6 +122,17 @@ class NotificationService {
     required double total,
     required double limit,
   }) async {
+    const title = 'Batas pengeluaran tercapai!';
+    final body =
+        'Total pengeluaran di $locationName sudah mencapai Rp ${_formatRupiah(total)} dari batas Rp ${_formatRupiah(limit)}.';
+    await notificationInboxService.addNotification(
+      id: 'expense_limit_$sessionId',
+      title: title,
+      body: body,
+      type: 'batas_pengeluaran',
+      payload: {'type': 'batas_pengeluaran', 'sessionId': sessionId},
+    );
+
     if (kIsWeb) return;
     if (!_initialized) await initialize();
 
@@ -141,7 +154,7 @@ class NotificationService {
     await _plugin.show(
       notificationId,
       'Batas pengeluaran tercapai! 🚨',
-      'Total pengeluaran di $locationName sudah mencapai Rp ${_formatRupiah(total)} dari batas Rp ${_formatRupiah(limit)}.',
+      body,
       notificationDetails,
     );
   }
@@ -233,13 +246,24 @@ class NotificationService {
     required int totalSales,
     required int totalExpense,
   }) async {
+    const title = 'Selamat! Lapakmu hari ini sudah balik modal!';
+    final body =
+        'Penjualan di $locationName (Rp ${_formatRupiah(totalSales.toDouble())}) sudah melampaui pengeluaran (Rp ${_formatRupiah(totalExpense.toDouble())}).';
+    await notificationInboxService.addNotification(
+      id: 'break_even_$sessionId',
+      title: title,
+      body: body,
+      type: 'balik_modal',
+      payload: {'type': 'balik_modal', 'sessionId': sessionId},
+    );
+
     if (kIsWeb) return;
     if (!_initialized) await initialize();
 
     await _plugin.show(
       breakEvenNotificationId(sessionId),
-      'Selamat! Lapakmu hari ini sudah balik modal!',
-      'Penjualan di $locationName (Rp ${_formatRupiah(totalSales.toDouble())}) sudah melampaui pengeluaran (Rp ${_formatRupiah(totalExpense.toDouble())}).',
+      title,
+      body,
       _breakEvenDetails,
       payload: 'balik_modal:$sessionId',
     );
@@ -299,12 +323,22 @@ class NotificationService {
 
   /// Menampilkan contoh notifikasi evaluasi sekarang (untuk uji langsung di perangkat).
   Future<void> showWeeklyEvaluationPreview() async {
+    const title = 'Waktunya Evaluasi Lokasi Minggu Ini';
+    const body =
+        'Cek peringkat lokasi paling menguntungkan dan progres target laba lapak kamu di LapakPindah.';
+    await notificationInboxService.addNotification(
+      title: title,
+      body: body,
+      type: 'evaluasi',
+      payload: const {'type': 'evaluasi'},
+    );
+
     if (kIsWeb) return;
     if (!_initialized) await initialize();
     await _plugin.show(
       weeklyEvaluationNotificationId,
-      'Waktunya Evaluasi Lokasi Minggu Ini',
-      'Cek peringkat lokasi paling menguntungkan dan progres target laba lapak kamu di LapakPindah.',
+      title,
+      body,
       _weeklyEvaluationDetails,
       payload: 'evaluasi_lokasi',
     );

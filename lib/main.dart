@@ -6,6 +6,7 @@ import 'package:intl/date_symbol_data_local.dart';
 import 'package:provider/provider.dart';
 import 'package:lapakpindah/core/network/api_client.dart';
 import 'package:lapakpindah/core/services/fcm_service.dart';
+import 'package:lapakpindah/core/services/notification_inbox_service.dart';
 import 'package:lapakpindah/core/services/notification_service.dart';
 import 'package:lapakpindah/core/theme/app_theme.dart';
 import 'package:lapakpindah/core/utils/app_logger.dart';
@@ -46,6 +47,7 @@ Future<void> main() async {
     }
   }
 
+  await notificationInboxService.load();
   await NotificationService().initialize();
   // Pulihkan token JWT tersimpan sebelum runApp agar refresh Web langsung di /#/home tetap terautentikasi.
   await ApiClient.shared?.restoreToken();
