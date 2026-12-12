@@ -259,13 +259,13 @@ class HomeSkeletonView extends StatelessWidget {
                 ),
                 const SizedBox(height: 10),
 
-                // Kartu peta sesi aktif (tinggi 120px selaras dengan ActiveSessionCard)
+                // Kartu peta sesi aktif (tinggi 168px selaras dengan ActiveSessionCard)
                 const SkeletonCard(
                   padding: EdgeInsets.zero,
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.stretch,
                     children: [
-                      SkeletonBox(height: 120, borderRadius: 0),
+                      SkeletonBox(height: 168, borderRadius: 0),
                       Padding(
                         padding: EdgeInsets.symmetric(
                           horizontal: AppSpacing.md,
@@ -370,20 +370,18 @@ class HomeSkeletonView extends StatelessWidget {
                 ),
                 const SizedBox(height: 10),
 
-                // Grid 2x2 modul (selaras dengan childAspectRatio 1.95)
-                GridView.count(
-                  crossAxisCount: 2,
+                // Grid 2x2 modul (selaras dengan mainAxisExtent 94 di ModuleGrid)
+                GridView.builder(
                   shrinkWrap: true,
                   physics: const NeverScrollableScrollPhysics(),
-                  mainAxisSpacing: AppSpacing.sm,
-                  crossAxisSpacing: AppSpacing.sm,
-                  childAspectRatio: 1.95,
-                  children: const [
-                    _ModuleSkeletonTile(),
-                    _ModuleSkeletonTile(),
-                    _ModuleSkeletonTile(),
-                    _ModuleSkeletonTile(),
-                  ],
+                  itemCount: 4,
+                  gridDelegate: const SliverGridDelegateWithFixedCrossAxisCount(
+                    crossAxisCount: 2,
+                    mainAxisSpacing: AppSpacing.sm,
+                    crossAxisSpacing: AppSpacing.sm,
+                    mainAxisExtent: 94,
+                  ),
+                  itemBuilder: (_, _) => const _ModuleSkeletonTile(),
                 ),
               ],
             ),

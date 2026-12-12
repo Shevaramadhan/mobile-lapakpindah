@@ -81,14 +81,35 @@ class AppRoutes {
       );
     }
 
-    // Modul 4 — Hasil Simpan Target Laba
+    // Modul 4 — Pop-up Modal Hasil Simpan Target Laba (transparan agar latar belakang blur)
     if (settings.name == targetResult) {
       final args = settings.arguments;
-      return MaterialPageRoute<TargetResultAction>(
+      if (args is! SavedTarget) {
+        return MaterialPageRoute<TargetResultAction>(
+          settings: settings,
+          builder: (_) => NotFoundScreen(routeName: settings.name),
+        );
+      }
+      return PageRouteBuilder<TargetResultAction>(
         settings: settings,
-        builder: (_) => args is SavedTarget
-            ? TargetResultScreen(saved: args)
-            : NotFoundScreen(routeName: settings.name),
+        opaque: false,
+        barrierDismissible: false,
+        transitionDuration: const Duration(milliseconds: 220),
+        reverseTransitionDuration: const Duration(milliseconds: 160),
+        pageBuilder: (_, _, _) => TargetResultScreen(saved: args),
+        transitionsBuilder: (_, animation, _, child) {
+          final curved = CurvedAnimation(
+            parent: animation,
+            curve: Curves.easeOutCubic,
+          );
+          return FadeTransition(
+            opacity: curved,
+            child: ScaleTransition(
+              scale: Tween<double>(begin: 0.94, end: 1.0).animate(curved),
+              child: child,
+            ),
+          );
+        },
       );
     }
     return null;

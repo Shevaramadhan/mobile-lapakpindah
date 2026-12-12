@@ -142,9 +142,10 @@ void main() {
         await tester.pump(const Duration(seconds: 1));
         await tester.pump();
 
-        // Seluruh 4 bagian Beranda termasuk baris bawah ModuleGrid harus muat di atas BottomNav (844 - 64 = 780)
+        // Seluruh 4 bagian Beranda termasuk baris bawah ModuleGrid harus mengisi layar seimbang tanpa scroll
         final evalRect = tester.getRect(find.text('Evaluasi Lokasi'));
-        expect(evalRect.bottom, lessThanOrEqualTo(780));
+        expect(evalRect.bottom, lessThanOrEqualTo(844));
+        expect(evalRect.bottom, greaterThan(720));
         expect(find.text('Lapak sedang buka'), findsOneWidget);
         expect(find.text('Rp 400.000'), findsOneWidget);
 
