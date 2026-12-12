@@ -142,10 +142,11 @@ aplikasi dibuka, dan kosong lagi setiap aplikasi dijalankan ulang. Bagian **Koor
 | **Validation** | Nama: wajib, 3–50 karakter, belum dipakai lokasi lain (huruf besar/kecil dianggap sama). Catatan: opsional, maks 100. Salah → pesan merah di bawah isian, tetap di form. Repository juga menolak nama ganda (pengaman kedua) | `_validateName()`, `Validators.minLength/maxLength`, `LocationRepository.add()` |
 | **Feedback** | Daftar kosong → `EmptyView`; tombol Simpan berputar (loading); gagal → `ErrorBanner`; berhasil → SnackBar `Lokasi "…" ditambahkan` | `location_list_screen.dart`, `location_form_screen.dart` |
 | **Navigation / Result** | Berhasil → `Navigator.pop(context, lokasiBaru)` mengirim lokasi baru ke layar Daftar; Daftar menerima `result` untuk SnackBar dan menampilkan kartu baru | `_save()` → `_openAddForm()` (`if (result is Location)`) |
+| **Keluar tanpa simpan** | `PopScope`: form yang belum diubah langsung tertutup. Jika nama/catatan/koordinat sudah berbeda dari isian awal, tombol Back (Android maupun panah AppBar) memunculkan dialog **"Buang perubahan?"** (**Lanjut mengisi** / **Buang**, gaya sama dengan dialog Hapus lokasi). Saat menyimpan, Back diabaikan. Berlaku juga untuk form Ubah | `_isDirty()`, `_confirmLeave()` |
 
 File: `models/location.dart`, `repositories/location_repository.dart`, `view_models/location_view_model.dart`,
 `views/location_list_screen.dart`, `views/location_form_screen.dart`, `views/widgets/location_card.dart`.
-Test otomatis: `test/location_workflow_test.dart`.
+Test otomatis: `test/location_workflow_test.dart`, `test/location_form_pop_test.dart` (PopScope).
 
 ---
 
