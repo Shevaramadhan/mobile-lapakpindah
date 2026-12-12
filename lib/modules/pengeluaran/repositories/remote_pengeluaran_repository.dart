@@ -389,4 +389,7 @@ class RemotePengeluaranRepository implements PengeluaranRepository {
       rethrow;
     }
   }
+
+  @override
+  void resetForTesting() {}
 }

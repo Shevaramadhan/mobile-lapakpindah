@@ -12,6 +12,10 @@ import 'package:lapakpindah/modules/pengeluaran/view_models/pengeluaran_view_mod
 import 'package:lapakpindah/modules/pengeluaran/view_models/tambah_pengeluaran_view_model.dart';
 import 'package:lapakpindah/modules/pengeluaran/views/pengeluaran_screen.dart';
 import 'package:lapakpindah/modules/pengeluaran/views/tambah_pengeluaran_screen.dart';
+import 'package:lapakpindah/modules/sesi_lokasi/models/location.dart';
+import 'package:lapakpindah/modules/sesi_lokasi/repositories/location_repository.dart';
+import 'package:lapakpindah/modules/sesi_lokasi/repositories/session_repository.dart';
+import 'package:lapakpindah/modules/sesi_lokasi/view_models/session_view_model.dart';
 
 class _FakePengeluaranRepository implements PengeluaranRepository {
   _FakePengeluaranRepository({
@@ -116,6 +120,9 @@ class _FakePengeluaranRepository implements PengeluaranRepository {
 
   @override
   Future<List<LocationOption>> fetchLocations() async => const [];
+
+  @override
+  void resetForTesting() {}
 }
 
 void main() {
@@ -253,7 +260,7 @@ void main() {
       final repo = LocalPengeluaranRepository();
       final newSession = SessionInfo(
         id: 'new-session-99',
-        locationId: 'loc-cfd',
+        locationId: 'demo-cfd',
         locationName: 'CFD Jam Gadang',
         openTime: DateTime.now(),
         plannedCloseTime: DateTime.now().add(const Duration(hours: 4)),
@@ -263,7 +270,7 @@ void main() {
         newSession,
         autoApplyFixedCosts: true,
       );
-      // Di loc-cfd ada 2 template biaya tetap: Retribusi (10.000) dan Sewa tempat (50.000)
+      // Di demo-cfd ada 2 template biaya tetap: Retribusi (10.000) dan Sewa tempat (50.000)
       expect(addedCosts.length, 2);
       expect(
         addedCosts.any(
@@ -472,6 +479,111 @@ void main() {
 
       expect(find.text('Belum ada sesi berjalan'), findsWidgets);
       expect(find.byType(FloatingActionButton), findsNothing);
+    },
+  );
+
+  test(
+    'PengeluaranViewModel membaca sesi aktif dari SessionRepository Modul 1',
+    () async {
+      final lokasiRepo = LocationRepository(
+        initialLocations: const [
+          Location(
+            id: 'demo-cfd',
+            name: 'CFD Jam Gadang',
+            latitude: -0.3051,
+            longitude: 100.3694,
+          ),
+        ],
+      );
+      final sessionRepo = SessionRepository();
+      final expenseRepo = LocalPengeluaranRepository();
+      final sessionVm = SessionViewModel(
+        repository: sessionRepo,
+        expenseRepository: expenseRepo,
+      );
+      final vm = PengeluaranViewModel(
+        repository: expenseRepo,
+        sessionRepository: sessionRepo,
+        locationRepository: lokasiRepo,
+      );
+
+      await vm.loadData();
+      expect(vm.hasActiveSession, isFalse);
+
+      final locs = await vm.fetchLocations();
+      expect(locs.single.id, 'demo-cfd');
+
+      final opened = await sessionVm.openSession(
+        (await lokasiRepo.fetchAll()).single,
+        DateTime.now().add(const Duration(hours: 3)),
+      );
+      expect(opened, isNotNull);
+
+      await vm.loadData();
+      expect(vm.hasActiveSession, isTrue);
+      expect(vm.activeSessionId, opened!.id);
+      expect(vm.activeSession?.locationName, 'CFD Jam Gadang');
+      expect(vm.expenses.map((e) => e.amount), unorderedEquals([10000, 50000]));
+
+      await sessionRepo.close(opened.id, DateTime.now());
+      await vm.loadData();
+      expect(vm.hasActiveSession, isFalse);
+    },
+  );
+
+  testWidgets(
+    'PengeluaranScreen memuat ulang data saat isActive berubah menjadi true',
+    (tester) async {
+      final lokasiRepo = LocationRepository(
+        initialLocations: const [
+          Location(
+            id: 'demo-cfd',
+            name: 'CFD Jam Gadang',
+            latitude: -0.3051,
+            longitude: 100.3694,
+          ),
+        ],
+      );
+      final sessionRepo = SessionRepository();
+      final expenseRepo = LocalPengeluaranRepository();
+      final vm = PengeluaranViewModel(
+        repository: expenseRepo,
+        sessionRepository: sessionRepo,
+        locationRepository: lokasiRepo,
+      );
+
+      await tester.pumpWidget(
+        MaterialApp(
+          home: ChangeNotifierProvider.value(
+            value: vm,
+            child: const PengeluaranScreen(isActive: false),
+          ),
+        ),
+      );
+      await tester.pumpAndSettle();
+      expect(vm.hasActiveSession, isFalse);
+
+      await tester.runAsync(
+        () => sessionRepo.open(
+          locationId: 'demo-cfd',
+          plannedCloseTime: DateTime.now().add(const Duration(hours: 2)),
+        ),
+      );
+
+      await tester.pumpWidget(
+        MaterialApp(
+          home: ChangeNotifierProvider.value(
+            value: vm,
+            child: const PengeluaranScreen(isActive: true),
+          ),
+        ),
+      );
+      await tester.pump();
+      await tester.pump(const Duration(milliseconds: 600));
+      await tester.pumpAndSettle();
+
+      expect(vm.hasActiveSession, isTrue);
+      expect(find.textContaining('CFD Jam Gadang'), findsOneWidget);
     },
   );
 }

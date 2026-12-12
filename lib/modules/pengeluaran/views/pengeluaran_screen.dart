@@ -19,9 +19,14 @@ import 'package:lapakpindah/routes/app_routes.dart';
 
 /// Screen Daftar Pengeluaran (Tab Biaya, Modul 2 — MVVM).
 class PengeluaranScreen extends StatefulWidget {
-  const PengeluaranScreen({super.key, this.onNavigateToLocationTab});
+  const PengeluaranScreen({
+    super.key,
+    this.onNavigateToLocationTab,
+    this.isActive = true,
+  });
 
   final VoidCallback? onNavigateToLocationTab;
+  final bool isActive;
 
   @override
   State<PengeluaranScreen> createState() => _PengeluaranScreenState();
@@ -34,7 +39,20 @@ class _PengeluaranScreenState extends State<PengeluaranScreen> {
   @override
   void initState() {
     super.initState();
+    if (widget.isActive) _scheduleLoad();
+  }
+
+  @override
+  void didUpdateWidget(covariant PengeluaranScreen oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    if (widget.isActive && !oldWidget.isActive) {
+      _scheduleLoad();
+    }
+  }
+
+  void _scheduleLoad() {
     WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (!mounted || !widget.isActive) return;
       final vm = context.read<PengeluaranViewModel>();
       vm.loadData();
       vm.loadHistory();
@@ -271,6 +289,7 @@ class _PengeluaranScreenState extends State<PengeluaranScreen> {
 
   @override
   Widget build(BuildContext context) {
+    if (!widget.isActive) return const SizedBox.shrink();
     return Scaffold(
       appBar: AppBar(
         automaticallyImplyLeading: false,

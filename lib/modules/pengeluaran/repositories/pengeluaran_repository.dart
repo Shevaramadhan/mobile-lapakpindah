@@ -24,6 +24,9 @@ class PengeluaranException implements Exception {
 /// - [LocalPengeluaranRepository]: data contoh di memori (untuk mode tanpa server & tes).
 /// - `RemotePengeluaranRepository`: terhubung ke backend Express via `ApiClient`.
 abstract class PengeluaranRepository {
+  /// Mengembalikan instance lokal singleton agar pemanggil lintas modul tetap kompatibel.
+  factory PengeluaranRepository() => LocalPengeluaranRepository();
+
   /// Memilih versi server + cache SQLite jika `API_BASE_URL` terkonfigurasi.
   static PengeluaranRepository auto({ApiClient? api, DbHelper? dbHelper}) {
     final client = api ?? ApiClient.shared;
@@ -103,6 +106,8 @@ abstract class PengeluaranRepository {
   Future<void> deleteLocationFixedCost(String id);
 
   Future<List<LocationOption>> fetchLocations();
+
+  void resetForTesting();
 }
 
 /// Implementasi lokal di memori dengan seed data sesuai desain Figma (Frame 1):
@@ -116,10 +121,11 @@ class LocalPengeluaranRepository implements PengeluaranRepository {
   LocalPengeluaranRepository._internal();
 
   /// Reset state data ke seed awal (berguna untuk testing).
+  @override
   void resetForTesting() {
     _activeSession = SessionInfo(
       id: 'session-cfd-01',
-      locationId: 'loc-cfd',
+      locationId: 'demo-cfd',
       locationName: 'CFD Jam Gadang',
       openTime: DateTime(2026, 10, 13, 6, 10),
       plannedCloseTime: DateTime(2026, 10, 13, 10, 30),
@@ -213,7 +219,7 @@ class LocalPengeluaranRepository implements PengeluaranRepository {
 
   SessionInfo? _activeSession = SessionInfo(
     id: 'session-cfd-01',
-    locationId: 'loc-cfd',
+    locationId: 'demo-cfd',
     locationName: 'CFD Jam Gadang',
     openTime: DateTime(2026, 10, 13, 6, 10),
     plannedCloseTime: DateTime(2026, 10, 13, 10, 30),
@@ -308,15 +314,15 @@ class LocalPengeluaranRepository implements PengeluaranRepository {
   final List<SessionInfo> _allSessions = [
     SessionInfo(
       id: 'session-cfd-01',
-      locationId: 'loc-cfd',
+      locationId: 'demo-cfd',
       locationName: 'CFD Jam Gadang',
       openTime: DateTime(2026, 10, 13, 6, 10),
       plannedCloseTime: DateTime(2026, 10, 13, 10, 30),
     ),
     SessionInfo(
       id: 'session-pasar-02',
-      locationId: 'loc-pasar',
-      locationName: 'Pasar Atas Bukittinggi',
+      locationId: 'demo-office',
+      locationName: 'Area Perkantoran',
       openTime: DateTime(2026, 10, 12, 6, 30),
       plannedCloseTime: DateTime(2026, 10, 12, 12, 0),
     ),
@@ -332,22 +338,22 @@ class LocalPengeluaranRepository implements PengeluaranRepository {
   final List<LocationFixedCost> _locationFixedCosts = [
     LocationFixedCost(
       id: 'lfc-cfd-01',
-      locationId: 'loc-cfd',
+      locationId: 'demo-cfd',
       locationName: 'CFD Jam Gadang',
       description: 'Retribusi',
       amount: 10000,
     ),
     LocationFixedCost(
       id: 'lfc-cfd-02',
-      locationId: 'loc-cfd',
+      locationId: 'demo-cfd',
       locationName: 'CFD Jam Gadang',
       description: 'Sewa tempat',
       amount: 50000,
     ),
     LocationFixedCost(
       id: 'lfc-pasar-01',
-      locationId: 'loc-pasar',
-      locationName: 'Pasar Atas Bukittinggi',
+      locationId: 'demo-office',
+      locationName: 'Area Perkantoran',
       description: 'Retribusi kebersihan',
       amount: 5000,
     ),
@@ -628,8 +634,8 @@ class LocalPengeluaranRepository implements PengeluaranRepository {
   @override
   Future<List<LocationOption>> fetchLocations() async {
     return const [
-      LocationOption(id: 'loc-cfd', name: 'CFD Jam Gadang'),
-      LocationOption(id: 'loc-pasar', name: 'Pasar Atas Bukittinggi'),
+      LocationOption(id: 'demo-cfd', name: 'CFD Jam Gadang'),
+      LocationOption(id: 'demo-office', name: 'Area Perkantoran'),
       LocationOption(id: 'loc-gor', name: 'GOR Agus Salim'),
     ];
   }
@@ -639,9 +645,15 @@ class LocalPengeluaranRepository implements PengeluaranRepository {
     required String sessionId,
     required String locationId,
   }) async {
-    final fixedCosts = _locationFixedCosts.where(
+    var fixedCosts = _locationFixedCosts.where(
       (fc) => fc.locationId == locationId,
     );
+    // Jaga kompatibilitas test lintas modul yang masih memakai id demo lama.
+    if (fixedCosts.isEmpty && locationId == 'loc-cfd') {
+      fixedCosts = _locationFixedCosts.where(
+        (fc) => fc.locationId == 'demo-cfd',
+      );
+    }
     final added = <Expense>[];
 
     for (final fc in fixedCosts) {

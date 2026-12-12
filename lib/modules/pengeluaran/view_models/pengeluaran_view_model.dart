@@ -11,16 +11,23 @@ import 'package:lapakpindah/modules/pengeluaran/models/location_fixed_cost.dart'
 import 'package:lapakpindah/modules/pengeluaran/models/session_info.dart';
 import 'package:lapakpindah/modules/pengeluaran/repositories/pengeluaran_repository.dart';
 import 'package:lapakpindah/modules/pengeluaran/repositories/remote_pengeluaran_repository.dart';
+import 'package:lapakpindah/modules/sesi_lokasi/repositories/location_repository.dart';
+import 'package:lapakpindah/modules/sesi_lokasi/repositories/session_repository.dart';
 
 /// ViewModel DAFTAR Pengeluaran (M3: MVVM, Modul 2).
 ///
 /// Seluruh state dienkapsulasi sebagai field private dengan getter read-only,
 /// dilengkapi guard [_disposed] dan counter request untuk mencegah race condition.
 class PengeluaranViewModel extends ChangeNotifier {
-  PengeluaranViewModel({PengeluaranRepository? repository})
-    : _repository = repository ?? PengeluaranRepository.auto();
+  PengeluaranViewModel({
+    PengeluaranRepository? repository,
+    this._sessionRepository,
+    this._locationRepository,
+  }) : _repository = repository ?? PengeluaranRepository.auto();
 
   final PengeluaranRepository _repository;
+  final SessionRepository? _sessionRepository;
+  final LocationRepository? _locationRepository;
 
   // ── State private ──
   ViewStatus _status = ViewStatus.loading;
@@ -95,13 +102,31 @@ class PengeluaranViewModel extends ChangeNotifier {
 
   // ── Memuat data layar (Frame 1 / 11) ──
 
+  Future<SessionInfo?> _resolveActiveSession() async {
+    if (_sessionRepository != null &&
+        _repository is! RemotePengeluaranRepository) {
+      final active = await _sessionRepository.fetchActive();
+      if (active == null) return null;
+      final locationName =
+          _locationRepository?.findById(active.locationId)?.name ?? 'Lokasi';
+      return SessionInfo(
+        id: active.id,
+        locationId: active.locationId,
+        locationName: locationName,
+        openTime: active.openTime,
+        plannedCloseTime: active.plannedCloseTime,
+      );
+    }
+    return _repository.getActiveSession();
+  }
+
   Future<void> loadData() async {
     final request = ++_loadRequest;
     _status = ViewStatus.loading;
     _safeNotify();
 
     try {
-      final session = await _repository.getActiveSession();
+      final session = await _resolveActiveSession();
       if (_disposed || request != _loadRequest) return;
 
       if (session == null) {
@@ -395,7 +420,16 @@ class PengeluaranViewModel extends ChangeNotifier {
     }
   }
 
-  Future<List<LocationOption>> fetchLocations() => _repository.fetchLocations();
+  Future<List<LocationOption>> fetchLocations() async {
+    if (_locationRepository != null &&
+        _repository is! RemotePengeluaranRepository) {
+      final locations = await _locationRepository.fetchAll();
+      return locations
+          .map((loc) => LocationOption(id: loc.id, name: loc.name))
+          .toList();
+    }
+    return _repository.fetchLocations();
+  }
 
   Future<bool> addFixedCost({
     required String locationId,
