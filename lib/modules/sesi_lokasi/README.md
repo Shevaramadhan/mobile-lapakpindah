@@ -34,6 +34,9 @@ sesi_lokasi/
  ┣ repositories/
  ┃ ┣ location_repository.dart
  ┃ ┗ session_repository.dart        (dipakai bersama semua modul)
+ ┣ services/
+ ┃ ┣ maps_service.dart              (FR-04 Rute Google Maps)
+ ┃ ┗ session_reminder_service.dart  (FR-05 pengingat jam tutup)
  ┣ view_models/
  ┃ ┣ location_view_model.dart
  ┃ ┗ session_view_model.dart
@@ -78,7 +81,19 @@ ada sesi contoh di CFD Jam Gadang; `--dart-define=LAPAK_DEMO=false` untuk mulai 
 | **Feedback** | Gagal → `ErrorBanner` di lembar; berhasil → SnackBar, banner "Sesi aktif", chip "Sedang buka" | `ActiveSessionBanner`, `LocationCard` |
 | **Result** | Lembar ditutup dengan `Navigator.pop(context, sesi)`; tutup lapak lewat banner/Detail/Beranda; koreksi jam lewat pensil di Riwayat Sesi. Detail Lokasi menampilkan riwayat sesi lokasi itu saja; Riwayat Sesi (tab Lokasi) berisi semua lokasi dengan filter rentang tanggal (kalender berbahasa Indonesia, `pickDateRange`) dan filter lokasi | `showCloseSessionSheet()`, `showEditSessionSheet()` |
 
-Test otomatis: `test/session_workflow_test.dart`. FR-05 (notifikasi jam tutup) menyusul.
+Test otomatis: `test/session_workflow_test.dart`.
+
+## Notifikasi pengingat jam tutup (FR-05)
+| Tahap | Yang terjadi | Kode |
+|---|---|---|
+| **Event** | Buka lapak berhasil / tutup lapak berhasil (dari Detail, banner, Beranda, atau Riwayat) | `SessionViewModel.openSession()` / `closeSession()` |
+| **Proses** | Buka → notifikasi lokal dijadwalkan tepat pada rencana jam tutup: *"Waktunya tutup lapak! Jangan lupa akhiri sesi jualanmu di [lokasi]."* Tutup → jadwal sesi itu dibatalkan, jadi tidak berbunyi setelah lapak tutup | `services/session_reminder_service.dart` → `NotificationService.scheduleSessionCloseReminder()` / `cancelSessionCloseReminder()` (core) |
+| **Validation** | Pengingat hanya dijadwalkan/dibatalkan setelah sesi benar-benar tersimpan; jam tutup yang sudah lewat dilewati oleh core | `SessionViewModel._runReminder()` |
+| **Feedback** | Notifikasi muncul tanpa internet (NFR-04). Kalau penjadwalan gagal (mis. izin notifikasi ditolak), sesi tetap tersimpan dan kegagalan hanya dicatat di log | `AppLogger.error(tag: 'sesi')` |
+
+`SessionReminderService` dipisah dari ViewModel (pola sama dengan pengingat mingguan Modul 4),
+jadi di test bisa diganti versi palsu. Mengetuk notifikasi belum membuka layar tertentu
+(`_onNotificationTap` di core masih TODO). Test: `test/session_reminder_test.dart`.
 
 ## Ubah & hapus lokasi (FR-01)
 | Tahap | Yang terjadi | Kode |

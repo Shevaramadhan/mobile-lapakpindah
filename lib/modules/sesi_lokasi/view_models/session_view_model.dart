@@ -1,22 +1,28 @@
 import 'package:flutter/foundation.dart';
+import 'package:lapakpindah/core/utils/app_logger.dart';
 import 'package:lapakpindah/core/utils/view_status.dart';
 import 'package:lapakpindah/modules/pengeluaran/repositories/pengeluaran_repository.dart';
 import 'package:lapakpindah/modules/sesi_lokasi/models/location.dart';
 import 'package:lapakpindah/modules/sesi_lokasi/models/sales_session.dart';
 import 'package:lapakpindah/modules/sesi_lokasi/repositories/session_repository.dart';
+import 'package:lapakpindah/modules/sesi_lokasi/services/session_reminder_service.dart';
 
 /// State sesi jualan (FR-03): buka lapak, tutup lapak, koreksi jam, riwayat.
 class SessionViewModel extends ChangeNotifier {
   // ── Sumber data ──
   // PengeluaranRepository (Modul 2) dipakai untuk mencatat biaya tetap lokasi
   // secara otomatis saat lapak dibuka (FR-08).
+  // SessionReminderService menjadwalkan notifikasi jam tutup (FR-05).
   SessionViewModel({
     SessionRepository? repository,
     PengeluaranRepository? expenseRepository,
+    SessionReminderService? reminderService,
   }) : _repository = repository ?? SessionRepository(),
-       _expenseRepository = expenseRepository ?? PengeluaranRepository();
+       _expenseRepository = expenseRepository ?? PengeluaranRepository(),
+       _reminders = reminderService ?? DefaultSessionReminderService();
   final SessionRepository _repository;
   final PengeluaranRepository _expenseRepository;
+  final SessionReminderService _reminders;
 
   // ── State daftar sesi ──
   ViewStatus _status = ViewStatus.loading;
@@ -93,8 +99,8 @@ class SessionViewModel extends ChangeNotifier {
   Future<SalesSession?> openSession(
     Location location,
     DateTime plannedCloseTime,
-  ) {
-    return _save(() async {
+  ) async {
+    final opened = await _save(() async {
       // Pengaman kedua (lembar Buka Lapak juga mengunci tombolnya)
       if (!location.hasCoordinate) {
         throw const SessionException(needsCoordinateMessage);
@@ -110,6 +116,14 @@ class SessionViewModel extends ChangeNotifier {
       );
       return session;
     });
+    // FR-05: pengingat dijadwalkan setelah sesi benar-benar tersimpan.
+    if (opened != null) {
+      await _runReminder(
+        'menjadwalkan',
+        () => _reminders.scheduleCloseReminder(opened, location.name),
+      );
+    }
+    return opened;
   }
 
   // ── Tutup lapak ──
@@ -118,14 +132,40 @@ class SessionViewModel extends ChangeNotifier {
     SalesSession session, {
     required DateTime openTime,
     required DateTime closeTime,
-  }) {
-    return _save(() async {
+  }) async {
+    final closed = await _save(() async {
       // Jam buka ikut dikirim karena bisa dikoreksi di lembar Tutup Lapak.
       if (openTime != session.openTime) {
         await _repository.correctTimes(session.id, openTime: openTime);
       }
       return _repository.close(session.id, closeTime);
     });
+    // FR-05: lapak sudah tutup, jadi pengingatnya tidak perlu berbunyi lagi.
+    if (closed != null) {
+      await _runReminder(
+        'membatalkan',
+        () => _reminders.cancelCloseReminder(closed.id),
+      );
+    }
+    return closed;
+  }
+
+  /// Notifikasi hanya pelengkap: kalau gagal (misalnya izin ditolak),
+  /// sesi tetap tersimpan dan kegagalannya cukup dicatat di log.
+  Future<void> _runReminder(
+    String action,
+    Future<void> Function() reminder,
+  ) async {
+    try {
+      await reminder();
+    } catch (e, stackTrace) {
+      AppLogger.error(
+        'Gagal $action pengingat tutup lapak',
+        tag: 'sesi',
+        error: e,
+        stackTrace: stackTrace,
+      );
+    }
   }
 
   // ── Koreksi jam dari Riwayat Sesi ──
