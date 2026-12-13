@@ -10,8 +10,9 @@ import 'package:lapakpindah/core/utils/view_status.dart';
 import 'package:lapakpindah/modules/penjualan/models/product.dart';
 import 'package:lapakpindah/modules/penjualan/models/sale.dart';
 import 'package:lapakpindah/modules/penjualan/view_models/sale_view_model.dart';
+import 'package:lapakpindah/modules/penjualan/views/widgets/sale_feedback.dart';
 
-/// Menampilkan transaksi yang tersimpan pada sesi demo, lengkap dengan
+/// Menampilkan transaksi yang tersimpan pada sesi aktif, lengkap dengan
 /// total penjualan sesi serta aksi ubah jumlah dan hapus (FR-12).
 /// Data diperoleh dari SaleViewModel, bukan dibuat di View.
 class SaleHistoryScreen extends StatelessWidget {
@@ -25,7 +26,8 @@ class SaleHistoryScreen extends StatelessWidget {
     if (newQuantity == null || !context.mounted) return;
 
     final vm = context.read<SaleViewModel>();
-    final ok = vm.updateSaleQuantity(id: sale.id, quantity: newQuantity);
+    final ok = await vm.updateSaleQuantity(id: sale.id, quantity: newQuantity);
+    if (!context.mounted) return;
     _showMessage(
       context,
       ok ? vm.successMessage : vm.errorMessage,
@@ -54,7 +56,8 @@ class SaleHistoryScreen extends StatelessWidget {
     if (confirmed != true || !context.mounted) return;
 
     final vm = context.read<SaleViewModel>();
-    final ok = vm.deleteSale(sale.id);
+    final ok = await vm.deleteSale(sale.id);
+    if (!context.mounted) return;
     _showMessage(
       context,
       ok ? vm.successMessage : vm.errorMessage,
@@ -63,12 +66,10 @@ class SaleHistoryScreen extends StatelessWidget {
   }
 
   void _showMessage(BuildContext context, String? message, {required bool isSuccess}) {
-    ScaffoldMessenger.of(context).hideCurrentSnackBar();
-    ScaffoldMessenger.of(context).showSnackBar(
-      SnackBar(
-        content: Text(message ?? 'Proses tidak dapat diselesaikan.'),
-        backgroundColor: isSuccess ? AppColors.success : AppColors.error,
-      ),
+    SaleFeedback.show(
+      context,
+      message: message ?? 'Proses tidak dapat diselesaikan.',
+      isError: !isSuccess,
     );
   }
 
@@ -109,12 +110,12 @@ class SaleHistoryScreen extends StatelessWidget {
             padding: const EdgeInsets.all(AppSpacing.lg),
             children: [
               Text(
-                'Lokasi: ${SaleViewModel.demoLocationName}',
+                'Lokasi: ${vm.locationName}',
                 style: AppTextStyles.titleSmall(),
               ),
               const SizedBox(height: AppSpacing.xs),
               Text(
-                'Sesi #${SaleViewModel.demoSessionId} · ${sales.length} transaksi',
+                '${vm.sessionLabel} · ${sales.length} transaksi',
                 style: AppTextStyles.bodySmall(),
               ),
               const SizedBox(height: AppSpacing.md),

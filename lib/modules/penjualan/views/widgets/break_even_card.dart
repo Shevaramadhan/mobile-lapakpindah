@@ -10,17 +10,37 @@ class BreakEvenCard extends StatelessWidget {
   final int totalSales;
   final int totalExpense;
   final int balance;
+  final bool hasActiveSession;
 
   const BreakEvenCard({
     super.key,
     required this.totalSales,
     required this.totalExpense,
     required this.balance,
+    this.hasActiveSession = true,
   });
 
   @override
   Widget build(BuildContext context) {
     final isProfit = balance >= 0;
+    if (!hasActiveSession) {
+      return Container(
+        padding: const EdgeInsets.all(AppSpacing.lg),
+        decoration: BoxDecoration(
+          color: AppColors.surfaceCard,
+          border: Border.all(color: AppColors.inputBorder),
+          borderRadius: BorderRadius.circular(AppSpacing.borderRadiusCard),
+        ),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Text('Ringkasan Sesi', style: AppTextStyles.titleSmall()),
+            const SizedBox(height: AppSpacing.sm),
+            Text('Ringkasan penjualan dan balik modal akan tersedia setelah sesi jualan dibuka.', style: AppTextStyles.bodySmall()),
+          ],
+        ),
+      );
+    }
     final color = isProfit ? AppColors.success : AppColors.error;
     final statusText = isProfit
         ? (balance == 0
@@ -58,7 +78,7 @@ class BreakEvenCard extends StatelessWidget {
           ),
           const SizedBox(height: AppSpacing.sm),
           Text(
-            'Pengeluaran masih data demo, menunggu terhubung ke Modul 2.',
+            'Perhitungan menggunakan total pengeluaran pada sesi aktif.',
             style: AppTextStyles.bodySmall(),
           ),
         ],
