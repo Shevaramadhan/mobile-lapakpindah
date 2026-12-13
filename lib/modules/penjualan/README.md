@@ -49,7 +49,13 @@ Nama file di atas hanya usulan; silakan disesuaikan pemilik modul, asalkan tetap
 ## Hubungan dengan modul lain
 - **Membutuhkan Modul 1:** sesi aktif (`session_id`) dan lokasinya (`location_id`, untuk harga khusus).
   Jika belum ada sesi aktif, pencatatan penjualan dinonaktifkan.
-- **Membutuhkan Modul 2:** total pengeluaran sesi untuk FR-14 dan FR-15.
+- **Membutuhkan Modul 2:** total pengeluaran sesi untuk FR-14 dan FR-15. SaleViewModel menerima repository pengeluaran yang sama dengan Modul 2.
+
+## Integrasi implementasi
+- Sesi aktif dan lokasi dibaca dari `SessionRepository` dan `LocationRepository` Modul 1; form penjualan dikunci jika tidak ada sesi aktif.
+- Total pengeluaran dihitung dari daftar pengeluaran aktual pada sesi yang sama melalui `PengeluaranRepository` Modul 2.
+- Notifikasi FR-15 dipicu ketika total penjualan pertama kali mencapai/melewati pengeluaran sesi; penanda per sesi disimpan melalui `SharedPreferences` agar tidak berulang setelah aplikasi dibuka ulang.
+- **Batasan penyimpanan saat ini:** repository produk, harga khusus, dan penjualan masih in-memory. Migrasi ketiga entitas tersebut ke SQLite tetap menjadi pekerjaan lanjutan; serialisasi `toMap/fromMap` tersedia pada model.
 - **Dipakai oleh** Modul 4 (laba per lokasi) dan Beranda (total penjualan, status balik modal).
 
 ---

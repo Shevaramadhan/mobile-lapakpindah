@@ -1,9 +1,9 @@
 /// Harga khusus sebuah produk di lokasi tertentu (FR-13).
-/// Jika tidak ada data untuk lokasi tersebut, produk memakai harga normal.
+/// ID lokasi mengikuti model Modul 1 (String); tanpa harga khusus, harga normal dipakai.
 class LocationPrice {
   final int id;
   final int productId;
-  final int locationId;
+  final String locationId;
   final int price;
 
   const LocationPrice({
@@ -23,7 +23,7 @@ class LocationPrice {
   factory LocationPrice.fromMap(Map<String, Object?> map) => LocationPrice(
         id: map['id'] as int,
         productId: map['product_id'] as int,
-        locationId: map['location_id'] as int,
+        locationId: map['location_id'].toString(),
         price: map['price'] as int,
       );
 

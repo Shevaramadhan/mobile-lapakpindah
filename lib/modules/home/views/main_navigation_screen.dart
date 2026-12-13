@@ -7,6 +7,7 @@ import 'package:lapakpindah/modules/auth/view_models/auth_view_model.dart';
 import 'package:lapakpindah/modules/home/views/home_screen.dart';
 import 'package:lapakpindah/modules/sesi_lokasi/views/location_list_screen.dart';
 import 'package:lapakpindah/modules/pengeluaran/views/pengeluaran_screen.dart';
+import 'package:lapakpindah/modules/penjualan/view_models/sale_view_model.dart';
 import 'package:lapakpindah/modules/penjualan/views/sale_screen.dart';
 import 'package:lapakpindah/modules/evaluasi_lokasi/views/evaluation_screen.dart';
 import 'package:lapakpindah/routes/app_routes.dart';
@@ -111,7 +112,20 @@ class _MainNavigationScreenState extends State<MainNavigationScreen> {
     fcmService.clearRequestedTab();
   }
 
-  void _onTabSelected(int index) => setState(() => _currentIndex = index);
+  void _onTabSelected(int index) {
+    final previous = _currentIndex;
+    setState(() => _currentIndex = index);
+    if (index == 3 && previous != 3) {
+      WidgetsBinding.instance.addPostFrameCallback((_) {
+        if (!mounted) return;
+        try {
+          context.read<SaleViewModel>().refreshSessionData();
+        } on ProviderNotFoundException {
+          // Abaikan di lingkungan widget test terisolasi.
+        }
+      });
+    }
+  }
 
   @override
   Widget build(BuildContext context) {
@@ -122,10 +136,16 @@ class _MainNavigationScreenState extends State<MainNavigationScreen> {
       children: [
         // isActive: tab dimuat ulang saat dibuka lagi, karena sesi jualan
         // (Modul 1) bisa dibuka/ditutup dari tab lain.
-        HomeScreen(onNavigateToTab: _onTabSelected, isActive: _currentIndex == 0),
-        LocationListScreen(isActive: _currentIndex == 1), // Modul 1: Daftar Lokasi
+        HomeScreen(
+          onNavigateToTab: _onTabSelected,
+          isActive: _currentIndex == 0,
+        ),
+        LocationListScreen(
+          isActive: _currentIndex == 1,
+        ), // Modul 1: Daftar Lokasi
         PengeluaranScreen(
           onNavigateToLocationTab: () => _onTabSelected(1),
+          isActive: _currentIndex == 2,
         ), // Modul 2: Daftar Pengeluaran
         const SaleScreen(), // Modul 3: Pencatatan Penjualan
         EvaluationScreen(isActive: _currentIndex == 4), // Modul 4: Evaluasi

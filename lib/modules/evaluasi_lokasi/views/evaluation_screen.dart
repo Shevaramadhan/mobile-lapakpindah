@@ -5,6 +5,7 @@ import 'package:provider/provider.dart';
 import '../../../core/theme/app_spacing.dart';
 import '../../../core/utils/view_status.dart';
 import '../../../core/widgets/notification_bell_button.dart';
+import '../../../core/widgets/profile_sheet.dart';
 import '../../../core/widgets/skeleton_widgets.dart';
 import '../../../core/widgets/state_views.dart';
 import '../../../routes/app_routes.dart';
@@ -160,36 +161,6 @@ class _EvaluationScreenState extends State<EvaluationScreen> {
   }
 
   /// Aksi keluar dari menu profil di AppBar (seragam dengan HomeScreen).
-  Future<void> _logout() async {
-    AuthViewModel? auth;
-    try {
-      auth = context.read<AuthViewModel>();
-    } on ProviderNotFoundException {
-      return;
-    }
-    final confirmed = await showDialog<bool>(
-      context: context,
-      builder: (ctx) => AlertDialog(
-        title: const Text('Keluar'),
-        content: const Text('Yakin ingin keluar dari akun ini?'),
-        actions: [
-          TextButton(
-            onPressed: () => Navigator.pop(ctx, false),
-            child: const Text('Batal'),
-          ),
-          FilledButton(
-            onPressed: () => Navigator.pop(ctx, true),
-            child: const Text('Keluar'),
-          ),
-        ],
-      ),
-    );
-    if (!mounted || confirmed != true) return;
-    await auth.logout();
-    if (!mounted) return;
-    Navigator.pushNamedAndRemoveUntil(context, AppRoutes.login, (_) => false);
-  }
-
   String _greetingName(BuildContext context) {
     try {
       final name = context.watch<AuthViewModel>().user?.displayName.trim();
@@ -204,7 +175,6 @@ class _EvaluationScreenState extends State<EvaluationScreen> {
   Widget build(BuildContext context) {
     if (!widget.isActive) return const SizedBox.shrink();
     final vm = context.watch<EvaluationViewModel>();
-    final colorScheme = Theme.of(context).colorScheme;
     final textTheme = Theme.of(context).textTheme;
     final displayName = _greetingName(context);
 
@@ -219,32 +189,12 @@ class _EvaluationScreenState extends State<EvaluationScreen> {
             Text('LapakPindah', style: textTheme.titleMedium),
           ],
         ),
-        actions: [
-          const NotificationBellButton(size: 36),
-          const SizedBox(width: AppSpacing.xs),
-          PopupMenuButton<String>(
-            tooltip: 'Profil',
-            onSelected: (value) {
-              if (value == 'logout') _logout();
-            },
-            itemBuilder: (_) => const [
-              PopupMenuItem(value: 'logout', child: Text('Keluar')),
-            ],
-            child: Padding(
-              padding: const EdgeInsets.only(right: AppSpacing.lg),
-              child: Container(
-                width: 36,
-                height: 36,
-                decoration: BoxDecoration(
-                  color: colorScheme.surfaceContainer,
-                  shape: BoxShape.circle,
-                  border: Border.all(color: colorScheme.outlineVariant),
-                ),
-                child: const Center(
-                  child: EvaluationAsset('dashboard_profile_figma'),
-                ),
-              ),
-            ),
+        actions: const [
+          NotificationBellButton(size: 36),
+          SizedBox(width: AppSpacing.xs),
+          ProfileAvatarButton(
+            size: 36,
+            icon: EvaluationAsset('dashboard_profile_figma'),
           ),
         ],
       ),

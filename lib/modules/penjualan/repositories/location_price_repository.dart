@@ -1,32 +1,23 @@
 import 'package:lapakpindah/modules/penjualan/models/location_price.dart';
 
-/// Penyimpanan harga khusus produk per lokasi (FR-13).
-/// Sementara disimpan di memori, sama seperti repository lain di Modul 3.
+/// Penyimpanan harga khusus produk per lokasi (FR-13), terisolasi per instance.
 class LocationPriceRepository {
-  static final List<LocationPrice> _prices = [];
-  static int _nextId = 1;
+  final List<LocationPrice> _prices = [];
+  int _nextId = 1;
 
-  /// Harga khusus produk di lokasi tersebut, atau null jika tidak ada.
-  int? getPrice({required int productId, required int locationId}) {
-    for (final p in _prices) {
-      if (p.productId == productId && p.locationId == locationId) {
-        return p.price;
+  int? getPrice({required int productId, required String locationId}) {
+    for (final price in _prices) {
+      if (price.productId == productId && price.locationId == locationId) {
+        return price.price;
       }
     }
     return null;
   }
 
-  /// Menambah atau memperbarui harga khusus.
-  LocationPrice setPrice({
-    required int productId,
-    required int locationId,
-    required int price,
-  }) {
-    if (price <= 0) {
-      throw ArgumentError('Harga khusus harus lebih dari Rp0.');
-    }
+  LocationPrice setPrice({required int productId, required String locationId, required int price}) {
+    if (price <= 0) throw ArgumentError('Harga khusus harus lebih dari Rp0.');
     final index = _prices.indexWhere(
-      (p) => p.productId == productId && p.locationId == locationId,
+      (item) => item.productId == productId && item.locationId == locationId,
     );
     if (index >= 0) {
       return _prices[index] = _prices[index].copyWith(price: price);
@@ -41,10 +32,9 @@ class LocationPriceRepository {
     return created;
   }
 
-  /// Menghapus harga khusus agar produk kembali memakai harga normal.
-  void removePrice({required int productId, required int locationId}) {
+  void removePrice({required int productId, required String locationId}) {
     _prices.removeWhere(
-      (p) => p.productId == productId && p.locationId == locationId,
+      (item) => item.productId == productId && item.locationId == locationId,
     );
   }
 }

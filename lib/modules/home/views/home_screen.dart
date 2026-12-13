@@ -1,10 +1,9 @@
-import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 import 'package:lapakpindah/core/theme/app_spacing.dart';
 import 'package:lapakpindah/core/utils/view_status.dart';
-import 'package:lapakpindah/core/widgets/fcm_registration_card.dart';
 import 'package:lapakpindah/core/widgets/notification_bell_button.dart';
+import 'package:lapakpindah/core/widgets/profile_sheet.dart';
 import 'package:lapakpindah/core/widgets/skeleton_widgets.dart';
 import 'package:lapakpindah/core/widgets/state_views.dart';
 import 'package:lapakpindah/modules/auth/view_models/auth_view_model.dart';
@@ -40,9 +39,6 @@ class HomeScreen extends StatefulWidget {
 }
 
 class _HomeScreenState extends State<HomeScreen> {
-  /// true = data Beranda sengaja dibuat gagal (untuk menguji ErrorView).
-  bool _simulateError = false;
-
   @override
   void initState() {
     super.initState();
@@ -60,110 +56,7 @@ class _HomeScreenState extends State<HomeScreen> {
   }
 
   Future<void> _loadDashboard() {
-    return context.read<HomeViewModel>().loadDashboard(
-      simulateError: _simulateError,
-    );
-  }
-
-  // ── Aksi: menu profil ──
-  void _onProfileMenuSelected(String value) {
-    if (value == 'onboarding') {
-      Navigator.pushNamed(context, AppRoutes.onboarding, arguments: true);
-    } else if (value == 'fcm') {
-      _showFcmDialog();
-    } else if (value == 'error') {
-      setState(() => _simulateError = !_simulateError);
-      _loadDashboard();
-    } else if (value == 'logout') {
-      _logout();
-    }
-  }
-
-  /// Menampilkan dialog Status Perangkat FCM & salin FID tanpa memenuhi Beranda.
-  void _showFcmDialog() {
-    showDialog<void>(
-      context: context,
-      builder: (dialogContext) => Dialog(
-        insetPadding: const EdgeInsets.symmetric(
-          horizontal: AppSpacing.lg,
-          vertical: AppSpacing.xl,
-        ),
-        child: ConstrainedBox(
-          constraints: const BoxConstraints(maxWidth: 440),
-          child: SingleChildScrollView(
-            child: Column(
-              mainAxisSize: MainAxisSize.min,
-              crossAxisAlignment: CrossAxisAlignment.stretch,
-              children: [
-                const FcmRegistrationCard(initiallyExpanded: true),
-                Padding(
-                  padding: const EdgeInsets.fromLTRB(
-                    AppSpacing.md,
-                    0,
-                    AppSpacing.md,
-                    AppSpacing.sm,
-                  ),
-                  child: Align(
-                    alignment: Alignment.centerRight,
-                    child: TextButton(
-                      onPressed: () => Navigator.pop(dialogContext),
-                      child: const Text('Tutup'),
-                    ),
-                  ),
-                ),
-              ],
-            ),
-          ),
-        ),
-      ),
-    );
-  }
-
-  // ── Dialog konfirmasi (dipakai oleh Keluar) ──
-
-  /// Menampilkan dialog Ya/Batal. Mengembalikan true jika pengguna
-  /// menekan tombol [confirmLabel]. Dialog mengembalikan nilai lewat
-  /// Navigator.pop(context, hasil) (M4: Returning Data).
-  Future<bool> _confirm({
-    required String title,
-    required String message,
-    required String confirmLabel,
-  }) async {
-    final result = await showDialog<bool>(
-      context: context,
-      builder: (dialogContext) => AlertDialog(
-        title: Text(title),
-        content: Text(message),
-        actions: [
-          TextButton(
-            onPressed: () => Navigator.pop(dialogContext, false),
-            child: const Text('Batal'),
-          ),
-          FilledButton(
-            onPressed: () => Navigator.pop(dialogContext, true),
-            child: Text(confirmLabel),
-          ),
-        ],
-      ),
-    );
-    // null = dialog ditutup tanpa memilih (misal ketuk di luar dialog)
-    return result ?? false;
-  }
-
-  // ── Aksi: keluar akun ──
-  Future<void> _logout() async {
-    final confirmed = await _confirm(
-      title: 'Keluar',
-      message: 'Yakin ingin keluar dari akun ini?',
-      confirmLabel: 'Keluar',
-    );
-    if (!confirmed || !mounted) return;
-
-    await context.read<AuthViewModel>().logout();
-    if (!mounted) return;
-
-    // Kembali ke Login dan hapus semua layar sebelumnya dari stack
-    Navigator.pushNamedAndRemoveUntil(context, AppRoutes.login, (_) => false);
+    return context.read<HomeViewModel>().loadDashboard();
   }
 
   // ── Aksi: tutup lapak ──
@@ -236,50 +129,15 @@ class _HomeScreenState extends State<HomeScreen> {
             size: 22,
           ),
           const SizedBox(width: AppSpacing.sm),
-          const Text('LapakPindah'),
+          const Flexible(
+            child: Text('LapakPindah', overflow: TextOverflow.ellipsis),
+          ),
         ],
       ),
-      actions: [
-        const NotificationBellButton(size: 40),
-        const SizedBox(width: AppSpacing.xs),
-        PopupMenuButton<String>(
-          tooltip: 'Profil',
-          onSelected: _onProfileMenuSelected,
-          itemBuilder: (context) => [
-            const PopupMenuItem(
-              value: 'onboarding',
-              child: Text('Lihat Panduan Aplikasi'),
-            ),
-            const PopupMenuItem(
-              value: 'fcm',
-              child: Text('Status Perangkat FCM'),
-            ),
-            if (kDebugMode)
-              CheckedPopupMenuItem(
-                value: 'error',
-                checked: _simulateError,
-                child: const Text('Simulasikan error'),
-              ),
-            const PopupMenuItem(value: 'logout', child: Text('Keluar')),
-          ],
-          // Avatar bulat bergaris seperti desain
-          child: Padding(
-            padding: const EdgeInsets.only(right: AppSpacing.lg),
-            child: Container(
-              width: 40,
-              height: 40,
-              decoration: BoxDecoration(
-                color: colorScheme.surfaceContainer,
-                shape: BoxShape.circle,
-                border: Border.all(color: colorScheme.outlineVariant),
-              ),
-              child: Icon(
-                Icons.person_outline,
-                color: colorScheme.onSurfaceVariant,
-              ),
-            ),
-          ),
-        ),
+      actions: const [
+        NotificationBellButton(size: 40),
+        SizedBox(width: AppSpacing.xs),
+        ProfileAvatarButton(size: 40),
       ],
     );
   }

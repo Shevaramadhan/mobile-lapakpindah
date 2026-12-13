@@ -169,7 +169,13 @@ class _LapakPindahAppState extends State<LapakPindahApp> {
             locationRepository: _locations,
           ),
         ),
-        ChangeNotifierProvider(create: (_) => SaleViewModel()),
+        ChangeNotifierProvider(
+          create: (_) => SaleViewModel(
+            sessionRepository: _sessions,
+            locationRepository: _locations,
+            expenseRepository: _expenses,
+          ),
+        ),
         ChangeNotifierProvider(
           create: (_) => EvaluationViewModel(
             locationsRepository: _locations,
