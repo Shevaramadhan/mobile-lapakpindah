@@ -32,8 +32,12 @@ sesi_lokasi/
  ┃ ┣ location.dart
  ┃ ┗ sales_session.dart             (FR-03)
  ┣ repositories/
- ┃ ┣ location_repository.dart
- ┃ ┗ session_repository.dart        (dipakai bersama semua modul)
+ ┃ ┣ location_repository.dart       (versi lokal + LocationRepository.auto)
+ ┃ ┣ remote_location_repository.dart (versi server, REST API)
+ ┃ ┣ sqlite_location_cache.dart     (salinan lokasi di SQLite, offline)
+ ┃ ┣ session_repository.dart        (dipakai bersama semua modul; versi lokal + .auto)
+ ┃ ┣ remote_session_repository.dart (versi server sesi, REST API)
+ ┃ ┗ sqlite_session_cache.dart      (salinan sesi di SQLite, offline)
  ┣ services/
  ┃ ┣ maps_service.dart              (FR-04 Rute Google Maps)
  ┃ ┗ session_reminder_service.dart  (FR-05 pengingat jam tutup)
@@ -107,6 +111,43 @@ Repository lokasi tidak mengenal sesi (aturan MVVM), jadi aturan "lokasi bersesi
 dihapus" digabung di layar/ViewModel. Nanti di SQLite/MySQL dijaga juga oleh foreign key (`409`).
 Test: `test/location_edit_delete_test.dart`.
 
+## Lokasi di server + cache SQLite (dual-mode)
+| Mode | Kapan | Data lokasi |
+|---|---|---|
+| **Lokal** | `flutter run` / `flutter test` biasa | Di memori (`LocationRepository`), berisi data contoh `LAPAK_DEMO` |
+| **Server** | `flutter run --dart-define=API_BASE_URL=https://lapakpindah.43-157-229-215.sslip.io/api/v1` | MySQL lewat REST API (`RemoteLocationRepository`) + salinan di SQLite (`SqliteLocationCache`) |
+
+`main.dart` memakai `LocationRepository.auto(...)`, yang memilih mode server jika `ApiClient.shared`
+ada (pola sama dengan `ProfitTargetRepository.auto()` Modul 4). ViewModel dan layar tidak berubah.
+
+| Hal | Cara kerja |
+|---|---|
+| **Endpoint** | `GET /locations`, `POST /locations`, `PUT /locations/:id` (semua kolom dikirim, karena PUT mengganti seluruh isi), `DELETE /locations/:id` |
+| **Error** | Semua `ApiException` diubah jadi `LocationException`; `422` → pesan kolom pertama; `409` saat hapus → `LocationInUseException` → pesan "tidak dapat dihapus karena sudah punya riwayat sesi" |
+| **Offline** | Setiap baca berhasil, daftar disalin ke tabel SQLite `locations`. Jika internet putus, daftar dibaca dari salinan itu. Tambah/ubah/hapus tetap butuh internet |
+| **Aman untuk modul lain** | Baris cache diperbarui satu per satu (update/insert), tidak dihapus semua, karena biaya tetap, harga lokasi, dan target laba di SQLite memakai `ON DELETE CASCADE` ke `locations` |
+| **Nama ganda** | Dicek di aplikasi (`checkRules`) sebelum request dikirim; server belum mengecek nama ganda |
+
+Test: `test/location_remote_test.dart` (server palsu `MockClient` + SQLite di memori).
+
+## Sesi jualan di server + cache SQLite (dual-mode)
+`main.dart` memakai `SessionRepository.auto(...)`, cara memilih modenya sama dengan lokasi. Di mode
+server, sesi contoh (`session-cfd-01`) tidak dipakai. Beranda, Pengeluaran, dan Evaluasi tetap
+memakai objek `SessionRepository` yang sama, jadi tidak ada yang perlu diubah di modul mereka.
+
+| Hal | Cara kerja |
+|---|---|
+| **Endpoint** | `GET /sessions`, `GET /sessions/active`, `POST /sessions` (buka), `POST /sessions/:id/close` (tutup; `openedAt` ikut dikirim jika jam buka dikoreksi), `PUT /sessions/:id` (koreksi jam dari Riwayat) |
+| **Aturan** | Dicek server: satu sesi aktif (`409`), lokasi wajib punya koordinat (`422`), urutan jam & jam tidak di masa depan (`422`, toleransi 2 menit). Pesan server langsung tampil di lembar |
+| **Jam** | Dikirim sebagai teks ISO UTC (`toUtc().toIso8601String()`), dibaca kembali ke jam lokal HP |
+| **Biaya tetap (FR-08)** | Di mode server dicatat oleh backend saat `POST /sessions`, jadi `SessionViewModel` tidak mencatatnya lagi (tidak dobel) |
+| **Tutup lapak** | Koreksi jam buka + penutupan dikirim dalam satu request `close(id, jamTutup, openTime: ...)`, jadi tidak ada keadaan "jam buka sudah berubah tapi lapak belum tutup" |
+| **Offline** | Riwayat & sesi aktif disalin ke tabel `sales_sessions`; saat internet putus dibaca dari situ. Buka/tutup/koreksi tetap butuh internet |
+| **Aman untuk modul lain** | Baris sesi tidak pernah dihapus (pengeluaran & penjualan di SQLite memakai `ON DELETE CASCADE`), kolom `limit_notified`/`break_even_notified` tidak ditimpa, dan sesi aktif usang dari cache Modul 2 ditandai selesai agar tetap hanya satu yang aktif |
+| **Perangkat lain** | `fetchActive()` membandingkan sesi aktif server dengan salinan di memori; jika beda (misal ditutup dari HP lain), daftar dimuat ulang |
+
+Test: `test/session_remote_test.dart` (server palsu dengan aturan yang sama seperti backend).
+
 ## Rute ke lokasi lewat Google Maps (FR-04)
 | Tahap | Yang terjadi | Kode |
 |---|---|---|
@@ -131,8 +172,8 @@ Form dikosongkan (`resetForm()`) setiap kali dibuka, termasuk saat dibuka dari M
 Test otomatis: `test/location_gps_test.dart` (GPS palsu lewat `GeolocatorAdapter`).
 
 ## Practical Challenge: alur "Tambah Lokasi" (sudah dibuat)
-Data lokasi sementara disimpan **di memori** (`LocationRepository._locations`): daftar kosong saat
-aplikasi dibuka, dan kosong lagi setiap aplikasi dijalankan ulang. Bagian **Koordinat lokasi**
+Mode lokal menyimpan lokasi **di memori** (`LocationRepository._locations`), jadi kosong lagi setiap
+aplikasi dijalankan ulang; mode server menyimpannya di MySQL (lihat *Lokasi di server + cache SQLite*). Bagian **Koordinat lokasi**
 (FR-02) dijelaskan di bagian *Ambil koordinat GPS* di atas.
 
 | Tahap | Yang terjadi | Kode |
@@ -142,10 +183,11 @@ aplikasi dibuka, dan kosong lagi setiap aplikasi dijalankan ulang. Bagian **Koor
 | **Validation** | Nama: wajib, 3–50 karakter, belum dipakai lokasi lain (huruf besar/kecil dianggap sama). Catatan: opsional, maks 100. Salah → pesan merah di bawah isian, tetap di form. Repository juga menolak nama ganda (pengaman kedua) | `_validateName()`, `Validators.minLength/maxLength`, `LocationRepository.add()` |
 | **Feedback** | Daftar kosong → `EmptyView`; tombol Simpan berputar (loading); gagal → `ErrorBanner`; berhasil → SnackBar `Lokasi "…" ditambahkan` | `location_list_screen.dart`, `location_form_screen.dart` |
 | **Navigation / Result** | Berhasil → `Navigator.pop(context, lokasiBaru)` mengirim lokasi baru ke layar Daftar; Daftar menerima `result` untuk SnackBar dan menampilkan kartu baru | `_save()` → `_openAddForm()` (`if (result is Location)`) |
+| **Keluar tanpa simpan** | `PopScope`: form yang belum diubah langsung tertutup. Jika nama/catatan/koordinat sudah berbeda dari isian awal, tombol Back (Android maupun panah AppBar) memunculkan dialog **"Buang perubahan?"** (**Lanjut mengisi** / **Buang**, gaya sama dengan dialog Hapus lokasi). Saat menyimpan, Back diabaikan. Berlaku juga untuk form Ubah | `_isDirty()`, `_confirmLeave()` |
 
 File: `models/location.dart`, `repositories/location_repository.dart`, `view_models/location_view_model.dart`,
 `views/location_list_screen.dart`, `views/location_form_screen.dart`, `views/widgets/location_card.dart`.
-Test otomatis: `test/location_workflow_test.dart`.
+Test otomatis: `test/location_workflow_test.dart`, `test/location_form_pop_test.dart` (PopScope).
 
 ---
 

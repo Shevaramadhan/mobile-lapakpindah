@@ -19,6 +19,7 @@ import 'package:lapakpindah/modules/sesi_lokasi/views/widgets/coordinate_section
 /// Workflow: isi form → validasi → simpan (loading) →
 /// berhasil: kembali sambil membawa lokasi yang disimpan (result) /
 /// gagal: pesan error, tetap di form.
+/// Kembali saat isian sudah diubah → dialog konfirmasi (PopScope).
 class LocationFormScreen extends StatefulWidget {
   const LocationFormScreen({super.key, this.location});
 
@@ -43,6 +44,7 @@ class _LocationFormScreenState extends State<LocationFormScreen> {
   /// Lokasi yang sedang diubah; null = mode Tambah.
   Location? _editing;
   bool _initialized = false;
+  bool _askingToLeave = false; // cegah dialog keluar muncul dua kali
 
   bool get _isEdit => _editing != null;
 
@@ -61,6 +63,9 @@ class _LocationFormScreenState extends State<LocationFormScreen> {
       _nameController.text = editing.name;
       _noteController.text = editing.note ?? '';
     }
+    // Setiap ketikan menggambar ulang layar, agar PopScope tahu form berubah.
+    _nameController.addListener(_onInputChanged);
+    _noteController.addListener(_onInputChanged);
 
     // Siapkan state form di ViewModel (koordinat lama / kosong, pesan gagal
     // dihapus). Setelah frame pertama, karena notifyListeners tidak boleh
@@ -72,12 +77,64 @@ class _LocationFormScreenState extends State<LocationFormScreen> {
     });
   }
 
+  void _onInputChanged() => setState(() {});
+
   @override
   void dispose() {
     // Controller wajib dibuang saat layar ditutup agar tidak memory leak
+    _nameController.removeListener(_onInputChanged);
+    _noteController.removeListener(_onInputChanged);
     _nameController.dispose();
     _noteController.dispose();
     super.dispose();
+  }
+
+  // ── Isian sudah diubah? (dibandingkan isian awal) ──
+  // Tambah: awalnya kosong. Ubah: awalnya data lokasi lama.
+  bool _isDirty(LocationViewModel vm) {
+    final editing = _editing;
+    return _nameController.text.trim() != (editing?.name ?? '') ||
+        _noteController.text.trim() != (editing?.note ?? '') ||
+        vm.pickedCoordinates?.latitude != editing?.latitude ||
+        vm.pickedCoordinates?.longitude != editing?.longitude;
+  }
+
+  // ── Event: tombol Back saat isian sudah diubah ──
+  Future<void> _confirmLeave() async {
+    final vm = context.read<LocationViewModel>();
+    // Saat menyimpan, tombol Back diabaikan agar simpan tidak terputus
+    if (vm.isSaving || _askingToLeave) return;
+    _askingToLeave = true;
+
+    final discard = await showDialog<bool>(
+      context: context,
+      builder: (dialogContext) => AlertDialog(
+        title: const Text('Buang perubahan?'),
+        content: Text(
+          _isEdit
+              ? 'Perubahan lokasi belum disimpan.'
+              : 'Lokasi baru belum disimpan.',
+        ),
+        // Gaya tombol sama dengan dialog "Hapus lokasi?" agar muat satu baris
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.pop(dialogContext, false),
+            child: const Text('Lanjut mengisi'),
+          ),
+          TextButton(
+            style: TextButton.styleFrom(
+              foregroundColor: Theme.of(dialogContext).colorScheme.error,
+            ),
+            onPressed: () => Navigator.pop(dialogContext, true),
+            child: const Text('Buang'),
+          ),
+        ],
+      ),
+    );
+
+    _askingToLeave = false;
+    if (!mounted || discard != true) return;
+    Navigator.pop(context); // keluar tanpa menyimpan (result = null)
   }
 
   // ── Validasi nama tempat ──
@@ -189,88 +246,96 @@ class _LocationFormScreenState extends State<LocationFormScreen> {
   Widget build(BuildContext context) {
     return Consumer<LocationViewModel>(
       builder: (context, vm, _) {
-        return Scaffold(
-          // Tombol kembali muncul otomatis; gaya dari appBarTheme
-          appBar: AppBar(
-            title: Text(_isEdit ? 'Ubah Lokasi' : 'Tambah Lokasi'),
-          ),
-          body: SingleChildScrollView(
-            padding: const EdgeInsets.all(AppSpacing.lg),
-            child: Form(
-              key: _formKey,
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.stretch,
-                children: [
-                  // Feedback gagal dari proses simpan (misal nama sudah ada)
-                  if (vm.saveError != null) ...[
-                    ErrorBanner(message: vm.saveError!),
-                    const SizedBox(height: AppSpacing.lg),
-                  ],
-
-                  // Isian 1: nama tempat (wajib)
-                  LapakTextField(
-                    label: 'Nama tempat',
-                    hintText: 'Contoh: CFD Jam Gadang',
-                    controller: _nameController,
-                    enabled: !vm.isSaving,
-                    textInputAction: TextInputAction.next,
-                    autovalidateMode: AutovalidateMode.onUserInteraction,
-                    validator: _validateName,
-                  ),
-                  const SizedBox(height: AppSpacing.lg),
-
-                  // Isian 2: catatan (opsional)
-                  LapakTextField(
-                    label: 'Catatan (opsional)',
-                    hintText: 'Contoh: Dekat pintu masuk, ramai pagi',
-                    controller: _noteController,
-                    enabled: !vm.isSaving,
-                    maxLines: 3,
-                    keyboardType: TextInputType.multiline,
-                    autovalidateMode: AutovalidateMode.onUserInteraction,
-                    validator: (value) => Validators.maxLength(
-                      value,
-                      _noteMaxLength,
-                      fieldName: 'Catatan',
-                    ),
-                  ),
-                  const SizedBox(height: AppSpacing.lg),
-
-                  // Bagian 3: koordinat GPS (opsional)
-                  CoordinateSection(
-                    latitude: vm.pickedCoordinates?.latitude,
-                    longitude: vm.pickedCoordinates?.longitude,
-                    isLocating: vm.isLocating,
-                    onTakeLocation: vm.isSaving ? null : _takeLocation,
-                  ),
-                ],
-              ),
+        // PopScope: Back langsung keluar jika form belum diubah; jika sudah
+        // diubah (atau sedang menyimpan), tanya dulu lewat _confirmLeave.
+        return PopScope<Location>(
+          canPop: !vm.isSaving && !_isDirty(vm),
+          onPopInvokedWithResult: (didPop, result) {
+            if (!didPop) _confirmLeave();
+          },
+          child: Scaffold(
+            // Tombol kembali muncul otomatis; gaya dari appBarTheme
+            appBar: AppBar(
+              title: Text(_isEdit ? 'Ubah Lokasi' : 'Tambah Lokasi'),
             ),
-          ),
+            body: SingleChildScrollView(
+              padding: const EdgeInsets.all(AppSpacing.lg),
+              child: Form(
+                key: _formKey,
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.stretch,
+                  children: [
+                    // Feedback gagal dari proses simpan (misal nama sudah ada)
+                    if (vm.saveError != null) ...[
+                      ErrorBanner(message: vm.saveError!),
+                      const SizedBox(height: AppSpacing.lg),
+                    ],
 
-          // ── Bar bawah: tombol Simpan (Figma: "Bar Bawah") ──
-          bottomNavigationBar: Container(
-            decoration: BoxDecoration(
-              color: Theme.of(context).colorScheme.surface,
-              border: Border(
-                top: BorderSide(
-                  color: Theme.of(context).colorScheme.outlineVariant,
+                    // Isian 1: nama tempat (wajib)
+                    LapakTextField(
+                      label: 'Nama tempat',
+                      hintText: 'Contoh: CFD Jam Gadang',
+                      controller: _nameController,
+                      enabled: !vm.isSaving,
+                      textInputAction: TextInputAction.next,
+                      autovalidateMode: AutovalidateMode.onUserInteraction,
+                      validator: _validateName,
+                    ),
+                    const SizedBox(height: AppSpacing.lg),
+
+                    // Isian 2: catatan (opsional)
+                    LapakTextField(
+                      label: 'Catatan (opsional)',
+                      hintText: 'Contoh: Dekat pintu masuk, ramai pagi',
+                      controller: _noteController,
+                      enabled: !vm.isSaving,
+                      maxLines: 3,
+                      keyboardType: TextInputType.multiline,
+                      autovalidateMode: AutovalidateMode.onUserInteraction,
+                      validator: (value) => Validators.maxLength(
+                        value,
+                        _noteMaxLength,
+                        fieldName: 'Catatan',
+                      ),
+                    ),
+                    const SizedBox(height: AppSpacing.lg),
+
+                    // Bagian 3: koordinat GPS (opsional)
+                    CoordinateSection(
+                      latitude: vm.pickedCoordinates?.latitude,
+                      longitude: vm.pickedCoordinates?.longitude,
+                      isLocating: vm.isLocating,
+                      onTakeLocation: vm.isSaving ? null : _takeLocation,
+                    ),
+                  ],
                 ),
               ),
             ),
-            padding: const EdgeInsets.fromLTRB(
-              AppSpacing.lg,
-              AppSpacing.md,
-              AppSpacing.lg,
-              AppSpacing.lg,
-            ),
-            child: SafeArea(
-              top: false,
-              child: LapakPrimaryButton(
-                label: _isEdit ? 'Simpan perubahan' : 'Simpan lokasi',
-                isLoading: vm.isSaving,
-                // Tunggu GPS selesai agar koordinat ikut tersimpan
-                onPressed: vm.isLocating ? null : _save,
+
+            // ── Bar bawah: tombol Simpan (Figma: "Bar Bawah") ──
+            bottomNavigationBar: Container(
+              decoration: BoxDecoration(
+                color: Theme.of(context).colorScheme.surface,
+                border: Border(
+                  top: BorderSide(
+                    color: Theme.of(context).colorScheme.outlineVariant,
+                  ),
+                ),
+              ),
+              padding: const EdgeInsets.fromLTRB(
+                AppSpacing.lg,
+                AppSpacing.md,
+                AppSpacing.lg,
+                AppSpacing.lg,
+              ),
+              child: SafeArea(
+                top: false,
+                child: LapakPrimaryButton(
+                  label: _isEdit ? 'Simpan perubahan' : 'Simpan lokasi',
+                  isLoading: vm.isSaving,
+                  // Tunggu GPS selesai agar koordinat ikut tersimpan
+                  onPressed: vm.isLocating ? null : _save,
+                ),
               ),
             ),
           ),

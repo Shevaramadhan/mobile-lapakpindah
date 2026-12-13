@@ -163,6 +163,11 @@ class LocationViewModel extends ChangeNotifier {
       await _repository.delete(location.id);
       _locations = await _repository.fetchAll();
       return true;
+    } on LocationInUseException {
+      // Mode server: sesi lokasi ini tercatat di server (409), walau belum
+      // terlihat di riwayat sesi aplikasi
+      _deleteError = cannotDeleteMessage(location);
+      return false;
     } on LocationException catch (e) {
       _deleteError = e.message;
       return false;
