@@ -4,7 +4,6 @@ import '../../../../core/theme/app_colors.dart';
 import '../../../../core/theme/app_spacing.dart';
 import 'evaluation_card.dart';
 
-/// Kartu aksi ekspor & bagikan laporan evaluasi ke PDF (FR-19).
 class ExportPdfCard extends StatelessWidget {
   const ExportPdfCard({
     super.key,
@@ -99,7 +98,6 @@ class ExportPdfCard extends StatelessWidget {
   }
 }
 
-/// Kartu pengaturan notifikasi lokal pengingat evaluasi mingguan (FR-20).
 class WeeklyReminderCard extends StatelessWidget {
   const WeeklyReminderCard({
     super.key,

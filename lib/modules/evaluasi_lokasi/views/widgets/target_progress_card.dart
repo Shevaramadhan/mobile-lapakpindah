@@ -7,7 +7,6 @@ import '../../models/profit_target.dart';
 import '../../view_models/evaluation_view_model.dart';
 import 'evaluation_card.dart';
 
-/// Kartu progres pencapaian target laba per sesi (FR-18).
 class TargetProgressCard extends StatelessWidget {
   const TargetProgressCard({
     super.key,
@@ -142,7 +141,6 @@ class TargetProgressCard extends StatelessWidget {
   }
 }
 
-/// Kartu pintu masuk ke form Kelola Target (FR-18).
 class ManageTargetCard extends StatelessWidget {
   const ManageTargetCard({super.key, required this.onTap});
 

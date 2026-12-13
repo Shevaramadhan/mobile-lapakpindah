@@ -8,7 +8,6 @@ import 'package:lapakpindah/modules/pengeluaran/models/session_info.dart';
 import 'package:lapakpindah/modules/pengeluaran/repositories/pengeluaran_repository.dart';
 import 'package:lapakpindah/modules/pengeluaran/repositories/sqlite_pengeluaran_cache.dart';
 
-/// Implementasi remote repository Modul 2 berbasis REST API + cache SQLite.
 class RemotePengeluaranRepository implements PengeluaranRepository {
   RemotePengeluaranRepository(this._api, {this.cache, String? serverOrigin})
     : _serverOrigin = serverOrigin ?? _deriveOrigin(ApiConfig.baseUrl);

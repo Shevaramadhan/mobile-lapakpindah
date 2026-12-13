@@ -3,10 +3,6 @@ import 'dart:developer' as developer;
 
 import 'package:flutter/foundation.dart';
 
-/// Pencatat log terstruktur untuk debugging (materi: Testing & Debugging Flutter).
-///
-/// Seluruh output dibungkus [kDebugMode] agar tidak pernah bocor ke build rilis,
-/// dan menggunakan `developer.log` dengan kategori agar mudah disaring di DevTools.
 class AppLogger {
   AppLogger._();
 

@@ -10,10 +10,6 @@ import 'package:lapakpindah/modules/pengeluaran/models/location_fixed_cost.dart'
 import 'package:lapakpindah/modules/pengeluaran/models/session_info.dart';
 import 'package:lapakpindah/modules/pengeluaran/repositories/pengeluaran_repository.dart';
 
-/// Cache SQLite untuk Modul 2 memakai Singleton [DbHelper] (NFR-01).
-///
-/// Menyimpan salinan sesi aktif, pengeluaran, batas anggaran, dan biaya tetap
-/// lokasi dari server agar tetap terbaca ketika koneksi terputus di lapangan.
 class SqlitePengeluaranCache {
   SqlitePengeluaranCache({DbHelper? dbHelper})
     : _dbHelper = dbHelper ?? DbHelper.instance;

@@ -4,12 +4,6 @@ import '../models/evaluation_models.dart';
 import '../models/profit_series.dart';
 import 'remote_evaluation_repository.dart';
 
-/// Sumber data evaluasi (peringkat, tren, dan laporan).
-///
-/// Secara default berjalan di memori (data contoh saat `LAPAK_DEMO=true`) agar
-/// unit/widget test dan mode offline tetap berjalan tanpa server.
-/// Gunakan [EvaluationRepository.auto] untuk otomatis memakai server ketika
-/// aplikasi dijalankan dengan `--dart-define=API_BASE_URL=...`.
 class EvaluationRepository {
   EvaluationRepository({
     List<SessionProfit> initialSessions = const [],
@@ -20,7 +14,6 @@ class EvaluationRepository {
          if (demo) ..._demoSessions((now ?? DateTime.now)()),
        ];
 
-  /// Memilih versi server jika `API_BASE_URL` terkonfigurasi, selain itu lokal.
   factory EvaluationRepository.auto({bool demo = false, ApiClient? api}) {
     final client = api ?? ApiClient.shared;
     if (client != null) return RemoteEvaluationRepository(client);
@@ -29,18 +22,13 @@ class EvaluationRepository {
 
   final List<SessionProfit> _sessions;
 
-  /// true jika repository ini mengambil data dari backend REST API.
   bool get isRemote => false;
 
-  /// Mengembalikan daftar lokasi dari server (null pada mode lokal agar
-  /// ViewModel tetap memakai `LocationRepository` lokal).
   Future<List<Location>?> fetchLocations() async => null;
 
-  /// Berikan daftar sesi tanpa membolehkan ViewModel mengubah sumber aslinya.
   Future<List<SessionProfit>> fetchSessions() async =>
       List.unmodifiable(_sessions);
 
-  /// FR-16: Hitung peringkat lokasi dari sesi lokal.
   Future<List<LocationRanking>> fetchRanking({
     required List<Location> locations,
     DateTime? from,
@@ -85,7 +73,6 @@ class EvaluationRepository {
     return items;
   }
 
-  /// FR-17: Hitung titik tren laba lokasi dari sesi lokal.
   Future<List<ProfitPoint>> fetchTrend({
     required String locationId,
     required TrendGrouping grouping,
@@ -102,7 +89,6 @@ class EvaluationRepository {
     return groupProfits(filtered, grouping);
   }
 
-  /// FR-19: Susun data ringkasan laporan untuk ekspor PDF.
   Future<EvaluationReport> fetchReport({
     required List<Location> locations,
     DateTime? from,
@@ -125,13 +111,11 @@ class EvaluationRepository {
     );
   }
 
-  /// Format tanggal lokal/UTC menjadi `YYYY-MM-DD` sesuai kontrak API.
   static String formatApiDate(DateTime date) =>
       '${date.year.toString().padLeft(4, '0')}-'
       '${date.month.toString().padLeft(2, '0')}-'
       '${date.day.toString().padLeft(2, '0')}';
 
-  /// Buat sesi contoh hanya untuk demonstrasi, bukan transaksi riil pengguna.
   static List<SessionProfit> _demoSessions(DateTime today) {
     const profits = [350000, 430000, 390000, 530000, 470000, 590000, 390000];
     return [

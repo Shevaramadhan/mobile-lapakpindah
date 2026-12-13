@@ -79,7 +79,7 @@ void main() {
         ChangeNotifierProvider(
           create: (_) => LocationViewModel(repository: locations),
         ),
-        // Modul 1: tab Lokasi membaca sesi jualan aktif dari SessionViewModel.
+
         ChangeNotifierProvider(create: (_) => SessionViewModel()),
         ChangeNotifierProvider(create: (_) => PengeluaranViewModel()),
         ChangeNotifierProvider(create: (_) => SaleViewModel()),
@@ -103,7 +103,7 @@ void main() {
   testWidgets(
     'MainNavigationScreen adaptif: Bottom Nav di HP (390px) & NavigationRail di tablet/desktop (1024px)',
     (tester) async {
-      // 1. Layar HP compact → memakai bottom bar, bukan NavigationRail
+
       tester.view.physicalSize = const Size(390, 844);
       tester.view.devicePixelRatio = 1;
       addTearDown(tester.view.reset);
@@ -113,12 +113,10 @@ void main() {
       expect(find.byType(NavigationRail), findsNothing);
       expect(find.text('Beranda'), findsOneWidget);
 
-      // 2. Layar tablet/desktop lebar → beralih ke NavigationRail adaptif
       tester.view.physicalSize = const Size(1024, 768);
       await tester.pump();
       expect(find.byType(NavigationRail), findsOneWidget);
 
-      // Berpindah ke tab Evaluasi melalui NavigationRail
       await tester.tap(
         find.descendant(
           of: find.byType(NavigationRail),

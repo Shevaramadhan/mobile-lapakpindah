@@ -11,12 +11,9 @@ import 'package:lapakpindah/modules/sesi_lokasi/views/widgets/date_range_picker.
 import 'package:lapakpindah/modules/sesi_lokasi/views/widgets/session_tile.dart';
 import 'package:lapakpindah/modules/sesi_lokasi/views/widgets/session_times_sheet.dart';
 
-/// Halaman pendukung Riwayat Sesi (Figma M1·6): semua sesi yang pernah
-/// dilakukan, bisa difilter tanggal & lokasi, dan jamnya bisa dikoreksi.
 class SessionHistoryScreen extends StatefulWidget {
   const SessionHistoryScreen({super.key, this.locationId});
 
-  /// Filter lokasi awal (opsional). null = semua lokasi.
   final String? locationId;
 
   @override
@@ -24,9 +21,9 @@ class SessionHistoryScreen extends StatefulWidget {
 }
 
 class _SessionHistoryScreenState extends State<SessionHistoryScreen> {
-  // ── State filter (hanya milik layar ini, cukup setState) ──
+
   late String? _locationId = widget.locationId;
-  DateTimeRange? _range; // null = semua tanggal
+  DateTimeRange? _range;
 
   bool get _hasFilter => _locationId != null || _range != null;
 
@@ -38,7 +35,6 @@ class _SessionHistoryScreenState extends State<SessionHistoryScreen> {
     );
   }
 
-  /// Sesi yang lolos filter lokasi & rentang tanggal.
   List<SalesSession> _filter(List<SalesSession> sessions) {
     final range = _range;
     return sessions.where((s) {
@@ -49,17 +45,15 @@ class _SessionHistoryScreenState extends State<SessionHistoryScreen> {
     }).toList();
   }
 
-  // ── Event: tombol filter tanggal → kalender rentang (bahasa Indonesia) ──
   Future<void> _pickRange() async {
     final picked = await pickDateRange(context, initialRange: _range);
     if (picked == null || !mounted) return;
     setState(() => _range = picked);
   }
 
-  // ── Event: tombol filter lokasi → lembar pilihan ──
   Future<void> _pickLocation() async {
     final locations = context.read<LocationViewModel>().locations;
-    // Indeks 0 = "Semua lokasi", indeks 1.. = lokasi tersimpan
+
     final ids = <String?>[null, for (final l in locations) l.id];
     final index = await _showChoiceSheet(
       context,
@@ -76,7 +70,6 @@ class _SessionHistoryScreenState extends State<SessionHistoryScreen> {
     _range = null;
   });
 
-  // ── Event: pensil ditekan → lembar koreksi jam ──
   Future<void> _edit(SalesSession session, String locationName) async {
     final saved = await showEditSessionSheet(
       context,
@@ -96,8 +89,7 @@ class _SessionHistoryScreenState extends State<SessionHistoryScreen> {
     final range = _range;
 
     return Scaffold(
-      // Layar tanpa isian ketik: tidak perlu menyusut saat keyboard muncul
-      // (misal saat koreksi jam), agar animasi keyboard tetap ringan.
+
       resizeToAvoidBottomInset: false,
       appBar: AppBar(title: const Text('Riwayat Sesi')),
       body: Consumer<SessionViewModel>(
@@ -116,7 +108,7 @@ class _SessionHistoryScreenState extends State<SessionHistoryScreen> {
           return ListView(
             padding: const EdgeInsets.all(AppSpacing.lg),
             children: [
-              // ── Filter: dua tombol berukuran & bergaya sama ──
+
               Row(
                 children: [
                   Expanded(
@@ -144,7 +136,6 @@ class _SessionHistoryScreenState extends State<SessionHistoryScreen> {
               ),
               const SizedBox(height: AppSpacing.sm),
 
-              // ── Jumlah hasil + hapus filter ──
               Row(
                 children: [
                   Expanded(
@@ -185,14 +176,11 @@ class _SessionHistoryScreenState extends State<SessionHistoryScreen> {
   }
 }
 
-/// "2 Des – 11 Des", atau "12 Des" jika rentang hanya satu hari.
 String _rangeLabel(DateTimeRange range) =>
     DateUtils.isSameDay(range.start, range.end)
     ? formatShortDay(range.start)
     : '${formatShortDay(range.start)} – ${formatShortDay(range.end)}';
 
-/// Tombol filter: ikon + teks pilihan saat ini + panah bawah.
-/// Berlatar oranye muda saat filter sedang dipakai (bukan "Semua").
 class _FilterButton extends StatelessWidget {
   const _FilterButton({
     required this.icon,
@@ -223,7 +211,7 @@ class _FilterButton extends StatelessWidget {
         onTap: onTap,
         borderRadius: radius,
         child: SizedBox(
-          height: 48, // area sentuh minimal (NFR-03)
+          height: 48,
           child: Padding(
             padding: const EdgeInsets.symmetric(horizontal: AppSpacing.md),
             child: Row(
@@ -248,8 +236,6 @@ class _FilterButton extends StatelessWidget {
   }
 }
 
-/// Lembar bawah berisi daftar pilihan; pilihan aktif diberi tanda centang.
-/// Hasil: indeks pilihan, atau null jika lembar ditutup tanpa memilih.
 Future<int?> _showChoiceSheet(
   BuildContext context, {
   required String title,
@@ -259,7 +245,7 @@ Future<int?> _showChoiceSheet(
   return showModalBottomSheet<int>(
     context: context,
     showDragHandle: true,
-    isScrollControlled: true, // daftar lokasi panjang tetap bisa digulir
+    isScrollControlled: true,
     builder: (context) {
       final textTheme = Theme.of(context).textTheme;
       final colorScheme = Theme.of(context).colorScheme;

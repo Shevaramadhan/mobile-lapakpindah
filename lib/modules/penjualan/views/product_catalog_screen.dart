@@ -7,7 +7,6 @@ import 'package:lapakpindah/core/widgets/state_views.dart';
 import 'package:lapakpindah/routes/app_routes.dart';
 import 'package:lapakpindah/modules/penjualan/views/widgets/sale_feedback.dart';
 
-/// Katalog Produk: lihat, tambah, ubah, aktif/nonaktif, dan hapus produk.
 class ProductCatalogScreen extends StatelessWidget {
   const ProductCatalogScreen({super.key});
 

@@ -1,10 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:lapakpindah/core/theme/app_spacing.dart';
 
-/// Jendela pilih jam untuk Modul 1: hanya mode ketik ([TimePickerEntryMode.inputOnly])
-/// dan selalu format 24 jam ala Indonesia (17.40, bukan 5:40 PM), apa pun setelan HP.
-/// Dipakai lembar Buka Lapak (rencana jam tutup) dan Tutup Lapak / Koreksi Jam.
-/// Hasil: jam pilihan pengguna, atau null jika dibatalkan.
 Future<TimeOfDay?> pickTime24h(
   BuildContext context, {
   required TimeOfDay initialTime,
@@ -14,23 +10,20 @@ Future<TimeOfDay?> pickTime24h(
     context: context,
     initialTime: initialTime,
     helpText: helpText,
-    // Tulisan bawaan Flutter (bahasa Inggris) diganti ke bahasa Indonesia
+
     hourLabelText: 'Jam',
     minuteLabelText: 'Menit',
     confirmText: 'OK',
     cancelText: 'Batal',
-    initialEntryMode: TimePickerEntryMode.inputOnly, // hanya ketik, tanpa jam bulat
+    initialEntryMode: TimePickerEntryMode.inputOnly,
     builder: (context, child) => MediaQuery(
-      // Paksa format 24 jam (tanpa AM/PM)
+
       data: MediaQuery.of(context).copyWith(alwaysUse24HourFormat: true),
       child: child!,
     ),
   );
 }
 
-/// Kotak jam berlabel di lembar Buka Lapak (Figma M1·4).
-/// - [onTap] null  → hanya tampil (misal "Jam buka (otomatis)").
-/// - [onTap] diisi → bisa diketuk untuk memilih jam (ikon jam di kanan).
 class TimeField extends StatelessWidget {
   const TimeField({
     super.key,
@@ -56,7 +49,7 @@ class TimeField extends StatelessWidget {
         Text(label, style: textTheme.labelMedium),
         const SizedBox(height: AppSpacing.xs),
         Material(
-          // Kotak otomatis berlatar abu, kotak yang bisa diubah berlatar putih
+
           color: editable ? colorScheme.surface : colorScheme.surfaceContainer,
           shape: RoundedRectangleBorder(
             borderRadius: radius,

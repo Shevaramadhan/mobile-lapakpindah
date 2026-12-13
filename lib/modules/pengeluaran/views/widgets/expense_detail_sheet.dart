@@ -6,8 +6,6 @@ import 'package:lapakpindah/core/theme/app_spacing.dart';
 import 'package:lapakpindah/core/utils/format_rupiah.dart';
 import 'package:lapakpindah/modules/pengeluaran/models/expense.dart';
 
-/// Modal Bottom Sheet untuk menampilkan detail lengkap satu pengeluaran,
-/// termasuk teks keterangan penuh, kategori, nominal, waktu, dan foto bukti nota.
 class ExpenseDetailSheet extends StatelessWidget {
   const ExpenseDetailSheet({
     super.key,
@@ -43,7 +41,7 @@ class ExpenseDetailSheet extends StatelessWidget {
           mainAxisSize: MainAxisSize.min,
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
-            // ── Drag handle ──
+
             Center(
               child: Container(
                 width: 40,
@@ -56,7 +54,6 @@ class ExpenseDetailSheet extends StatelessWidget {
               ),
             ),
 
-            // ── Header bar: Judul & tombol tutup ──
             Row(
               mainAxisAlignment: MainAxisAlignment.spaceBetween,
               children: [
@@ -75,7 +72,6 @@ class ExpenseDetailSheet extends StatelessWidget {
             ),
             const SizedBox(height: AppSpacing.sm),
 
-            // ── Nominal besar ──
             Container(
               padding: const EdgeInsets.all(AppSpacing.md),
               decoration: BoxDecoration(
@@ -111,7 +107,6 @@ class ExpenseDetailSheet extends StatelessWidget {
             ),
             const SizedBox(height: AppSpacing.md),
 
-            // ── Baris Badge: Kategori + Biaya Tetap + Status Nota ──
             Wrap(
               spacing: 8,
               runSpacing: 6,
@@ -162,7 +157,6 @@ class ExpenseDetailSheet extends StatelessWidget {
             ),
             const SizedBox(height: AppSpacing.md),
 
-            // ── Keterangan Pengeluaran (Teks Penuh) ──
             Text('Keterangan', style: textTheme.labelLarge),
             const SizedBox(height: 4),
             Container(
@@ -182,7 +176,6 @@ class ExpenseDetailSheet extends StatelessWidget {
             ),
             const SizedBox(height: AppSpacing.md),
 
-            // ── Waktu Pencatatan ──
             Text('Waktu Pencatatan', style: textTheme.labelLarge),
             const SizedBox(height: 4),
             Row(
@@ -203,7 +196,6 @@ class ExpenseDetailSheet extends StatelessWidget {
             ),
             const SizedBox(height: AppSpacing.md),
 
-            // ── Foto Bukti Nota (Jika ada) ──
             if (hasReceipt) ...[
               Text('Bukti Foto Nota', style: textTheme.labelLarge),
               const SizedBox(height: 6),
@@ -213,7 +205,6 @@ class ExpenseDetailSheet extends StatelessWidget {
 
             const SizedBox(height: AppSpacing.sm),
 
-            // ── Tombol Aksi (Ubah & Hapus) ──
             if (onEdit != null || onDelete != null) ...[
               const Divider(),
               const SizedBox(height: AppSpacing.sm),
@@ -259,7 +250,6 @@ class ExpenseDetailSheet extends StatelessWidget {
   bool _isRemoteUrl(String path) =>
       path.startsWith('http://') || path.startsWith('https://');
 
-  /// Tampilan foto nota dengan kemampuan tap untuk memperbesar.
   Widget _buildReceiptImage(BuildContext context, String path) {
     final isRemote = _isRemoteUrl(path);
     final file = isRemote ? null : File(path);

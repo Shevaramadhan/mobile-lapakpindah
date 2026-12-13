@@ -19,10 +19,6 @@ import 'widgets/ranking_card_content.dart';
 import 'widgets/target_progress_card.dart';
 import 'widgets/trend_card_content.dart';
 
-/// Layar Evaluasi Lokasi (FR-16 s.d. FR-20 — View pada MVVM).
-///
-/// Layar ini hanya mengatur siklus hidup, aksi pengguna, dan susunan kartu.
-/// Tampilan setiap kartu dipisahkan ke folder `views/widgets/` sesuai prinsip Clean Code.
 class EvaluationScreen extends StatefulWidget {
   const EvaluationScreen({super.key, this.isActive = true});
   final bool isActive;
@@ -48,7 +44,6 @@ class _EvaluationScreenState extends State<EvaluationScreen> {
     if (mounted && widget.isActive) context.read<EvaluationViewModel>().load();
   });
 
-  /// Navigasi ke form target dan muat ulang data setelah form ditutup.
   Future<void> _openTarget([String? locationId]) async {
     final result = await Navigator.pushNamed<ProfitTarget>(
       context,
@@ -61,7 +56,6 @@ class _EvaluationScreenState extends State<EvaluationScreen> {
     await vm.load();
   }
 
-  /// Event hapus target: konfirmasi pengguna, hapus lewat ViewModel, tampilkan SnackBar.
   Future<void> _deleteTarget(ProfitTarget target, String name) async {
     final confirmed = await showDialog<bool>(
       context: context,
@@ -98,7 +92,6 @@ class _EvaluationScreenState extends State<EvaluationScreen> {
     );
   }
 
-  /// Event FR-19: ekspor laporan evaluasi ke PDF dan tawarkan aksi Bagikan.
   Future<void> _exportPdf(EvaluationViewModel vm, String ownerName) async {
     final file = await vm.exportPdf(ownerName: ownerName);
     if (!mounted) return;
@@ -124,7 +117,6 @@ class _EvaluationScreenState extends State<EvaluationScreen> {
     );
   }
 
-  /// Event FR-20: aktifkan / matikan notifikasi pengingat mingguan.
   Future<void> _toggleReminder(EvaluationViewModel vm, bool enabled) async {
     final ok = await vm.toggleWeeklyReminder(enabled);
     if (!mounted) return;
@@ -143,7 +135,6 @@ class _EvaluationScreenState extends State<EvaluationScreen> {
     );
   }
 
-  /// Event FR-20: kirim pratinjau notifikasi mingguan untuk uji langsung.
   Future<void> _testReminder(EvaluationViewModel vm) async {
     final ok = await vm.sendWeeklyReminderPreview();
     if (!mounted) return;
@@ -160,13 +151,12 @@ class _EvaluationScreenState extends State<EvaluationScreen> {
     );
   }
 
-  /// Aksi keluar dari menu profil di AppBar (seragam dengan HomeScreen).
   String _greetingName(BuildContext context) {
     try {
       final name = context.watch<AuthViewModel>().user?.displayName.trim();
       if (name != null && name.isNotEmpty) return name;
     } on ProviderNotFoundException {
-      // Memungkinkan widget test terisolasi berjalan tanpa AuthViewModel.
+      return 'Pemilik Lapak';
     }
     return 'Pemilik Lapak';
   }

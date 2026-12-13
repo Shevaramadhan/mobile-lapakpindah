@@ -3,7 +3,6 @@ import 'package:lapakpindah/core/theme/app_colors.dart';
 import 'package:lapakpindah/core/theme/app_spacing.dart';
 import 'package:lapakpindah/core/utils/format_rupiah.dart';
 
-/// Kartu ringkasan pengeluaran sesi dan batas pengeluaran (Frame 1 & 6 Figma).
 class ExpenseLimitCard extends StatelessWidget {
   const ExpenseLimitCard({
     super.key,

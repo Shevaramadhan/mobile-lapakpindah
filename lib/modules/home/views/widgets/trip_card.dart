@@ -5,16 +5,6 @@ import 'package:lapakpindah/modules/home/views/widgets/dashboard_card.dart';
 import 'package:lapakpindah/modules/sesi_lokasi/view_models/trip_view_model.dart';
 import 'package:lapakpindah/modules/sesi_lokasi/views/widgets/trip_route_panel.dart';
 
-/// Kartu perjalanan ke lokasi (FR-04): tampil di Beranda saat belum ada
-/// lapak yang buka dan pengguna menekan "Rute ke lokasi" di Detail Lokasi.
-///
-/// - Menuju  : peta + titik biru + garis rute, jarak & waktu,
-///             tombol "Lihat lokasi" & "Hentikan rute".
-/// - Sudah tiba: peta tetap tampil (GPS sudah berhenti),
-///             tombol "Buka lapak" & "Selesai".
-///
-/// "Lihat lokasi"/"Buka lapak" membuka Detail Lokasi tujuan: lapak tetap
-/// dibuka dari sana (tombol "Buka lapak di sini"), sama seperti sekarang.
 class TripCard extends StatelessWidget {
   const TripCard({
     super.key,
@@ -25,10 +15,8 @@ class TripCard extends StatelessWidget {
 
   final TripViewModel trip;
 
-  /// Dipanggil tombol "Lihat lokasi" / "Buka lapak": buka Detail Lokasi.
   final VoidCallback onOpenLocation;
 
-  /// Tinggi peta responsif, sama dengan kartu lapak aktif.
   final double mapHeight;
 
   @override
@@ -43,11 +31,11 @@ class TripCard extends StatelessWidget {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
-          // ── Peta: posisi pengguna + garis rute ke lapak ──
+
           SizedBox(
             height: mapHeight,
             child: LocationMap(
-              // Tujuan berubah → peta dibuat ulang di titik baru
+
               key: ValueKey(
                 'trip-${target.id}-${target.latitude},${target.longitude}',
               ),
@@ -58,8 +46,8 @@ class TripCard extends StatelessWidget {
               routeIsStraight: trip.route?.isStraightLine ?? false,
             ),
           ),
-          const Divider(), // warna & tebal dari dividerTheme
-          // ── Tujuan, jarak/status, tombol ──
+          const Divider(),
+
           Padding(
             padding: const EdgeInsets.symmetric(
               horizontal: AppSpacing.md,
@@ -85,7 +73,7 @@ class TripCard extends StatelessWidget {
                   children: [
                     Expanded(
                       child: arrived
-                          // Gaya tombol dari filledButtonTheme
+
                           ? FilledButton(
                               onPressed: onOpenLocation,
                               child: const Text('Buka lapak'),

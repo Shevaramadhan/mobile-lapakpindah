@@ -8,36 +8,22 @@ import '../../routes/app_routes.dart';
 import '../utils/app_logger.dart';
 import 'notification_inbox_service.dart';
 
-/// Kunci navigator global untuk berpindah layar saat notifikasi FCM ditekan
-/// (Modul Praktikum 3 — dibutuhkan ketika tidak ada BuildContext aktif).
 final GlobalKey<NavigatorState> navigatorKey = GlobalKey<NavigatorState>();
 
-/// Instance bersama [FcmService] untuk seluruh aplikasi LapakPindah.
 final FcmService fcmService = FcmService(navigatorKey);
 
-/// Tujuan navigasi hasil pembacaan payload `Custom data` dari FCM.
 class FcmNavigationTarget {
   const FcmNavigationTarget({this.routeName, this.arguments, this.tabIndex});
 
-  /// Named route tujuan (misal [AppRoutes.targetForm]).
   final String? routeName;
 
-  /// Argumen yang diteruskan ke named route tujuan (misal `locationId`).
   final Object? arguments;
 
-  /// Indeks tab pada `MainNavigationScreen` (0 Beranda, 1 Lokasi, 2 Biaya, 3 Penjualan, 4 Evaluasi).
   final int? tabIndex;
 
   bool get hasAction => routeName != null || tabIndex != null;
 }
 
-/// Handler pesan FCM saat aplikasi berada di background atau tertutup (Modul 3 Bab 3.13).
-///
-/// Memenuhi 4 aturan resmi FlutterFire:
-/// 1. Bukan fungsi anonim.
-/// 2. Fungsi top-level di luar class mana pun.
-/// 3. Diberi anotasi `@pragma('vm:entry-point')` agar aman dari tree-shaking build rilis.
-/// 4. Berjalan di isolate terpisah (tidak boleh menyentuh UI / `setState`).
 @pragma('vm:entry-point')
 Future<void> firebaseMessagingBackgroundHandler(RemoteMessage message) async {
   if (kDebugMode) {
@@ -51,27 +37,18 @@ Future<void> firebaseMessagingBackgroundHandler(RemoteMessage message) async {
   );
 }
 
-/// Layanan Push Notification Firebase Cloud Messaging (Modul Praktikum 3).
-///
-/// Dipisahkan dari `NotificationService` (`flutter_local_notifications`) agar
-/// notifikasi lokal (FR-05, FR-10, FR-15, FR-20) dan push notification FCM
-/// berjalan berdampingan tanpa saling menimpa.
 class FcmService {
   FcmService(this.navigatorKey);
 
   final GlobalKey<NavigatorState> navigatorKey;
 
-  /// Firebase Installation ID (FID) perangkat ini untuk pengiriman uji dari Firebase Console.
   final ValueNotifier<String?> installationId = ValueNotifier<String?>(null);
 
-  /// Status izin notifikasi pengguna (`authorized`, `denied`, `notDetermined`, `provisional`).
   final ValueNotifier<AuthorizationStatus?> authorizationStatus =
       ValueNotifier<AuthorizationStatus?>(null);
 
-  /// Penanda proses registrasi FID sedang berlangsung (agar UI test tidak memuat spinner tak henti).
   final ValueNotifier<bool> isRegistering = ValueNotifier<bool>(false);
 
-  /// Permintaan pindah tab pada `MainNavigationScreen` dari payload notifikasi FCM.
   final ValueNotifier<int?> requestedTab = ValueNotifier<int?>(null);
 
   StreamSubscription<String>? _registrationSubscription;
@@ -82,17 +59,8 @@ class FcmService {
   bool _homeReady = false;
   Map<String, dynamic>? _pendingPayload;
 
-  /// Akses lazy agar unit/widget test yang tidak menginisialisasi Firebase tetap aman.
   FirebaseMessaging get _messaging => FirebaseMessaging.instance;
 
-  /// Inisialisasi FCM (panggil di `main()` setelah `Firebase.initializeApp()`).
-  ///
-  /// Urutan wajib sesuai Modul 3 Bab 3.6–3.12:
-  /// 1. Minta izin notifikasi (`_requestPermission`).
-  /// 2. Berlangganan `onRegistered` SEBELUM memanggil `register()`.
-  /// 3. Panggil `register()` untuk mendapatkan Firebase Installation ID (FID).
-  /// 4. Dengarkan `onMessage` (foreground) & `onMessageOpenedApp` (background).
-  /// 5. Periksa `getInitialMessage()` (terminated).
   Future<void> init() async {
     if (_initialized || kIsWeb) return;
     _initialized = true;
@@ -117,7 +85,6 @@ class FcmService {
     }
   }
 
-  /// Meminta izin notifikasi runtime (Android 13+ / API 33+).
   Future<void> _requestPermission() async {
     final settings = await _messaging.requestPermission();
     authorizationStatus.value = settings.authorizationStatus;
@@ -126,7 +93,6 @@ class FcmService {
     }
   }
 
-  /// Berlangganan stream `onRegistered` SEBELUM `register()` agar FID tidak terlewat.
   void _listenRegistration() {
     _registrationSubscription?.cancel();
     _registrationSubscription = _messaging.onRegistered.listen(
@@ -148,7 +114,7 @@ class FcmService {
   }
 
   void _listenMessages() {
-    // 1. Foreground: sistem tidak menampilkan notifikasi tray, jadi catat ke kotak masuk & tampilkan SnackBar.
+
     _foregroundSubscription?.cancel();
     _foregroundSubscription = FirebaseMessaging.onMessage.listen((
       RemoteMessage message,
@@ -161,14 +127,12 @@ class FcmService {
       _showInAppBanner(message);
     });
 
-    // 2. Background: pengguna mengetuk notifikasi di tray Android.
     _openedAppSubscription?.cancel();
     _openedAppSubscription = FirebaseMessaging.onMessageOpenedApp.listen(
       _handleMessageTap,
     );
   }
 
-  /// 3. Terminated: memeriksa apakah aplikasi dibuka dari penekanan notifikasi.
   Future<void> _handleInitialMessage() async {
     final RemoteMessage? initialMessage = await _messaging.getInitialMessage();
     if (initialMessage != null) {
@@ -176,8 +140,6 @@ class FcmService {
     }
   }
 
-  /// Menampilkan SnackBar di dalam aplikasi saat pesan tiba di foreground,
-  /// lengkap dengan tombol aksi "Lihat" bila payload memiliki tujuan navigasi.
   void _showInAppBanner(RemoteMessage message) {
     final overlayContext = navigatorKey.currentState?.overlay?.context;
     if (overlayContext == null) return;
@@ -227,9 +189,6 @@ class FcmService {
     handlePayload(message.data);
   }
 
-  /// Menerjemahkan `Custom data` FCM dari 4 modul LapakPindah menjadi tujuan navigasi.
-  ///
-  /// Fungsi murni (stateless) agar mudah diuji dengan unit test.
   static FcmNavigationTarget resolveTarget(Map<String, dynamic> data) {
     final type = data['type']?.toString().trim();
     final locationId = (data['locationId'] ?? data['itemId'])
@@ -237,7 +196,7 @@ class FcmService {
         .trim();
 
     switch (type) {
-      // Modul 4 — Evaluasi Lokasi (FR-18 / FR-20): buka form target laba atau tab Evaluasi.
+
       case 'target_laba':
         if (locationId != null && locationId.isNotEmpty) {
           return FcmNavigationTarget(
@@ -251,15 +210,12 @@ class FcmService {
       case 'evaluasi':
         return const FcmNavigationTarget(tabIndex: 4);
 
-      // Modul 1 — Lokasi & Sesi (FR-05): arahkan ke tab Lokasi.
       case 'tutup_lapak':
         return const FcmNavigationTarget(tabIndex: 1);
 
-      // Modul 2 — Pengeluaran (FR-10): arahkan ke tab Biaya.
       case 'batas_pengeluaran':
         return const FcmNavigationTarget(tabIndex: 2);
 
-      // Modul 3 — Penjualan (FR-15): arahkan ke tab Penjualan.
       case 'balik_modal':
         return const FcmNavigationTarget(tabIndex: 3);
 
@@ -268,9 +224,6 @@ class FcmService {
     }
   }
 
-  /// Menjalankan navigasi sesuai payload; jika layar utama belum terbuka (misal baru
-  /// menyala dari kondisi terminated saat masih di halaman Login), payload ditahan
-  /// sampai [markHomeReady] dipanggil oleh `MainNavigationScreen`.
   bool handlePayload(Map<String, dynamic> data) {
     final target = resolveTarget(data);
     if (!target.hasAction) {
@@ -297,7 +250,6 @@ class FcmService {
     return true;
   }
 
-  /// Dipanggil `MainNavigationScreen` setelah login selesai & shell utama aktif.
   void markHomeReady() {
     _homeReady = true;
     final pending = _pendingPayload;
@@ -307,7 +259,6 @@ class FcmService {
     }
   }
 
-  /// Dipanggil `MainNavigationScreen.dispose()` (misal saat pengguna logout).
   void markHomeClosed() {
     _homeReady = false;
   }

@@ -5,13 +5,6 @@ import 'package:lapakpindah/modules/sesi_lokasi/models/sales_session.dart';
 import 'package:lapakpindah/modules/sesi_lokasi/repositories/location_repository.dart';
 import 'package:lapakpindah/modules/sesi_lokasi/repositories/session_repository.dart';
 
-/// Data layer Beranda (M3: lapisan Data pada MVVM).
-///
-/// Beranda tidak menyimpan data sendiri. Ringkasan disusun dari modul lain:
-/// - sesi aktif & lokasi  → Modul 1 (`SessionRepository.auto`, `LocationRepository.auto`)
-/// - total pengeluaran    → Modul 2 (`PengeluaranRepository.auto`)
-/// - total penjualan      → Modul 3 (`GET /sales/break-even` saat mode VPS aktif,
-///   fallback aman ke `0` selama endpoint Modul 3 belum tersedia atau mode lokal).
 class HomeRepository {
   HomeRepository({
     SessionRepository? sessionRepository,
@@ -28,15 +21,10 @@ class HomeRepository {
   final PengeluaranRepository _expenses;
   final ApiClient? _api;
 
-  /// Sesi yang sedang berjalan (dipakai tombol "Tutup lapak" di Beranda).
   SalesSession? get activeSession => _sessions.activeSession;
 
-  // ── Read ──
-
-  /// Mengambil ringkasan dashboard hari ini.
-  /// [simulateError] = true sengaja melempar Exception untuk menguji error state.
   Future<DashboardSummary> fetchSummary({bool simulateError = false}) async {
-    // Pada mode lokal, beri jeda singkat agar state loading tetap bisa diamati/diuji.
+
     if (_api == null) {
       await Future.delayed(const Duration(milliseconds: 600));
     }
@@ -44,22 +32,19 @@ class HomeRepository {
       throw Exception('Gagal memuat ringkasan dashboard.');
     }
 
-    // 1. Ambil sesi aktif (mode VPS: GET /sessions/active + cache SQLite).
     final session = await _sessions.fetchActive();
     if (session == null) return DashboardSummary.closed;
 
-    // 2. Pastikan data lokasi (nama + koordinat peta) tersedia walau Beranda dibuka lebih dulu.
     var location = _locations.findById(session.locationId);
     if (location == null) {
       try {
         await _locations.fetchAll();
         location = _locations.findById(session.locationId);
       } catch (_) {
-        // Tetap tampilkan sesi aktif meski daftar lokasi gagal dimuat.
+
       }
     }
 
-    // 3. Ambil pengeluaran sesi aktif (mode VPS: GET /expenses?sessionId= + cache SQLite).
     double totalExpense = 0;
     try {
       final expenses = await _expenses.fetchExpensesBySession(session.id);
@@ -68,7 +53,6 @@ class HomeRepository {
       totalExpense = 0;
     }
 
-    // 4. Ambil total penjualan sesi aktif dari server (GET /sales/break-even — Modul 3).
     final totalSales = await _fetchRemoteActiveSales();
 
     return DashboardSummary(
@@ -92,7 +76,7 @@ class HomeRepository {
         return (json['totalSales'] as num).toDouble();
       }
     } catch (_) {
-      // Aman kembali ke 0 jika endpoint Modul 3 belum dideploy atau belum ada transaksi.
+
     }
     return 0;
   }

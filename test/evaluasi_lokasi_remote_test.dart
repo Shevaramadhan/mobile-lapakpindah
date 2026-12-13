@@ -127,7 +127,6 @@ void main() {
       final report = await repo.fetchReport(locations: locations);
       expect(report.totalProfit, 35000);
 
-      // Cek query parameters sesuai kontrak API.
       expect(seenUris[1].queryParameters['from'], '2026-11-01');
       expect(seenUris[1].queryParameters['to'], '2026-11-30');
       expect(seenUris[2].queryParameters['locationId'], '2');
@@ -200,19 +199,16 @@ void main() {
 
       final repo = RemoteProfitTargetRepository(client, cache: cache);
 
-      // 1. Fetch online -> tersimpan ke cache SQLite.
       final initial = await repo.fetchAll();
       expect(initial, hasLength(1));
       expect(await cache.readAll(), hasLength(1));
 
-      // 2. Create (POST) + Update (PUT) -> sinkron ke server & cache SQLite.
       final created = await repo.save('2', 120000);
       expect(created.id, 2);
       final updated = await repo.save('2', 150000);
       expect(updated.amount, 150000);
       expect(await cache.readAll(), hasLength(2));
 
-      // 3. Offline fallback -> baca dari SQLite tanpa crash!
       offline = true;
       final fromCache = await repo.fetchAll();
       expect(fromCache, hasLength(2));
@@ -221,7 +217,6 @@ void main() {
         150000,
       );
 
-      // 4. Online kembali -> Delete (DELETE) menghapus dari server & cache.
       offline = false;
       await repo.delete(2);
       expect(await cache.readAll(), hasLength(1));

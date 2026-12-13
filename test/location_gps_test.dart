@@ -10,7 +10,6 @@ import 'package:lapakpindah/modules/sesi_lokasi/repositories/location_repository
 import 'package:lapakpindah/modules/sesi_lokasi/view_models/location_view_model.dart';
 import 'package:lapakpindah/modules/sesi_lokasi/views/location_form_screen.dart';
 
-/// GPS palsu: hasilnya diatur dari test, tanpa perangkat sungguhan.
 class _FakeGeolocatorAdapter implements GeolocatorAdapter {
   _FakeGeolocatorAdapter({
     this.serviceEnabled = true,
@@ -76,7 +75,7 @@ LocationViewModel _viewModel(
 );
 
 void main() {
-  // ── Repository: koordinat tersimpan bersama lokasi ──
+
   group('LocationRepository koordinat', () {
     test('lat/lng ikut tersimpan', () async {
       final repository = LocationRepository();
@@ -97,7 +96,6 @@ void main() {
     });
   });
 
-  // ── ViewModel: ambil koordinat GPS (FR-02) ──
   group('LocationViewModel.takeCurrentLocation', () {
     test('berhasil: koordinat tersimpan saat lokasi disimpan', () async {
       final repository = LocationRepository();
@@ -158,7 +156,6 @@ void main() {
     });
   });
 
-  // ── Widget: tombol GPS di form Tambah Lokasi ──
   Future<LocationViewModel> pumpForm(
     WidgetTester tester,
     _FakeGeolocatorAdapter gps,
@@ -170,7 +167,7 @@ void main() {
         child: const MaterialApp(home: LocationFormScreen()),
       ),
     );
-    await tester.pump(); // resetForm setelah frame pertama
+    await tester.pump();
     return vm;
   }
 
@@ -178,9 +175,9 @@ void main() {
     await tester.ensureVisible(find.text('Ambil lokasi saat ini'));
     await tester.pump();
     await tester.tap(find.text('Ambil lokasi saat ini'));
-    await tester.pump(); // proses GPS selesai
-    await tester.pump(); // SnackBar mulai muncul
-    await tester.pump(const Duration(seconds: 1)); // animasi SnackBar selesai
+    await tester.pump();
+    await tester.pump();
+    await tester.pump(const Duration(seconds: 1));
   }
 
   testWidgets('ambil koordinat → peta & angka koordinat tampil', (

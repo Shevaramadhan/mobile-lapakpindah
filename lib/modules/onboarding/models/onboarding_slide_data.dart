@@ -1,6 +1,5 @@
 import 'package:flutter/material.dart';
 
-/// Data satu slide Onboarding (4 modul LapakPindah, selaras dengan desain Figma).
 class OnboardingSlideData {
   const OnboardingSlideData({
     required this.index,

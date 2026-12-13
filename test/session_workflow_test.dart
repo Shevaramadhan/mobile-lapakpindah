@@ -12,7 +12,6 @@ import 'package:lapakpindah/modules/sesi_lokasi/view_models/session_view_model.d
 void main() {
   final later = DateTime.now().add(const Duration(hours: 4));
 
-  // ── Aturan data sesi (FR-03) ──
   group('SessionRepository', () {
     test('buka lapak → jadi sesi aktif; sesi kedua ditolak', () async {
       final repository = SessionRepository();
@@ -70,7 +69,6 @@ void main() {
       );
       expect(fixed.duration(now), const Duration(hours: 4));
 
-      // Jam tutup sebelum jam buka ditolak
       expect(
         () => repository.correctTimes(
           's1',
@@ -82,7 +80,6 @@ void main() {
     });
   });
 
-  // ── Integrasi modul lain ──
   test('buka lapak mencatat biaya tetap lokasi otomatis (FR-08)', () async {
     final expenses = PengeluaranRepository()..resetForTesting();
     final vm = SessionViewModel(
@@ -90,8 +87,6 @@ void main() {
       expenseRepository: expenses,
     );
 
-    // Data contoh Modul 2: lokasi 'loc-cfd' punya 2 biaya tetap
-    // (Rp 10.000 & Rp 50.000)
     final session = await vm.openSession(
       const Location(
         id: 'loc-cfd',
@@ -108,7 +103,6 @@ void main() {
     expect(items.map((e) => e.amount), unorderedEquals([10000, 50000]));
   });
 
-  // ── Workflow Buka → Tutup Lapak dari tab Lokasi ──
   testWidgets('buka lapak dari Detail Lokasi lalu tutup dari banner', (
     tester,
   ) async {
@@ -130,26 +124,22 @@ void main() {
     );
     await tester.pumpAndSettle();
 
-    // Login akun demo
     await tester.enterText(find.byType(TextFormField).at(0), '081234567890');
     await tester.enterText(find.byType(TextFormField).at(1), '123456');
     await tester.tap(find.text('Masuk'));
     await tester.pump(const Duration(seconds: 1));
     await tester.pump(const Duration(seconds: 1));
 
-    // Tab Lokasi: belum ada sesi
     await tester.tap(find.widgetWithText(InkWell, 'Lokasi'));
     await tester.pump(const Duration(seconds: 1));
     expect(find.text('Belum ada sesi berjalan'), findsOneWidget);
     expect(find.text('0 sesi'), findsOneWidget);
 
-    // Kartu diketuk → Detail Lokasi
     await tester.tap(find.text('Pasar Kaget'));
     await tester.pump();
     await tester.pump(const Duration(seconds: 1));
     expect(find.text('Detail Lokasi'), findsOneWidget);
 
-    // Buka lapak → lembar Buka Lapak → Mulai jualan
     await tester.tap(find.text('Buka lapak di sini'));
     await tester.pump();
     await tester.pump(const Duration(seconds: 1));
@@ -160,14 +150,12 @@ void main() {
     expect(find.text('Sesi aktif di lokasi ini'), findsOneWidget);
     expect(find.text('Tutup lapak'), findsOneWidget);
 
-    // Kembali ke daftar → banner sesi aktif + chip "Sedang buka"
     await tester.pageBack();
     await tester.pump();
-    await tester.pump(const Duration(seconds: 5)); // tunggu SnackBar hilang
+    await tester.pump(const Duration(seconds: 5));
     expect(find.text('Sesi aktif'), findsOneWidget);
     expect(find.text('Sedang buka'), findsOneWidget);
 
-    // Tutup lapak dari banner → lembar Tutup Lapak → Tutup sesi
     await tester.tap(find.widgetWithText(OutlinedButton, 'Tutup lapak'));
     await tester.pump();
     await tester.pump(const Duration(seconds: 1));
@@ -178,7 +166,6 @@ void main() {
     expect(find.text('Belum ada sesi berjalan'), findsOneWidget);
     expect(find.textContaining('1 sesi'), findsOneWidget);
 
-    // Riwayat Sesi menampilkan sesi yang baru ditutup
     await tester.pump(const Duration(seconds: 5));
     await tester.tap(find.byTooltip('Riwayat sesi'));
     await tester.pump();

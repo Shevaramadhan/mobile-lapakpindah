@@ -15,21 +15,11 @@ import 'package:lapakpindah/modules/sesi_lokasi/views/widgets/session_times_shee
 import 'package:lapakpindah/modules/sesi_lokasi/views/widgets/trip_route_panel.dart';
 import 'package:lapakpindah/routes/app_routes.dart';
 
-/// Layar Detail Lokasi (Figma M1·3 & M1·3b): info lokasi, sesi aktif di sini,
-/// riwayat sesi di lokasi ini, dan tombol "Buka lapak di sini" / "Tutup lapak"
-/// (FR-03). Riwayat semua lokasi ada di layar Riwayat Sesi (tab Lokasi).
-///
-/// Tombol "Rute ke lokasi" (FR-04) menampilkan rute dari posisi pengguna ke
-/// lokasi ini langsung di peta (lihat [TripRoutePanel]).
-/// Ikon pensil & tempat sampah di AppBar: ubah & hapus lokasi (FR-01).
 class LocationDetailScreen extends StatelessWidget {
   const LocationDetailScreen({super.key, required this.location});
 
-  /// Lokasi saat layar dibuka. Data terbaru (setelah diubah) dibaca dari
-  /// LocationViewModel di build().
   final Location location;
 
-  // ── Event: ikon pensil → form Ubah Lokasi (FR-01) ──
   Future<void> _edit(BuildContext context, Location current) async {
     final result = await Navigator.pushNamed(
       context,
@@ -42,12 +32,9 @@ class LocationDetailScreen extends StatelessWidget {
     ).showSnackBar(const SnackBar(content: Text('Perubahan lokasi disimpan')));
   }
 
-  // ── Event: ikon tempat sampah → hapus lokasi (FR-01) ──
   Future<void> _delete(BuildContext context, Location current) async {
     final locationVm = context.read<LocationViewModel>();
 
-    // 1. Lokasi yang sudah punya sesi tidak boleh dihapus (NFR-05):
-    //    langsung beri penjelasan, tanpa dialog konfirmasi hapus.
     final hasHistory = await context.read<SessionViewModel>().hasSessionsAt(
       current.id,
     );
@@ -69,7 +56,6 @@ class LocationDetailScreen extends StatelessWidget {
       return;
     }
 
-    // 2. Konfirmasi dulu agar tidak terhapus karena salah ketuk
     final confirmed = await showDialog<bool>(
       context: context,
       builder: (context) => AlertDialog(
@@ -95,7 +81,6 @@ class LocationDetailScreen extends StatelessWidget {
     );
     if (confirmed != true || !context.mounted) return;
 
-    // 3. Hapus lewat ViewModel (aturan sesi dicek lagi di sana)
     final deleted = await locationVm.deleteLocation(
       current,
       hasSessionHistory: hasHistory,
@@ -103,7 +88,7 @@ class LocationDetailScreen extends StatelessWidget {
     if (!context.mounted) return;
     final messenger = ScaffoldMessenger.of(context);
     if (deleted) {
-      // Kembali ke Daftar; SnackBar tetap tampil karena messenger milik app
+
       Navigator.pop(context);
       messenger.showSnackBar(
         SnackBar(content: Text('Lokasi "${current.name}" dihapus')),
@@ -115,7 +100,6 @@ class LocationDetailScreen extends StatelessWidget {
     }
   }
 
-  // ── Event: tombol bawah saat belum ada sesi → lembar Buka Lapak ──
   Future<void> _openSession(BuildContext context, Location current) async {
     final session = await showOpenSessionSheet(context, current);
     if (session == null || !context.mounted) return;
@@ -124,7 +108,6 @@ class LocationDetailScreen extends StatelessWidget {
     ).showSnackBar(SnackBar(content: Text('Lapak di ${current.name} dibuka')));
   }
 
-  // ── Event: tombol bawah saat sesi aktif di sini → lembar Tutup Lapak ──
   Future<void> _closeSession(
     BuildContext context,
     Location current,
@@ -144,7 +127,7 @@ class LocationDetailScreen extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final textTheme = Theme.of(context).textTheme;
-    // Data terbaru: setelah diubah lewat form, layar ini ikut berubah
+
     final current =
         context.watch<LocationViewModel>().findById(location.id) ?? location;
 
@@ -152,16 +135,14 @@ class LocationDetailScreen extends StatelessWidget {
       builder: (context, vm, _) {
         final active = vm.activeSession;
         final isOpenHere = vm.isOpenAt(location.id);
-        // Semua sesi selesai di lokasi ini, terbaru di atas
+
         final history = vm
             .sessionsAt(location.id)
             .where((s) => !s.isActive)
             .toList();
 
         return Scaffold(
-          // Layar tanpa isian ketik: tidak perlu menyusut saat keyboard muncul
-          // (misal saat mengetik jam di lembar Buka/Tutup Lapak), sehingga peta
-          // tidak ikut digambar ulang di setiap frame animasi keyboard.
+
           resizeToAvoidBottomInset: false,
           appBar: AppBar(
             title: const Text('Detail Lokasi'),
@@ -184,7 +165,7 @@ class LocationDetailScreen extends StatelessWidget {
               _InfoCard(
                 location: current,
                 isOpenHere: isOpenHere,
-                // Lapak buka di lokasi lain → tombol Rute nonaktif
+
                 openElsewhereName: active == null || isOpenHere
                     ? null
                     : _nameOf(context, active.locationId),
@@ -196,7 +177,6 @@ class LocationDetailScreen extends StatelessWidget {
                 const SizedBox(height: AppSpacing.lg),
               ],
 
-              // ── Riwayat sesi di lokasi ini saja ──
               Text(
                 history.isEmpty
                     ? 'Riwayat sesi di sini'
@@ -232,7 +212,6 @@ class LocationDetailScreen extends StatelessWidget {
             ],
           ),
 
-          // ── Bar bawah: tombol sesuai keadaan sesi ──
           bottomNavigationBar: _BottomBar(
             child: isOpenHere
                 ? LapakPrimaryButton(
@@ -240,7 +219,7 @@ class LocationDetailScreen extends StatelessWidget {
                     onPressed: () => _closeSession(context, current, active!),
                   )
                 : active != null
-                // Aturan PRD: hanya satu sesi aktif → tombol nonaktif
+
                 ? Column(
                     mainAxisSize: MainAxisSize.min,
                     children: [
@@ -270,8 +249,6 @@ class LocationDetailScreen extends StatelessWidget {
       context.read<LocationViewModel>().nameOf(locationId);
 }
 
-/// Kartu info lokasi: peta (jika ada koordinat), nama, catatan, koordinat,
-/// dan tombol/status rute (FR-04).
 class _InfoCard extends StatelessWidget {
   const _InfoCard({
     required this.location,
@@ -286,7 +263,7 @@ class _InfoCard extends StatelessWidget {
   Widget build(BuildContext context) {
     final textTheme = Theme.of(context).textTheme;
     final colorScheme = Theme.of(context).colorScheme;
-    // Perjalanan ke lokasi ini: peta ikut menampilkan titik biru & rute
+
     final trip = watchTrip(context);
     final onTrip = trip != null && trip.isTargetOf(location.id);
 
@@ -295,10 +272,10 @@ class _InfoCard extends StatelessWidget {
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
           SizedBox(
-            height: 240, // peta lebih tinggi agar rute terlihat jelas
+            height: 240,
             child: location.hasCoordinate
                 ? LocationMap(
-                    // Key ikut koordinat: setelah diubah, peta pindah ke titik baru
+
                     key: ValueKey('${location.latitude},${location.longitude}'),
                     latitude: location.latitude!,
                     longitude: location.longitude!,
@@ -346,7 +323,6 @@ class _InfoCard extends StatelessWidget {
                   ],
                 ),
 
-                // ── Tombol & status rute ke lokasi (FR-04) ──
                 TripRoutePanel(
                   location: location,
                   isOpenHere: isOpenHere,
@@ -361,7 +337,6 @@ class _InfoCard extends StatelessWidget {
   }
 }
 
-/// Kartu "Sesi aktif di lokasi ini" + lama berjalan (Figma M1·3b).
 class _ActiveHereCard extends StatelessWidget {
   const _ActiveHereCard({required this.session});
   final SalesSession session;
@@ -410,7 +385,6 @@ class _ActiveHereCard extends StatelessWidget {
   }
 }
 
-/// Bar bawah bergaris atas (sama seperti form lokasi).
 class _BottomBar extends StatelessWidget {
   const _BottomBar({required this.child});
   final Widget child;

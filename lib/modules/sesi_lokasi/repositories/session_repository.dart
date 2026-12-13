@@ -5,7 +5,6 @@ import 'package:lapakpindah/modules/sesi_lokasi/models/sales_session.dart';
 import 'package:lapakpindah/modules/sesi_lokasi/repositories/remote_session_repository.dart';
 import 'package:lapakpindah/modules/sesi_lokasi/repositories/sqlite_session_cache.dart';
 
-/// Error dari proses data sesi (pesan siap ditampilkan ke pengguna).
 class SessionException implements Exception {
   final String message;
   const SessionException(this.message);
@@ -14,21 +13,10 @@ class SessionException implements Exception {
   String toString() => message;
 }
 
-/// Data layer sesi jualan (M3: lapisan Data pada MVVM).
-///
-/// Satu objek dipakai BERSAMA oleh semua modul (dibuat di main.dart), supaya
-/// Beranda, Pengeluaran, Penjualan, dan Evaluasi membaca sesi yang sama.
-///
-/// Kelas ini adalah versi lokal: sesi disimpan di memori selama aplikasi
-/// berjalan (dipakai test dan `flutter run` tanpa server). Versi server ada di
-/// [RemoteSessionRepository]; pilih otomatis lewat [SessionRepository.auto].
 class SessionRepository {
   SessionRepository({List<SalesSession> initialSessions = const []})
     : _sessions = List.of(initialSessions);
 
-  /// Versi server + cache SQLite jika aplikasi dijalankan dengan
-  /// `--dart-define=API_BASE_URL=...`; selain itu versi lokal berisi
-  /// [initialSessions] (data contoh).
   factory SessionRepository.auto({
     List<SalesSession> initialSessions = const [],
     ApiClient? api,
@@ -44,22 +32,15 @@ class SessionRepository {
     return SessionRepository(initialSessions: initialSessions);
   }
 
-  /// true jika sesi dibaca dari server (REST API).
   bool get isRemote => false;
 
-  // Versi server memakai list ini sebagai salinan terakhir, supaya getter
-  // [activeSession] dan [closedSessions] tetap bisa dibaca tanpa menunggu.
   final List<SalesSession> _sessions;
 
-  // ── Read ──
-
-  /// Semua sesi, yang terbaru di atas.
   Future<List<SalesSession>> fetchAll() async {
     await Future.delayed(const Duration(milliseconds: 300));
     return newestFirst();
   }
 
-  /// Sesi yang sedang berjalan, atau null. Aturan: maksimal satu sesi aktif.
   SalesSession? get activeSession {
     for (final session in _sessions) {
       if (session.isActive) return session;
@@ -67,17 +48,13 @@ class SessionRepository {
     return null;
   }
 
-  /// Versi Future dari [activeSession], untuk dipakai ViewModel modul lain.
   Future<SalesSession?> fetchActive() async {
     await Future.delayed(const Duration(milliseconds: 150));
     return activeSession;
   }
 
-  /// Sesi yang sudah ditutup (dipakai Modul 4 untuk menghitung laba).
   List<SalesSession> get closedSessions =>
       List.unmodifiable(_sessions.where((s) => !s.isActive));
-
-  // ── Buka lapak ──
 
   Future<SalesSession> open({
     required String locationId,
@@ -85,14 +62,12 @@ class SessionRepository {
   }) async {
     await Future.delayed(const Duration(milliseconds: 400));
 
-    // Aturan PRD: hanya boleh ada satu sesi aktif dalam satu waktu.
     if (activeSession != null) {
       throw const SessionException(
         'Masih ada lapak yang buka. Tutup sesi itu dulu.',
       );
     }
 
-    // Jam buka diambil otomatis dari jam perangkat.
     final now = DateTime.now();
     if (!plannedCloseTime.isAfter(now)) {
       throw const SessionException('Rencana jam tutup harus setelah jam buka.');
@@ -108,10 +83,6 @@ class SessionRepository {
     return session;
   }
 
-  // ── Tutup lapak ──
-
-  /// [openTime] diisi jika jam buka ikut dikoreksi di lembar Tutup Lapak,
-  /// supaya koreksi dan penutupan tersimpan bersama (satu kali simpan).
   Future<SalesSession> close(
     String id,
     DateTime closeTime, {
@@ -128,8 +99,6 @@ class SessionRepository {
     return _replace(session.copyWith(openTime: start, closeTime: closeTime));
   }
 
-  // ── Koreksi jam manual (lupa menekan tombol) ──
-
   Future<SalesSession> correctTimes(
     String id, {
     required DateTime openTime,
@@ -139,7 +108,7 @@ class SessionRepository {
     final session = _find(id);
 
     _checkOpenTime(openTime);
-    // Sesi selesai wajib tetap punya jam tutup.
+
     if (!session.isActive && closeTime == null) {
       throw const SessionException('Jam tutup wajib diisi.');
     }
@@ -148,9 +117,6 @@ class SessionRepository {
     return _replace(session.copyWith(openTime: openTime, closeTime: closeTime));
   }
 
-  // ── Bantuan untuk versi server ──
-
-  /// Salinan semua sesi, yang terbaru di atas.
   @protected
   List<SalesSession> newestFirst() {
     final sorted = List.of(_sessions)
@@ -158,7 +124,6 @@ class SessionRepository {
     return List.unmodifiable(sorted);
   }
 
-  /// Mengganti seluruh salinan di memori dengan data terbaru dari server.
   @protected
   void replaceInMemory(List<SalesSession> sessions) {
     _sessions
@@ -166,7 +131,6 @@ class SessionRepository {
       ..addAll(sessions);
   }
 
-  /// Menyimpan satu sesi hasil simpan di server (tambah atau ganti).
   @protected
   SalesSession upsertInMemory(SalesSession session) {
     final index = _sessions.indexWhere((s) => s.id == session.id);
@@ -177,8 +141,6 @@ class SessionRepository {
     }
     return session;
   }
-
-  // ── Bantuan ──
 
   SalesSession _find(String id) {
     for (final session in _sessions) {
@@ -201,7 +163,6 @@ class SessionRepository {
     }
   }
 
-  /// Jam tutup harus setelah jam buka, dan tidak boleh di masa depan.
   static void _checkOrder(DateTime openTime, DateTime closeTime) {
     if (!closeTime.isAfter(openTime)) {
       throw const SessionException('Jam tutup harus setelah jam buka.');

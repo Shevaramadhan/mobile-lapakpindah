@@ -19,19 +19,11 @@ import 'package:lapakpindah/modules/sesi_lokasi/views/widgets/session_times_shee
 import 'package:lapakpindah/modules/sesi_lokasi/views/widgets/trip_route_panel.dart';
 import 'package:lapakpindah/routes/app_routes.dart';
 
-/// Screen Beranda LapakPindah (View pada MVVM).
-///
-/// File ini hanya mengatur state layar, aksi pengguna, dan susunan bagian.
-/// Tampilan tiap bagian ada di folder `widgets/`.
 class HomeScreen extends StatefulWidget {
   const HomeScreen({super.key, this.onNavigateToTab, this.isActive = true});
 
-  /// Callback pindah tab di bottom navigation (dipakai kartu modul).
-  /// Index: 1 Lokasi, 2 Biaya, 3 Penjualan, 4 Evaluasi.
   final void Function(int index)? onNavigateToTab;
 
-  /// true saat tab Beranda tampil. Sesi & total bisa berubah di tab lain,
-  /// jadi ringkasan dimuat ulang setiap tab ini dibuka lagi.
   final bool isActive;
 
   @override
@@ -42,14 +34,14 @@ class _HomeScreenState extends State<HomeScreen> {
   @override
   void initState() {
     super.initState();
-    // Muat data setelah frame pertama agar aman memakai context.
+
     WidgetsBinding.instance.addPostFrameCallback((_) => _loadDashboard());
   }
 
   @override
   void didUpdateWidget(HomeScreen oldWidget) {
     super.didUpdateWidget(oldWidget);
-    // Dijadwalkan setelah frame: notifyListeners tidak boleh saat build.
+
     if (widget.isActive && !oldWidget.isActive) {
       WidgetsBinding.instance.addPostFrameCallback((_) => _loadDashboard());
     }
@@ -59,9 +51,6 @@ class _HomeScreenState extends State<HomeScreen> {
     return context.read<HomeViewModel>().loadDashboard();
   }
 
-  // ── Aksi: tutup lapak ──
-  // Memakai lembar Tutup Lapak milik Modul 1 (FR-03): jam tutup tercatat
-  // otomatis dan bisa dikoreksi sebelum sesi ditutup.
   Future<void> _closeSession(String locationName) async {
     final session = context.read<HomeViewModel>().activeSession;
     if (session == null) return;
@@ -79,9 +68,6 @@ class _HomeScreenState extends State<HomeScreen> {
     );
   }
 
-  // ── Aksi: kartu perjalanan → Detail Lokasi tujuan (FR-04) ──
-  // Lapak dibuka dari Detail Lokasi; setelah kembali, Beranda dimuat ulang
-  // agar kartu lapak aktif langsung tampil.
   Future<void> _openTripLocation(Location location) async {
     await Navigator.pushNamed(
       context,
@@ -94,12 +80,12 @@ class _HomeScreenState extends State<HomeScreen> {
 
   @override
   Widget build(BuildContext context) {
-    // Warna latar layar dari tema (scaffoldBackgroundColor)
+
     return Scaffold(
       appBar: _buildAppBar(),
       body: Consumer<HomeViewModel>(
         builder: (context, vm, _) {
-          // Pilih tampilan sesuai status: loading (wireframe) / error / success
+
           return switch (vm.status) {
             ViewStatus.loading => const HomeSkeletonView(),
             ViewStatus.error => ErrorView(
@@ -113,8 +99,6 @@ class _HomeScreenState extends State<HomeScreen> {
     );
   }
 
-  // ── AppBar: logo + nama aplikasi + tombol profil ──
-  // Warna, tinggi, gaya judul, dan garis bawah dari appBarTheme.
   PreferredSizeWidget _buildAppBar() {
     final colorScheme = Theme.of(context).colorScheme;
 
@@ -142,25 +126,22 @@ class _HomeScreenState extends State<HomeScreen> {
     );
   }
 
-  // ── Isi Beranda (status success): susunan bagian dari folder widgets/ ──
   Widget _buildContent(DashboardSummary summary) {
-    // Nama pengguna dari sesi login global (AuthViewModel)
+
     final userName = context.watch<AuthViewModel>().userName ?? 'Pengguna';
-    // Perjalanan ke lokasi (Modul 1, FR-04); null jika tidak didaftarkan
+
     final trip = watchTrip(context);
     final tripTarget = trip != null && trip.isActive ? trip.target : null;
 
     return LayoutBuilder(
       builder: (context, constraints) {
-        // Tinggi peta menyesuaikan sisa ruang layar: tidak menyisakan ruang kosong di HP tinggi,
-        // namun tetap muat 1 layar penuh di HP standar (390x844) tanpa scroll berlebih.
+
         final mapHeight = (constraints.maxHeight - 590).clamp(124.0, 220.0);
-        // Saat perjalanan ke lokasi (FR-04) kartu estimasi bersih tidak tampil,
-        // jadi peta kartu perjalanan boleh lebih tinggi (tetap muat 1 layar).
+
         final tripMapHeight = (constraints.maxHeight - 470).clamp(124.0, 400.0);
 
         return RefreshIndicator(
-          // Tarik ke bawah untuk memuat ulang
+
           onRefresh: _loadDashboard,
           child: Center(
             child: ConstrainedBox(
@@ -176,7 +157,7 @@ class _HomeScreenState extends State<HomeScreen> {
                     isSessionActive: summary.isSessionActive,
                   ),
                   const SizedBox(height: AppSpacing.sm),
-                  // Kartu atas: lapak aktif → perjalanan ke lokasi → belum ada sesi
+
                   if (summary.isSessionActive)
                     ActiveSessionCard(
                       summary: summary,
@@ -194,7 +175,7 @@ class _HomeScreenState extends State<HomeScreen> {
                     ClosedSessionCard(
                       onOpen: () => widget.onNavigateToTab?.call(1),
                     ),
-                  // Estimasi bersih hanya relevan saat ada sesi aktif
+
                   if (summary.isSessionActive) ...[
                     const SizedBox(height: AppSpacing.sm),
                     NetEstimateCard(summary: summary),

@@ -1,4 +1,3 @@
-
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:provider/provider.dart';
@@ -17,8 +16,6 @@ import 'package:lapakpindah/modules/penjualan/views/widgets/break_even_card.dart
 import 'package:lapakpindah/modules/penjualan/views/widgets/sale_feedback.dart';
 import 'package:lapakpindah/routes/app_routes.dart';
 
-/// View untuk satu workflow pencatatan penjualan.
-/// State bisnis dan penyimpanan ditangani oleh SaleViewModel.
 class SaleScreen extends StatefulWidget {
   const SaleScreen({super.key});
 
@@ -46,14 +43,11 @@ class _SaleScreenState extends State<SaleScreen> {
     super.dispose();
   }
 
-  // Menunggu hasil penyimpanan dari ViewModel.
   Future<void> _saveSale() async {
     final vm = context.read<SaleViewModel>();
 
-    // Tampilkan validasi tepat di bawah field sebelum mengirim ke repository/API.
     if (!(_saleFormKey.currentState?.validate() ?? false)) return;
 
-    // Mencegah pemanggilan ulang ketika sedang menyimpan.
     if (vm.isSaving) return;
 
     final saved = await vm.saveSale();
@@ -73,7 +67,6 @@ class _SaleScreenState extends State<SaleScreen> {
     );
   }
 
-  // Membuka riwayat dengan instance SaleViewModel yang sama.
   void _openSaleHistory() {
     context.read<SaleViewModel>().loadHistory();
 
@@ -120,7 +113,6 @@ class _SaleScreenState extends State<SaleScreen> {
                 ),
                 const SizedBox(height: AppSpacing.lg),
 
-                // Informasi sesi aktif dari Modul 1.
                 _sectionCard(
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.start,
@@ -254,7 +246,7 @@ class _SaleScreenState extends State<SaleScreen> {
                   ),
                   const SizedBox(height: AppSpacing.lg),
                 ],
-                // Form input produk dan jumlah untuk koreksi jumlah sekaligus.
+
                 _sectionCard(
                   child: Form(
                     key: _saleFormKey,
@@ -354,7 +346,6 @@ class _SaleScreenState extends State<SaleScreen> {
                 ),
                 const SizedBox(height: AppSpacing.lg),
 
-                // Total selalu berasal dari getter ViewModel.
                 _sectionCard(
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.start,
@@ -375,7 +366,6 @@ class _SaleScreenState extends State<SaleScreen> {
                 ),
                 const SizedBox(height: AppSpacing.lg),
 
-                // Ringkasan sesi: total penjualan, pengeluaran, selisih (FR-14).
                 BreakEvenCard(
                   totalSales: vm.totalSales,
                   totalExpense: vm.sessionExpense,
@@ -384,7 +374,6 @@ class _SaleScreenState extends State<SaleScreen> {
                 ),
                 const SizedBox(height: AppSpacing.lg),
 
-                // Loading tampil selama proses penyimpanan.
                 if (vm.isSaving)
                   const Center(
                     child: Padding(
@@ -395,7 +384,6 @@ class _SaleScreenState extends State<SaleScreen> {
                     ),
                   ),
 
-                // Tombol tidak dapat diproses berulang saat loading.
                 LapakPrimaryButton(
                   label: vm.isSaving
                       ? 'Menyimpan...'

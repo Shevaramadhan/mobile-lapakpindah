@@ -3,10 +3,6 @@ import 'package:lapakpindah/core/theme/app_colors.dart';
 import 'package:lapakpindah/core/theme/app_spacing.dart';
 import 'package:lapakpindah/modules/pengeluaran/models/session_info.dart';
 
-/// Banner informasi sesi aktif di bagian atas layar pengeluaran (Frame 1 Figma).
-///
-/// Menampilkan titik hijau menyala, nama lokasi sesi aktif,
-/// dan jam buka beserta rencana jam tutup.
 class ActiveSessionBar extends StatelessWidget {
   const ActiveSessionBar({super.key, required this.session});
 
@@ -17,7 +13,6 @@ class ActiveSessionBar extends StatelessWidget {
     final textTheme = Theme.of(context).textTheme;
     final colorScheme = Theme.of(context).colorScheme;
 
-    // Format jam buka dan rencana tutup: "06.10" & "10.30"
     final openStr = _formatTime(session.openTime);
     final closeStr = _formatTime(session.plannedCloseTime);
 
@@ -30,7 +25,7 @@ class ActiveSessionBar extends StatelessWidget {
       ),
       child: Row(
         children: [
-          // Titik indikator hijau sesi aktif
+
           Container(
             width: 10,
             height: 10,

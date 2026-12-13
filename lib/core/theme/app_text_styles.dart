@@ -2,10 +2,6 @@ import 'package:flutter/material.dart';
 import 'package:google_fonts/google_fonts.dart';
 import 'package:lapakpindah/core/theme/app_colors.dart';
 
-/// Design token tipografi LapakPindah — diselaraskan dengan font Plus Jakarta Sans di [AppTheme].
-///
-/// Rekomendasi utama (M3): baca tipografi lewat `Theme.of(context).textTheme`.
-/// Helper ini dipertahankan agar modul yang memakainya tetap selaras dengan tema global.
 class AppTextStyles {
   AppTextStyles._();
 

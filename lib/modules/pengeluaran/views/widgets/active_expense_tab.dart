@@ -8,7 +8,6 @@ import 'package:lapakpindah/modules/pengeluaran/views/widgets/active_session_bar
 import 'package:lapakpindah/modules/pengeluaran/views/widgets/expense_card.dart';
 import 'package:lapakpindah/modules/pengeluaran/views/widgets/expense_limit_card.dart';
 
-/// Konten tab Sesi Aktif pada layar Pengeluaran (FR-06, FR-09).
 class ActiveExpenseTab extends StatelessWidget {
   const ActiveExpenseTab({
     super.key,
@@ -126,7 +125,6 @@ class ActiveExpenseTab extends StatelessWidget {
   }
 }
 
-/// Tampilan kosong ketika belum ada sesi jualan aktif dari Modul 1 (FR-06).
 class NoActiveSessionView extends StatelessWidget {
   const NoActiveSessionView({super.key, this.onNavigateToLocationTab});
 

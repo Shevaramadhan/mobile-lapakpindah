@@ -4,16 +4,6 @@ import 'package:path_provider/path_provider.dart';
 import 'package:sqflite/sqflite.dart';
 import 'package:lapakpindah/core/database/db_schema.dart';
 
-/// Pengelola koneksi SQLite lokal dengan pola Singleton (materi: Flutter SQLite Architecture).
-///
-/// Hanya ada satu instance koneksi terbuka selama aplikasi berjalan agar tidak
-/// terjadi *database lock* saat beberapa modul mengakses penyimpanan secara bersamaan.
-///
-/// Contoh pemakaian di Repository:
-/// ```dart
-/// final db = await DbHelper.instance.database;
-/// final rows = await db.query(DbTables.locations);
-/// ```
 class DbHelper {
   DbHelper._internal();
 
@@ -23,7 +13,6 @@ class DbHelper {
 
   Database? _database;
 
-  /// Mengembalikan koneksi [Database] yang aktif, atau membukanya jika belum ada.
   Future<Database> get database async {
     final existing = _database;
     if (existing != null && existing.isOpen) return existing;
@@ -65,7 +54,6 @@ class DbHelper {
     }
   }
 
-  /// Membuka database SQLite di memori (khusus unit test agar tidak menulis ke disk).
   @visibleForTesting
   Future<Database> openInMemoryForTest(DatabaseFactory factory) async {
     await closeAndReset();
@@ -81,7 +69,6 @@ class DbHelper {
     return _database!;
   }
 
-  /// Menutup koneksi database aktif dan mereset cache singleton.
   Future<void> closeAndReset() async {
     final db = _database;
     _database = null;

@@ -4,15 +4,12 @@ import 'package:lapakpindah/core/theme/app_spacing.dart';
 import 'package:lapakpindah/modules/sesi_lokasi/models/sales_session.dart';
 import 'package:lapakpindah/modules/sesi_lokasi/views/session_format.dart';
 
-/// "06.05 – 10.40" atau "06.10 – sekarang" untuk sesi yang masih berjalan.
 String sessionTimeRange(SalesSession session) {
   final close = session.closeTime;
   final end = close == null ? 'sekarang' : formatClock(close);
   return '${formatClock(session.openTime)} – $end';
 }
 
-/// Kartu satu sesi di Riwayat Sesi (Figma M1·6): nama lokasi, tanggal,
-/// rentang jam, durasi / chip "Aktif", dan tombol pensil untuk koreksi jam.
 class SessionTile extends StatelessWidget {
   const SessionTile({
     super.key,
@@ -31,7 +28,7 @@ class SessionTile extends StatelessWidget {
     final colorScheme = Theme.of(context).colorScheme;
 
     return Card(
-      // Sesi aktif diberi garis oranye agar menonjol
+
       shape: session.isActive
           ? RoundedRectangleBorder(
               borderRadius: BorderRadius.circular(AppSpacing.borderRadiusCard),
@@ -42,7 +39,7 @@ class SessionTile extends StatelessWidget {
         padding: const EdgeInsets.all(AppSpacing.md),
         child: Row(
           children: [
-            // ── Lokasi & tanggal ──
+
             Expanded(
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
@@ -59,7 +56,6 @@ class SessionTile extends StatelessWidget {
               ),
             ),
 
-            // ── Jam & durasi ──
             Column(
               crossAxisAlignment: CrossAxisAlignment.end,
               children: [
@@ -90,7 +86,6 @@ class SessionTile extends StatelessWidget {
             ),
             const SizedBox(width: AppSpacing.sm),
 
-            // ── Tombol koreksi jam ──
             IconButton.filledTonal(
               tooltip: 'Koreksi jam',
               onPressed: onEdit,

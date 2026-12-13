@@ -5,7 +5,6 @@ import '../../../../core/theme/app_spacing.dart';
 import '../../../../core/utils/format_rupiah.dart';
 import '../../view_models/evaluation_view_model.dart';
 
-/// Isi visual kartu peringkat lokasi; bingkai kartu dibuat layar Evaluasi (FR-16).
 class RankingCardContent extends StatelessWidget {
   const RankingCardContent({super.key, required this.vm});
   final EvaluationViewModel vm;

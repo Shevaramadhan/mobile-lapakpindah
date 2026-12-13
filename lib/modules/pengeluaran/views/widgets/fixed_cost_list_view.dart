@@ -7,7 +7,6 @@ import 'package:lapakpindah/core/utils/view_status.dart';
 import 'package:lapakpindah/core/widgets/state_views.dart';
 import 'package:lapakpindah/modules/pengeluaran/models/location_fixed_cost.dart';
 
-/// Tampilan tab Biaya Tetap per lokasi (FR-08).
 class FixedCostListView extends StatelessWidget {
   const FixedCostListView({
     super.key,

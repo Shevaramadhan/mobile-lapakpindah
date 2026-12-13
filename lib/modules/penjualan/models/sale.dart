@@ -1,10 +1,9 @@
-/// Satu catatan penjualan pada sebuah sesi jualan (FR-12).
 class Sale {
   final int id;
   final String sessionId;
   final int productId;
   final int quantity;
-  /// Harga yang berlaku saat transaksi dibuat; tidak berubah saat harga katalog berubah.
+
   final int unitPrice;
   final DateTime recordedAt;
 

@@ -8,8 +8,6 @@ import 'package:lapakpindah/core/network/api_client.dart';
 import 'package:lapakpindah/core/network/api_exception.dart';
 import 'package:lapakpindah/modules/auth/repositories/auth_repository.dart';
 
-/// Contoh menguji repository yang memakai server tanpa server sungguhan:
-/// MockClient menjawab request seperti backend Express.
 void main() {
   setUp(() => SharedPreferences.setMockInitialValues({}));
 
@@ -113,7 +111,7 @@ void main() {
     await repository.rememberAccount('081234567890');
 
     expect(user.displayName, 'Bang Radit');
-    // Aplikasi dibuka ulang: token dibaca dari perangkat lalu dicek ke /auth/me.
+
     api.setToken(null);
     expect((await repository.getRememberedAccount())?.id, 1);
 

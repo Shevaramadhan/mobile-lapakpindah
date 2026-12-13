@@ -18,7 +18,6 @@ const _pasar = Location(
 );
 const _kantor = Location(id: 'loc-b', name: 'Area Perkantoran');
 
-/// Sesi selesai kemarin di [locationId].
 SalesSession _pastSession(String locationId) {
   final open = DateTime.now().subtract(const Duration(days: 1));
   return SalesSession(
@@ -31,7 +30,7 @@ SalesSession _pastSession(String locationId) {
 }
 
 void main() {
-  // ── Repository: Update & Delete ──
+
   group('LocationRepository update & delete', () {
     test('update mengganti isi tetapi id tetap', () async {
       final repository = LocationRepository(initialLocations: [_pasar]);
@@ -52,10 +51,10 @@ void main() {
       final repository = LocationRepository(
         initialLocations: [_pasar, _kantor],
       );
-      // Hanya ganti huruf besar/kecil nama sendiri → boleh
+
       await repository.update('loc-a', name: 'PASAR KAGET');
       expect(repository.isNameTaken('pasar kaget', exceptId: 'loc-a'), isFalse);
-      // Memakai nama lokasi lain → ditolak
+
       expect(
         () => repository.update('loc-a', name: 'area perkantoran'),
         throwsA(isA<LocationException>()),
@@ -73,7 +72,6 @@ void main() {
     });
   });
 
-  // ── ViewModel: aturan hapus (lokasi bersesi tidak boleh dihapus) ──
   group('Hapus lokasi', () {
     test('ditolak jika lokasi sudah punya sesi', () async {
       final vm = LocationViewModel(
@@ -102,7 +100,6 @@ void main() {
     });
   });
 
-  // ── Widget: Detail Lokasi → Ubah / Hapus ──
   Future<void> pumpApp(
     WidgetTester tester, {
     required Location location,
@@ -127,7 +124,7 @@ void main() {
         child: MaterialApp(
           routes: AppRoutes.routes,
           onGenerateRoute: AppRoutes.onGenerateRoute,
-          // Layar awal sederhana sebagai pengganti Daftar Lokasi
+
           home: Builder(
             builder: (context) => Scaffold(
               body: TextButton(
@@ -158,13 +155,11 @@ void main() {
     await tester.pump();
     await tester.pump(const Duration(seconds: 1));
 
-    // Form mode Ubah: judul, isian, dan koordinat lama terisi
     expect(find.text('Ubah Lokasi'), findsOneWidget);
     expect(find.text('Pasar Kaget'), findsOneWidget);
     expect(find.text('Sisi timur'), findsOneWidget);
     expect(find.text('Lat -0.30510, Lng 100.36940'), findsOneWidget);
 
-    // Nama lokasi lain ditolak
     await tester.enterText(
       find.byType(TextFormField).at(0),
       'Area Perkantoran',
@@ -173,14 +168,13 @@ void main() {
     await tester.pump();
     expect(find.text('Nama tempat sudah dipakai lokasi lain'), findsOneWidget);
 
-    // Nama baru → simpan → kembali ke Detail dengan nama baru
     await tester.enterText(
       find.byType(TextFormField).at(0),
       'Pasar Kaget Minggu',
     );
     await tester.tap(find.text('Simpan perubahan'));
-    await tester.pump(const Duration(seconds: 1)); // proses simpan
-    await tester.pump(const Duration(seconds: 1)); // kembali ke Detail
+    await tester.pump(const Duration(seconds: 1));
+    await tester.pump(const Duration(seconds: 1));
 
     expect(find.text('Detail Lokasi'), findsOneWidget);
     expect(find.text('Pasar Kaget Minggu'), findsOneWidget);
@@ -193,20 +187,18 @@ void main() {
     await pumpApp(tester, location: _pasar);
 
     await tester.tap(find.byTooltip('Hapus lokasi'));
-    await tester.pump(const Duration(seconds: 1)); // cek sesi + dialog
+    await tester.pump(const Duration(seconds: 1));
     expect(find.text('Hapus lokasi?'), findsOneWidget);
 
-    // Batal → tetap di Detail
     await tester.tap(find.text('Batal'));
     await tester.pump(const Duration(seconds: 1));
     expect(find.text('Detail Lokasi'), findsOneWidget);
 
-    // Hapus → kembali ke layar sebelumnya + SnackBar
     await tester.tap(find.byTooltip('Hapus lokasi'));
     await tester.pump(const Duration(seconds: 1));
     await tester.tap(find.text('Hapus'));
-    await tester.pump(const Duration(seconds: 1)); // proses hapus
-    await tester.pump(const Duration(seconds: 1)); // kembali
+    await tester.pump(const Duration(seconds: 1));
+    await tester.pump(const Duration(seconds: 1));
 
     expect(find.text('Detail Lokasi'), findsNothing);
     expect(find.text('Lokasi "Pasar Kaget" dihapus'), findsOneWidget);

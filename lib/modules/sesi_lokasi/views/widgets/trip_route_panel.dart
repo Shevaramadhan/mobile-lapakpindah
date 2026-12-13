@@ -7,11 +7,6 @@ import 'package:lapakpindah/modules/sesi_lokasi/models/location.dart';
 import 'package:lapakpindah/modules/sesi_lokasi/view_models/trip_view_model.dart';
 import 'package:lapakpindah/modules/sesi_lokasi/views/session_format.dart';
 
-// Bagian tampilan "Rute ke lokasi" (FR-04) yang dipakai bersama oleh
-// Detail Lokasi, Daftar Lokasi, dan Beranda.
-
-/// TripViewModel dari Provider, atau null jika tidak didaftarkan (misal di
-/// test layar lain). Dengan begitu layar tetap tampil normal tanpa fitur rute.
 TripViewModel? watchTrip(BuildContext context) {
   try {
     return context.watch<TripViewModel>();
@@ -20,7 +15,6 @@ TripViewModel? watchTrip(BuildContext context) {
   }
 }
 
-/// Ringkasan perjalanan: "3,2 km · ± 9 menit" / "Jarak garis lurus 2,5 km".
 String tripSummaryText(TripViewModel trip) {
   final route = trip.route;
   return switch (trip.status) {
@@ -36,12 +30,6 @@ String tripSummaryText(TripViewModel trip) {
   };
 }
 
-/// Event tombol "Rute ke lokasi": mulai perjalanan ke [location], lalu beri
-/// SnackBar jika gagal (GPS mati / izin ditolak).
-///
-/// Jika masih ada perjalanan ke lokasi lain, pengguna ditanya dulu lewat
-/// dialog "Ganti rute?" agar rute yang berjalan tidak terganti karena salah
-/// ketuk.
 Future<void> startTripWithFeedback(
   BuildContext context,
   Location location,
@@ -50,24 +38,21 @@ Future<void> startTripWithFeedback(
   final trip = context.read<TripViewModel>();
   final messenger = ScaffoldMessenger.of(context);
 
-  // 1. Masih ada perjalanan ke lokasi lain → konfirmasi dulu
   final current = trip.isActive ? trip.target : null;
   if (current != null && current.id != location.id) {
     final replace = await _confirmReplace(context, current.name);
     if (!replace || !context.mounted) return;
   }
 
-  // 2. Mulai perjalanan (perjalanan lama otomatis dihentikan)
   final started = await trip.start(location);
   if (started) return;
 
-  // 3. Gagal: pesan + tindakan sesuai penyebab
   final error = trip.startError;
   if (error == null) return;
   messenger.showSnackBar(
     SnackBar(
       content: Text(trip.startErrorMessage!),
-      // Tindakan sesuai penyebab, sama seperti tombol GPS di form lokasi
+
       action: switch (error.code) {
         LocationErrorCode.serviceDisabled => SnackBarAction(
           label: 'Pengaturan',
@@ -88,7 +73,6 @@ Future<void> startTripWithFeedback(
   );
 }
 
-/// Dialog "Ganti rute?". true jika pengguna memilih Ganti.
 Future<bool> _confirmReplace(BuildContext context, String currentName) async {
   final result = await showDialog<bool>(
     context: context,
@@ -107,21 +91,10 @@ Future<bool> _confirmReplace(BuildContext context, String currentName) async {
       ],
     ),
   );
-  // null = dialog ditutup tanpa memilih (misal ketuk di luar dialog)
+
   return result ?? false;
 }
 
-/// Tombol & status rute di kartu info Detail Lokasi (FR-04).
-///
-/// | Keadaan                         | Tampilan                              |
-/// |---------------------------------|---------------------------------------|
-/// | Lapak buka di lokasi ini        | disembunyikan (sudah di lokasi)       |
-/// | Koordinat belum ditandai        | tombol nonaktif + petunjuk            |
-/// | Lapak buka di lokasi lain       | tombol nonaktif + "Tutup lapak … dulu"|
-/// | Tidak ada perjalanan ke sini    | tombol "Rute ke lokasi"               |
-/// | Menghitung rute                 | tombol nonaktif "Menghitung rute…"    |
-/// | Menuju lokasi ini               | jarak & waktu + "Hentikan rute"       |
-/// | Sudah tiba di lokasi ini        | pesan tiba + "Selesai"                |
 class TripRoutePanel extends StatelessWidget {
   const TripRoutePanel({
     super.key,
@@ -132,15 +105,13 @@ class TripRoutePanel extends StatelessWidget {
 
   final Location location;
 
-  /// true jika lapak sedang buka di lokasi ini.
   final bool isOpenHere;
 
-  /// Nama lokasi lain yang lapaknya masih buka; null jika tidak ada.
   final String? openElsewhereName;
 
   @override
   Widget build(BuildContext context) {
-    // Sudah berjualan di sini: rute tidak diperlukan
+
     if (isOpenHere) return const SizedBox.shrink();
 
     final textTheme = Theme.of(context).textTheme;
@@ -158,7 +129,7 @@ class TripRoutePanel extends StatelessWidget {
         hint('Tandai koordinat lewat GPS agar rute bisa dibuka.'),
       ];
     } else if (openElsewhereName != null) {
-      // Aturan: selama lapak masih buka, rute tidak bisa dipakai
+
       children = [
         const _RouteButton(onPressed: null),
         hint('Tutup lapak di $openElsewhereName dulu.'),
@@ -203,7 +174,6 @@ class TripRoutePanel extends StatelessWidget {
   }
 }
 
-/// Baris jarak & waktu tempuh, misal "🛵 3,2 km · ± 9 menit".
 class TripSummaryRow extends StatelessWidget {
   const TripSummaryRow({super.key, required this.trip});
   final TripViewModel trip;
@@ -237,7 +207,6 @@ class TripSummaryRow extends StatelessWidget {
   }
 }
 
-/// Pesan hijau "sudah tiba" (Detail Lokasi & Beranda).
 class TripArrivedMessage extends StatelessWidget {
   const TripArrivedMessage({super.key, required this.text});
   final String text;
@@ -257,7 +226,6 @@ class TripArrivedMessage extends StatelessWidget {
   }
 }
 
-/// Tombol "Rute ke lokasi" selebar kartu.
 class _RouteButton extends StatelessWidget {
   const _RouteButton({required this.onPressed}) : isLoading = false;
   const _RouteButton.loading() : onPressed = null, isLoading = true;
@@ -280,7 +248,6 @@ class _RouteButton extends StatelessWidget {
   }
 }
 
-/// Tombol garis selebar kartu ("Hentikan rute" / "Selesai").
 class _WideOutlinedButton extends StatelessWidget {
   const _WideOutlinedButton({
     required this.label,

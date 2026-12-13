@@ -3,8 +3,6 @@ import 'package:flutter_svg/flutter_svg.dart';
 import 'package:lapakpindah/core/theme/app_colors.dart';
 import 'package:lapakpindah/modules/onboarding/models/onboarding_slide_data.dart';
 
-/// Panggung visual hybrid Onboarding: gradien modul, orb kedalaman,
-/// chip melayang, ilustrasi vektor UMKM, dan kartu mini-UI beranimasi.
 class OnboardingHeroStage extends StatelessWidget {
   const OnboardingHeroStage({
     super.key,
@@ -40,7 +38,7 @@ class OnboardingHeroStage extends StatelessWidget {
             borderRadius: BorderRadius.circular(19),
             child: Stack(
               children: [
-                // Aksen lingkaran cahaya latar (depth orbs)
+
                 Positioned(
                   top: 12,
                   left: 0,
@@ -80,7 +78,7 @@ class OnboardingHeroStage extends StatelessWidget {
                     ),
                   ),
                 ),
-                // Susunan konten: floating chips + ilustrasi UMKM (fleksibel) + kartu mini-UI
+
                 Padding(
                   padding: EdgeInsets.all(compact ? 10 : 14),
                   child: Column(
@@ -258,7 +256,6 @@ class OnboardingHeroStage extends StatelessWidget {
     );
   }
 
-  /// Slide 1: Kartu sesi aktif CFD Jam Gadang + badge GPS.
   Widget _buildSlide1Card(BuildContext context, bool compact) {
     final tt = Theme.of(context).textTheme;
     return Container(
@@ -318,7 +315,6 @@ class OnboardingHeroStage extends StatelessWidget {
     );
   }
 
-  /// Slide 2: Kartu batas pengeluaran dengan progress bar terisi mulus 0% → 80%.
   Widget _buildSlide2Card(BuildContext context, bool compact) {
     final tt = Theme.of(context).textTheme;
     return Container(
@@ -401,7 +397,6 @@ class OnboardingHeroStage extends StatelessWidget {
     );
   }
 
-  /// Slide 3: Kartu penjualan hari ini dengan animasi count-up ke Rp 560.000.
   Widget _buildSlide3Card(BuildContext context, bool compact) {
     final tt = Theme.of(context).textTheme;
     return Container(
@@ -467,7 +462,6 @@ class OnboardingHeroStage extends StatelessWidget {
     );
   }
 
-  /// Slide 4: Kartu Peringkat #1 CFD Jam Gadang + animasi bar Target 78%.
   Widget _buildSlide4Card(BuildContext context, bool compact) {
     final tt = Theme.of(context).textTheme;
     return Container(
@@ -573,7 +567,6 @@ class OnboardingHeroStage extends StatelessWidget {
   }
 }
 
-/// Chip melayang kecil di sudut atas panggung visual Onboarding.
 class _FloatingChip extends StatelessWidget {
   const _FloatingChip({
     required this.label,

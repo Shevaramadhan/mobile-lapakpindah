@@ -2,7 +2,6 @@ import 'dart:async';
 
 import 'package:geolocator/geolocator.dart';
 
-/// Nilai koordinat hasil pembacaan GPS perangkat.
 class LocationCoordinates {
   final double latitude;
   final double longitude;
@@ -30,7 +29,6 @@ class LocationCoordinates {
       'LocationCoordinates(lat: $latitude, lng: $longitude, acc: $accuracyMeters)';
 }
 
-/// Jenis kegagalan saat mengakses GPS perangkat (sesuai flowchart perizinan lokasi).
 enum LocationErrorCode {
   serviceDisabled,
   permissionDenied,
@@ -39,7 +37,6 @@ enum LocationErrorCode {
   unknown,
 }
 
-/// Error terstruktur dari [LocationService] dengan pesan berbahasa Indonesia.
 class LocationServiceException implements Exception {
   final LocationErrorCode code;
   final String message;
@@ -50,8 +47,6 @@ class LocationServiceException implements Exception {
   String toString() => message;
 }
 
-/// Abstraksi tipis pembungkus plugin [Geolocator] agar [LocationService]
-/// dapat diuji lewat unit test tanpa perangkat GPS sungguhan.
 abstract class GeolocatorAdapter {
   Future<bool> isLocationServiceEnabled();
   Future<LocationPermission> checkPermission();
@@ -62,7 +57,6 @@ abstract class GeolocatorAdapter {
   Future<bool> openAppSettings();
 }
 
-/// Implementasi standar [GeolocatorAdapter] yang memanggil plugin `geolocator`.
 class DefaultGeolocatorAdapter implements GeolocatorAdapter {
   const DefaultGeolocatorAdapter();
 
@@ -92,20 +86,12 @@ class DefaultGeolocatorAdapter implements GeolocatorAdapter {
   Future<bool> openAppSettings() => Geolocator.openAppSettings();
 }
 
-/// Service GPS stateless untuk mengambil koordinat perangkat (FR-02).
-///
-/// Mengikuti flowchart perizinan lokasi (materi: Flutter Maps & GPS):
-/// 1. Pastikan layanan GPS perangkat aktif (`isLocationServiceEnabled`).
-/// 2. Cek izin lokasi (`checkPermission`); jika ditolak, minta izin (`requestPermission`).
-/// 3. Jika ditolak permanen (`deniedForever`), arahkan pengguna ke Pengaturan.
-/// 4. Ambil koordinat presisi tinggi (`getCurrentPosition`).
 class LocationService {
   const LocationService({GeolocatorAdapter? adapter})
     : _adapter = adapter ?? const DefaultGeolocatorAdapter();
 
   final GeolocatorAdapter _adapter;
 
-  /// Memastikan layanan GPS aktif dan izin lokasi telah diberikan.
   Future<void> ensureLocationAccess() async {
     final serviceEnabled = await _adapter.isLocationServiceEnabled();
     if (!serviceEnabled) {
@@ -135,7 +121,6 @@ class LocationService {
     }
   }
 
-  /// Mengambil koordinat GPS saat ini (operasi satu kali / Future).
   Future<LocationCoordinates> getCurrentLocation({
     Duration timeout = const Duration(seconds: 15),
     LocationAccuracy accuracy = LocationAccuracy.high,
@@ -166,8 +151,6 @@ class LocationService {
     }
   }
 
-  /// Aliran koordinat real-time (Stream). Pemanggil wajib membatalkan
-  /// `StreamSubscription` di `dispose()` untuk mencegah kebocoran memori.
   Stream<LocationCoordinates> watchLocation({
     int distanceFilterMeters = 10,
     LocationAccuracy accuracy = LocationAccuracy.high,

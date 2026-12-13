@@ -3,7 +3,6 @@ import 'dart:convert';
 import 'package:flutter/foundation.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
-/// Satu item notifikasi masuk yang ditampilkan di panel lonceng dalam aplikasi.
 class InAppNotification {
   const InAppNotification({
     required this.id,
@@ -19,11 +18,8 @@ class InAppNotification {
   final String title;
   final String body;
 
-  /// Jenis notifikasi untuk menentukan ikon & tujuan navigasi:
-  /// `tutup_lapak`, `batas_pengeluaran`, `balik_modal`, `evaluasi`, `target_laba`, atau `umum`.
   final String type;
 
-  /// Payload navigasi yang kompatibel dengan `fcmService.handlePayload`.
   final Map<String, dynamic> payload;
   final DateTime createdAt;
   final bool isRead;
@@ -70,11 +66,6 @@ class InAppNotification {
   }
 }
 
-/// Service kotak masuk notifikasi dalam aplikasi (in-app inbox + counter badge merah).
-///
-/// Otomatis menampung notifikasi dari `FcmService` (push notification) maupun
-/// `NotificationService` (notifikasi lokal FR-05, FR-10, FR-15, FR-20), lalu
-/// menyimpannya secara ringan di `SharedPreferences`.
 class NotificationInboxService extends ChangeNotifier {
   static const String storageKey = 'lapakpindah_notification_inbox_v1';
   static const int maxItems = 30;
@@ -83,15 +74,12 @@ class NotificationInboxService extends ChangeNotifier {
   bool _loaded = false;
   int _seq = 0;
 
-  /// Daftar notifikasi terbaru (urutan terbaru di paling atas).
   List<InAppNotification> get items => List.unmodifiable(_items);
 
-  /// Jumlah notifikasi yang belum dibaca (ditampilkan pada badge merah di AppBar).
   int get unreadCount => _items.where((item) => !item.isRead).length;
 
   bool get hasUnread => unreadCount > 0;
 
-  /// Memuat riwayat notifikasi tersimpan dari `SharedPreferences`.
   Future<void> load() async {
     if (_loaded) return;
     _loaded = true;
@@ -115,11 +103,10 @@ class NotificationInboxService extends ChangeNotifier {
         );
       notifyListeners();
     } catch (_) {
-      // Abaikan jika penyimpanan lokal belum tersedia (mis. lingkungan test).
+
     }
   }
 
-  /// Menambahkan notifikasi baru ke kotak masuk dan menaikkan counter badge merah.
   Future<void> addNotification({
     String? id,
     required String title,
@@ -135,7 +122,6 @@ class NotificationInboxService extends ChangeNotifier {
         ? trimmedId
         : 'notif_${now.microsecondsSinceEpoch}_${++_seq}';
 
-    // Hindari duplikasi jika pesan dengan ID yang sama diterima ulang (mis. FCM foreground -> tap).
     final existingIndex = _items.indexWhere((item) => item.id == effectiveId);
     if (existingIndex != -1) {
       if (isRead && !_items[existingIndex].isRead) {
@@ -174,7 +160,6 @@ class NotificationInboxService extends ChangeNotifier {
     await _persist();
   }
 
-  /// Menandai satu notifikasi sebagai sudah dibaca.
   Future<void> markAsRead(String id) async {
     final index = _items.indexWhere((item) => item.id == id);
     if (index == -1 || _items[index].isRead) return;
@@ -183,7 +168,6 @@ class NotificationInboxService extends ChangeNotifier {
     await _persist();
   }
 
-  /// Menandai seluruh notifikasi sebagai sudah dibaca (badge merah kembali 0).
   Future<void> markAllAsRead() async {
     if (!hasUnread) return;
     for (var i = 0; i < _items.length; i++) {
@@ -195,7 +179,6 @@ class NotificationInboxService extends ChangeNotifier {
     await _persist();
   }
 
-  /// Menghapus seluruh riwayat notifikasi di kotak masuk.
   Future<void> clearAll() async {
     if (_items.isEmpty) return;
     _items.clear();
@@ -209,11 +192,10 @@ class NotificationInboxService extends ChangeNotifier {
       final encoded = jsonEncode(_items.map((item) => item.toJson()).toList());
       await prefs.setString(storageKey, encoded);
     } catch (_) {
-      // Abaikan kegagalan I/O pada lingkungan uji tanpa binding penyimpanan.
+
     }
   }
 
-  /// Mengosongkan state memori untuk kebutuhan unit/widget test.
   @visibleForTesting
   void resetForTest() {
     _items.clear();
@@ -223,6 +205,5 @@ class NotificationInboxService extends ChangeNotifier {
   }
 }
 
-/// Instance global kotak masuk notifikasi LapakPindah.
 final NotificationInboxService notificationInboxService =
     NotificationInboxService();

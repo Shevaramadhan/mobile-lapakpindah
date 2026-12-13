@@ -17,14 +17,10 @@ import 'package:lapakpindah/modules/sesi_lokasi/repositories/sqlite_session_cach
 import 'package:lapakpindah/modules/sesi_lokasi/services/session_reminder_service.dart';
 import 'package:lapakpindah/modules/sesi_lokasi/view_models/session_view_model.dart';
 
-/// Server palsu untuk endpoint sesi. Bentuk data dan aturannya sama dengan
-/// backend (`src/modules/sesi_lokasi/sessions`): satu sesi aktif, lokasi
-/// wajib punya koordinat, sesi selesai tidak bisa ditutup lagi.
 class _FakeServer {
   bool online = true;
   final requests = <http.Request>[];
 
-  /// id lokasi → nama. Lokasi 2 belum punya koordinat.
   final locations = {1: 'CFD Jam Gadang', 2: 'Area Perkantoran'};
   final withoutCoordinate = {2};
 
@@ -73,7 +69,7 @@ class _FakeServer {
   Future<http.Response> _handle(http.Request request) async {
     if (!online) throw http.ClientException('offline');
     requests.add(request);
-    // [api, v1, sessions, id|active?, close?]
+
     final segments = request.url.pathSegments.sublist(3);
     final body = request.body.isEmpty
         ? <String, dynamic>{}
@@ -121,7 +117,7 @@ class _FakeServer {
       (s) => s['id'] == int.parse(segments.first),
     );
     if (request.method == 'POST') {
-      // /sessions/:id/close
+
       if (session['status'] != 'aktif') {
         return _json({'message': 'Sesi ini sudah ditutup'}, 409);
       }
@@ -131,7 +127,7 @@ class _FakeServer {
         ..['status'] = 'selesai';
       return _json(session, 200);
     }
-    // PUT /sessions/:id
+
     if (session['status'] == 'aktif' && body['closedAt'] != null) {
       return _json({
         'message': 'Data sesi tidak valid',
@@ -150,7 +146,6 @@ class _FakeServer {
   );
 }
 
-/// Mencatat apakah ViewModel mencatat biaya tetap sendiri (FR-08).
 class _SpyExpenses implements PengeluaranRepository {
   int applyCalls = 0;
 
@@ -196,7 +191,6 @@ void main() {
     return db.query(DbTables.salesSessions, orderBy: 'id');
   }
 
-  // ── Memilih versi lokal / server ──
   test('auto: tanpa server = versi lokal, dengan server = versi server', () {
     final demo = SalesSession(
       id: 'demo',
@@ -214,7 +208,6 @@ void main() {
     expect(remote.activeSession, isNull, reason: 'data contoh tidak dipakai');
   });
 
-  // ── Membaca ──
   group('fetchAll', () {
     test('JSON server → SalesSession (id String, jam lokal)', () async {
       final sessions = await repository.fetchAll();
@@ -226,7 +219,6 @@ void main() {
       expect(done.closeTime, DateTime.utc(2026, 12, 7, 3, 30).toLocal());
       expect(done.isActive, isFalse);
 
-      // Getter sinkron untuk modul lain ikut terisi
       expect(repository.activeSession?.id, '2');
       expect(repository.closedSessions.map((s) => s.id), ['1']);
     });
@@ -305,10 +297,9 @@ void main() {
     });
   });
 
-  // ── Buka lapak ──
   group('open', () {
     setUp(() {
-      // Tutup dulu sesi aktif bawaan server palsu
+
       server.sessions[1]
         ..['closedAt'] = '2026-12-08T06:00:00.000Z'
         ..['status'] = 'selesai';
@@ -381,7 +372,6 @@ void main() {
     });
   });
 
-  // ── Tutup lapak & koreksi jam ──
   group('close & correctTimes', () {
     test('tutup tanpa koreksi → hanya closedAt yang dikirim', () async {
       await repository.fetchAll();
@@ -461,7 +451,6 @@ void main() {
     });
   });
 
-  // ── Cache tidak merusak data modul lain ──
   group('cache SQLite', () {
     test('kolom notifikasi Modul 2/3 tidak ditimpa', () async {
       await repository.fetchAll();
@@ -479,7 +468,7 @@ void main() {
     });
 
     test('sesi aktif usang dari cache lain ditandai selesai', () async {
-      // Cache Modul 2 pernah menyimpan sesi 9 sebagai aktif
+
       final db = await DbHelper.instance.database;
       await db.insert(DbTables.users, {
         'id': 1,
@@ -501,7 +490,7 @@ void main() {
         'status': 'aktif',
       });
 
-      await repository.fetchAll(); // server: sesi 2 yang aktif
+      await repository.fetchAll();
 
       final rows = await cachedRows();
       expect(rows.map((r) => (r['id'], r['status'])), [
@@ -510,13 +499,11 @@ void main() {
         (9, 'selesai'),
       ], reason: 'baris tidak dihapus, hanya satu yang aktif');
 
-      // Baris selesai tanpa jam tutup tidak terbaca sebagai sesi aktif
       final cached = await cache.readAll();
       expect(cached.where((s) => s.isActive).map((s) => s.id), ['2']);
     });
   });
 
-  // ── ViewModel memakai versi server ──
   group('SessionViewModel + server', () {
     late _SpyExpenses expenses;
     late SessionViewModel vm;
@@ -571,7 +558,7 @@ void main() {
       await vm.loadSessions();
 
       final closed = await vm.closeSession(
-        vm.sessions.last, // sesi 1, sudah selesai
+        vm.sessions.last,
         openTime: vm.sessions.last.openTime,
         closeTime: DateTime.now(),
       );

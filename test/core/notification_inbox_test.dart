@@ -35,7 +35,6 @@ void main() {
         expect(service.items.first.id, 'notif-2');
         expect(service.unreadCount, 2);
 
-        // Duplikasi ID tidak menambah item baru.
         await service.addNotification(
           id: 'notif-1',
           title: 'Duplikat',
@@ -43,7 +42,6 @@ void main() {
         );
         expect(service.items.length, 2);
 
-        // Muat ulang dari SharedPreferences pada instance baru.
         final reloaded = NotificationInboxService();
         await reloaded.load();
         expect(reloaded.items.length, 2);

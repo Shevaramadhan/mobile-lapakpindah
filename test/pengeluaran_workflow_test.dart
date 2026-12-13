@@ -136,13 +136,13 @@ void main() {
       expect(vm.canSave, isFalse);
 
       vm.setDescription('Beli Gas');
-      expect(vm.canSave, isFalse); // nominal masih 0
+      expect(vm.canSave, isFalse);
 
       vm.setAmountText('20000');
-      expect(vm.canSave, isTrue); // valid
+      expect(vm.canSave, isTrue);
 
       vm.setDescription('   ');
-      expect(vm.canSave, isFalse); // keterangan kosong lagi
+      expect(vm.canSave, isFalse);
     });
 
     test('validasi keterangan: kosong ditolak', () {
@@ -193,13 +193,12 @@ void main() {
         vm.setDescription('Beli sendok plastik');
         vm.setAmountText('15000');
 
-        // Panggil save dua kali secara bersamaan (simulasi double-tap)
         final future1 = vm.save();
         final future2 = vm.save();
         final results = await Future.wait([future1, future2]);
 
         expect(results[0], isNotNull);
-        expect(results[1], isNull); // Panggilan kedua harus diblokir oleh guard
+        expect(results[1], isNull);
       },
     );
 
@@ -228,7 +227,6 @@ void main() {
       final vm = PengeluaranViewModel();
       await vm.loadData();
 
-      // Data awal: 5 item, total Rp 160.000, limit Rp 200.000
       expect(vm.expenses.length, 5);
       expect(vm.totalExpense, 160000);
       expect(vm.limit?.limitAmount, 200000);
@@ -236,7 +234,6 @@ void main() {
       expect(vm.usagePercent, 80);
       expect(vm.isLimitReached, isFalse);
 
-      // Tambahkan item baru Rp 50.000 (total jadi Rp 210.000, tembus limit)
       vm.applyNewExpense(
         Expense(
           id: 'new-01',
@@ -270,7 +267,7 @@ void main() {
         newSession,
         autoApplyFixedCosts: true,
       );
-      // Di demo-cfd ada 2 template biaya tetap: Retribusi (10.000) dan Sewa tempat (50.000)
+
       expect(addedCosts.length, 2);
       expect(
         addedCosts.any(
@@ -295,10 +292,9 @@ void main() {
       'FR-10 notifikasi hanya dipicu 1x per sesi (flag _notifiedSessions)',
       () async {
         final repo = LocalPengeluaranRepository();
-        // session-cfd-01 awal total: 160.000, limit: 200.000
+
         expect(repo.isSessionNotified('session-cfd-01'), isFalse);
 
-        // Tambah biaya 50.000 -> total 210.000 (melebihi limit)
         await repo.addExpense(
           sessionId: 'session-cfd-01',
           description: 'Beli Daging',
@@ -306,7 +302,6 @@ void main() {
         );
         expect(repo.isSessionNotified('session-cfd-01'), isTrue);
 
-        // Tambah biaya lagi 30.000 -> flag tetap true dan tidak crash/spam
         await repo.addExpense(
           sessionId: 'session-cfd-01',
           description: 'Beli Bumbu',
@@ -320,18 +315,15 @@ void main() {
       'updateExpense dan setLimit memicu pengecekan batas dan notifikasi',
       () async {
         final repo = LocalPengeluaranRepository();
-        // session-cfd-01 limit awal: 200.000, total: 160.000
+
         expect(repo.isSessionNotified('session-cfd-01'), isFalse);
 
-        // Turunkan limit menjadi 150.000 (di bawah total 160.000)
         await repo.setLimit(sessionId: 'session-cfd-01', limitAmount: 150000);
         expect(repo.isSessionNotified('session-cfd-01'), isTrue);
 
-        // Reset repo untuk tes updateExpense
         repo.resetForTesting();
         expect(repo.isSessionNotified('session-cfd-01'), isFalse);
 
-        // Update exp-01 (Gas LPG dari 40.000 menjadi 90.000 -> total jadi 210.000)
         await repo.updateExpense(
           id: 'exp-01',
           description: 'Gas LPG 12kg',
@@ -348,32 +340,26 @@ void main() {
     await tester.pumpWidget(const LapakPindahApp());
     await tester.pumpAndSettle();
 
-    // 1. Login akun demo
     await tester.enterText(find.byType(TextFormField).at(0), '081234567890');
     await tester.enterText(find.byType(TextFormField).at(1), '123456');
     await tester.tap(find.text('Masuk'));
     await tester.pump(const Duration(seconds: 1));
     await tester.pump(const Duration(seconds: 1));
 
-    // 2. Buka tab Biaya (Modul 2)
     await tester.tap(find.widgetWithText(InkWell, 'Biaya'));
     await tester.pump(const Duration(seconds: 1));
     await tester.pump(const Duration(seconds: 1));
 
-    // Periksa layar Daftar Pengeluaran termuat (Frame 1)
     expect(find.text('Pengeluaran'), findsOneWidget);
     expect(find.textContaining('CFD Jam Gadang'), findsOneWidget);
     expect(find.text('Gas LPG'), findsOneWidget);
 
-    // 3. Tekan FAB (+) → buka form Tambah Pengeluaran (Frame 2)
     await tester.tap(find.byType(FloatingActionButton));
     await tester.pump();
     await tester.pump(const Duration(seconds: 1));
 
     expect(find.text('Tambah pengeluaran'), findsOneWidget);
 
-    // 4. Coba simpan saat kosong (tombol nonaktif / disabled)
-    // LapakPrimaryButton menggunakan onPressed = null saat canSave false
     final saveButton = tester.widget<FilledButton>(
       find.descendant(
         of: find.byType(TambahPengeluaranScreen),
@@ -382,7 +368,6 @@ void main() {
     );
     expect(saveButton.onPressed, isNull);
 
-    // 5. Isi form (Keterangan & Nominal)
     await tester.enterText(
       find.widgetWithText(TextFormField, 'Contoh: beli es batu'),
       'Minyak goreng 2 liter',
@@ -390,7 +375,6 @@ void main() {
     await tester.enterText(find.widgetWithText(TextFormField, '0'), '30000');
     await tester.pump();
 
-    // Tombol simpan sekarang aktif
     final activeSaveButton = tester.widget<FilledButton>(
       find.descendant(
         of: find.byType(TambahPengeluaranScreen),
@@ -399,12 +383,10 @@ void main() {
     );
     expect(activeSaveButton.onPressed, isNotNull);
 
-    // 6. Simpan pengeluaran
     await tester.tap(find.text('Simpan pengeluaran'));
     await tester.pump(const Duration(seconds: 1));
     await tester.pump(const Duration(seconds: 1));
 
-    // 7. Result: kembali ke daftar, item baru ada di list & SnackBar tampil (Frame 10)
     expect(find.text('Tambah pengeluaran'), findsNothing);
     expect(find.text('Pengeluaran ditambahkan!'), findsOneWidget);
     expect(find.text('Minyak goreng 2 liter'), findsOneWidget);

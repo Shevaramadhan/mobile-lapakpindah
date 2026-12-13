@@ -3,14 +3,6 @@ import 'package:flutter/material.dart';
 import '../theme/app_spacing.dart';
 import 'skeleton_widgets.dart';
 
-// Widget tampilan untuk tiap status layar (M4: Loading, Success & Error).
-// Enum statusnya ada di core/utils/view_status.dart.
-
-/// Tampilan saat data sedang dimuat.
-///
-/// Secara default menampilkan *skeleton wireframe* berkilau ([SkeletonListView])
-/// sehingga semua layar daftar (Lokasi, Pengeluaran, dll.) terasa modern.
-/// Set [compact] = `true` untuk tampilan ringkas di tengah layar (misal cek sesi login).
 class LoadingView extends StatelessWidget {
   final String message;
   final bool compact;
@@ -63,7 +55,6 @@ class LoadingView extends StatelessWidget {
   }
 }
 
-/// Tampilan saat data berhasil dimuat tetapi kosong.
 class EmptyView extends StatelessWidget {
   final String message;
   final IconData icon;
@@ -108,7 +99,6 @@ class EmptyView extends StatelessWidget {
   }
 }
 
-/// Tampilan saat terjadi error, lengkap dengan tombol "Coba Lagi".
 class ErrorView extends StatelessWidget {
   final String message;
   final VoidCallback onRetry;
@@ -162,7 +152,6 @@ class ErrorView extends StatelessWidget {
   }
 }
 
-/// Banner pesan error kecil (dipakai di dalam form).
 class ErrorBanner extends StatelessWidget {
   final String message;
   const ErrorBanner({super.key, required this.message});

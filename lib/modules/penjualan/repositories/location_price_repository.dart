@@ -1,6 +1,5 @@
 import 'package:lapakpindah/modules/penjualan/models/location_price.dart';
 
-/// Penyimpanan harga khusus produk per lokasi (FR-13), terisolasi per instance.
 class LocationPriceRepository {
   final List<LocationPrice> _prices = [];
   int _nextId = 1;

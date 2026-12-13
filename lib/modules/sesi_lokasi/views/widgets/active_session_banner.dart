@@ -4,9 +4,6 @@ import 'package:lapakpindah/core/theme/app_spacing.dart';
 import 'package:lapakpindah/modules/sesi_lokasi/models/sales_session.dart';
 import 'package:lapakpindah/modules/sesi_lokasi/views/session_format.dart';
 
-/// Banner di atas Daftar Lokasi (Figma M1·1 & M1·1b).
-/// - Ada sesi aktif  → kartu oranye muda + tombol "Tutup lapak".
-/// - Tidak ada sesi  → info "Belum ada sesi berjalan".
 class ActiveSessionBanner extends StatelessWidget {
   const ActiveSessionBanner({
     super.key,
@@ -25,7 +22,6 @@ class ActiveSessionBanner extends StatelessWidget {
     final colorScheme = Theme.of(context).colorScheme;
     final active = session;
 
-    // ── Tidak ada sesi berjalan ──
     if (active == null) {
       return Container(
         padding: const EdgeInsets.all(AppSpacing.md),
@@ -56,7 +52,6 @@ class ActiveSessionBanner extends StatelessWidget {
       );
     }
 
-    // ── Sesi aktif ──
     return Container(
       padding: const EdgeInsets.all(AppSpacing.md),
       decoration: BoxDecoration(
@@ -94,8 +89,6 @@ class ActiveSessionBanner extends StatelessWidget {
   }
 }
 
-/// Titik hijau + teks hijau, misal "Sesi aktif".
-/// Dipakai juga oleh Detail Lokasi ("Sesi aktif di lokasi ini").
 class ActiveLabel extends StatelessWidget {
   const ActiveLabel({super.key, required this.text});
   final String text;

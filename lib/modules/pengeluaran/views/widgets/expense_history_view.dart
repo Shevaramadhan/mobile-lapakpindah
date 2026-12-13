@@ -8,7 +8,6 @@ import 'package:lapakpindah/modules/pengeluaran/models/expense.dart';
 import 'package:lapakpindah/modules/pengeluaran/repositories/pengeluaran_repository.dart';
 import 'package:lapakpindah/modules/pengeluaran/views/widgets/expense_card.dart';
 
-/// Tampilan tab Riwayat pengeluaran seluruh sesi (FR-06, filter lokasi & tanggal).
 class ExpenseHistoryView extends StatefulWidget {
   const ExpenseHistoryView({
     super.key,

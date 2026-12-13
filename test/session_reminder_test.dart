@@ -14,7 +14,6 @@ const _cfd = Location(
   longitude: 100.3694,
 );
 
-/// Pengingat palsu: mencatat panggilan, bisa dibuat gagal.
 class _FakeReminders implements SessionReminderService {
   final scheduled = <(SalesSession, String)>[];
   final cancelled = <String>[];
@@ -36,7 +35,6 @@ class _FakeReminders implements SessionReminderService {
   }
 }
 
-/// NotificationService palsu: hanya dua method FR-05 yang dipakai.
 class _FakeNotifications implements NotificationService {
   final calls = <String>[];
 
@@ -74,7 +72,6 @@ void main() {
 
   DateTime inTwoHours() => DateTime.now().add(const Duration(hours: 2));
 
-  // ── Buka lapak ──
   test('buka lapak menjadwalkan pengingat pada rencana jam tutup', () async {
     final planned = inTwoHours();
     final session = await vm.openSession(_cfd, planned);
@@ -104,7 +101,6 @@ void main() {
     expect(vm.activeSession?.id, session!.id);
   });
 
-  // ── Tutup lapak ──
   test('tutup lapak membatalkan pengingat sesi itu', () async {
     final session = (await vm.openSession(_cfd, inTwoHours()))!;
     final closed = await vm.closeSession(
@@ -119,7 +115,7 @@ void main() {
 
   test('tutup lapak yang gagal tidak membatalkan pengingat', () async {
     final session = (await vm.openSession(_cfd, inTwoHours()))!;
-    // Jam tutup sebelum jam buka → ditolak repository.
+
     final closed = await vm.closeSession(
       session,
       openTime: session.openTime,
@@ -145,7 +141,6 @@ void main() {
     expect(vm.activeSession, isNull);
   });
 
-  // ── Service asli meneruskan ke NotificationService milik core ──
   test('DefaultSessionReminderService meneruskan data sesi', () async {
     final notifications = _FakeNotifications();
     final service = DefaultSessionReminderService(notifications: notifications);

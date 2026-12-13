@@ -9,7 +9,6 @@ import 'package:lapakpindah/modules/auth/models/app_user.dart';
 import 'package:lapakpindah/modules/auth/view_models/auth_view_model.dart';
 import 'package:lapakpindah/routes/app_routes.dart';
 
-/// Tombol ikon profil bulat di AppBar yang membuka panel Profil Akun.
 class ProfileAvatarButton extends StatelessWidget {
   const ProfileAvatarButton({super.key, this.size = 40, this.icon});
 
@@ -60,7 +59,6 @@ class ProfileAvatarButton extends StatelessWidget {
   }
 }
 
-/// Membuka Bottom Sheet Profil Akun pengguna (nama, kontak, panduan, info app, & keluar).
 void showProfileSheet(BuildContext context) {
   AuthViewModel? auth;
   try {
@@ -116,7 +114,7 @@ class _ProfileBottomSheet extends StatelessWidget {
           mainAxisSize: MainAxisSize.min,
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
-            // Handle bar
+
             Center(
               child: Container(
                 width: 36,
@@ -129,7 +127,6 @@ class _ProfileBottomSheet extends StatelessWidget {
             ),
             const SizedBox(height: AppSpacing.lg),
 
-            // ── Header Identitas Pengguna ──
             Row(
               children: [
                 Container(
@@ -206,7 +203,6 @@ class _ProfileBottomSheet extends StatelessWidget {
             ),
             const SizedBox(height: AppSpacing.lg),
 
-            // ── Kartu Kontak Akun ──
             Container(
               decoration: BoxDecoration(
                 color: AppColors.surfaceBackground,
@@ -237,7 +233,6 @@ class _ProfileBottomSheet extends StatelessWidget {
             ),
             const SizedBox(height: AppSpacing.md),
 
-            // ── Menu Bantuan & Info Aplikasi ──
             _ProfileMenuTile(
               icon: Icons.auto_awesome_outlined,
               title: 'Panduan Aplikasi',
@@ -262,7 +257,6 @@ class _ProfileBottomSheet extends StatelessWidget {
             ),
             const SizedBox(height: AppSpacing.md),
 
-            // ── Tombol Keluar ──
             OutlinedButton.icon(
               key: const Key('profile_logout_button'),
               onPressed: () => _handleLogout(context),
@@ -367,7 +361,7 @@ class _ProfileBottomSheet extends StatelessWidget {
                   style: textTheme.bodyMedium,
                 ),
                 const SizedBox(height: AppSpacing.md),
-                // Informasi perangkat FCM tersimpan rapi di dalam "Tentang Aplikasi" (tidak memenuhi menu utama).
+
                 const FcmRegistrationCard(),
                 const SizedBox(height: AppSpacing.sm),
                 Align(

@@ -16,11 +16,6 @@ import '../repositories/profit_target_repository.dart';
 import '../services/evaluation_pdf_service.dart';
 import '../services/weekly_reminder_service.dart';
 
-/// State halaman Evaluasi: lokasi, peringkat, grafik tren, target, PDF, dan pengingat mingguan.
-///
-/// Mengikuti prinsip KISS & MVVM: satu jalur aliran data tunggal lewat kontrak
-/// [EvaluationRepository] (berlaku seragam untuk mode lokal maupun REST API)
-/// dengan seluruh state private + getter read-only.
 class EvaluationViewModel extends ChangeNotifier {
   EvaluationViewModel({
     required this.locationsRepository,
@@ -40,7 +35,6 @@ class EvaluationViewModel extends ChangeNotifier {
   final WeeklyReminderService _reminderService;
   final DateTime Function() _now;
 
-  // ── State private (hanya diubah melalui method ViewModel) ──
   ViewStatus _status = ViewStatus.loading;
   String _errorMessage = '';
   List<Location> _locations = [];
@@ -58,7 +52,6 @@ class EvaluationViewModel extends ChangeNotifier {
   int _trendRequest = 0;
   bool _disposed = false;
 
-  // ── Getter read-only untuk View ──
   ViewStatus get status => _status;
   String get errorMessage => _errorMessage;
   List<Location> get locations => List.unmodifiable(_locations);
@@ -95,7 +88,6 @@ class EvaluationViewModel extends ChangeNotifier {
     return (from: start, to: end);
   }
 
-  /// Muat ulang lokasi, peringkat, target, dan tren lokasi terpilih melalui satu alur tunggal.
   Future<void> load() async {
     final request = ++_request;
     _status = ViewStatus.loading;
@@ -137,7 +129,7 @@ class EvaluationViewModel extends ChangeNotifier {
 
       _status = ViewStatus.success;
       notifyListeners();
-      // Sinkronkan preferensi notifikasi mingguan tanpa menahan render layar evaluasi.
+
       unawaited(refreshWeeklyReminder());
       return;
     } on ApiException catch (e, st) {
@@ -164,7 +156,6 @@ class EvaluationViewModel extends ChangeNotifier {
     notifyListeners();
   }
 
-  /// Jumlah sesi untuk satu lokasi pada periode terpilih.
   int sessionCountFor(String locationId) =>
       _rankings
           .where((r) => r.locationId == locationId)
@@ -172,32 +163,27 @@ class EvaluationViewModel extends ChangeNotifier {
           ?.sessionCount ??
       0;
 
-  /// Rata-rata laba per sesi untuk lokasi terpilih, atau `null` bila belum ada sesi.
   double? averageFor(String locationId) {
     final item = _rankings.where((r) => r.locationId == locationId).firstOrNull;
     if (item == null || !item.hasSessions) return null;
     return item.averageProfitPerSession;
   }
 
-  /// Target aktif untuk lokasi yang sedang ditampilkan.
   ProfitTarget? targetFor(String id) =>
       _targets.where((t) => t.locationId == id).firstOrNull;
 
-  /// Nama lokasi yang sedang terpilih, atau null bila belum ada lokasi.
   String? get selectedLocationName {
     final id = _selectedLocationId;
     if (id == null) return null;
     return _locations.where((l) => l.id == id).firstOrNull?.name;
   }
 
-  /// Event pilihan lokasi: grafik dan kartu target ikut diperbarui.
   Future<void> selectLocation(String? id) async {
     _selectedLocationId = id;
     notifyListeners();
     await _refreshTrend();
   }
 
-  /// Event filter periode: peringkat dan grafik dimuat ulang sesuai rentang baru.
   Future<void> selectPeriod(EvaluationPeriod value) async {
     _period = value;
     notifyListeners();
@@ -233,7 +219,6 @@ class EvaluationViewModel extends ChangeNotifier {
     }
   }
 
-  /// Ambil ringkasan data laporan evaluasi (untuk ekspor PDF FR-19).
   Future<EvaluationReport> fetchReport() {
     final range = _currentRange();
     return repository.fetchReport(
@@ -243,8 +228,6 @@ class EvaluationViewModel extends ChangeNotifier {
     );
   }
 
-  /// FR-19: Ekspor laporan evaluasi ke file PDF di penyimpanan perangkat.
-  /// Menahan tombol dengan `exportingPdf` agar tidak ditekan beruntun.
   Future<File?> exportPdf({required String ownerName}) async {
     if (_exportingPdf) return null;
     _exportingPdf = true;
@@ -274,7 +257,6 @@ class EvaluationViewModel extends ChangeNotifier {
     }
   }
 
-  /// Membagikan file PDF hasil ekspor (FR-19).
   Future<bool> sharePdf(File file) async {
     try {
       await _pdfService.shareReportPdf(file, periodLabel: periodLabel);
@@ -290,7 +272,6 @@ class EvaluationViewModel extends ChangeNotifier {
     }
   }
 
-  /// Membaca status tersimpan pengingat mingguan (FR-20) secara aman.
   Future<void> refreshWeeklyReminder() async {
     try {
       final enabled = await _reminderService.isEnabled();
@@ -298,11 +279,10 @@ class EvaluationViewModel extends ChangeNotifier {
       _weeklyReminderEnabled = enabled;
       notifyListeners();
     } catch (_) {
-      // Abaikan jika SharedPreferences belum tersedia di environment pengujian terisolasi.
+
     }
   }
 
-  /// FR-20: Mengaktifkan atau menonaktifkan pengingat evaluasi mingguan (Minggu 21:00).
   Future<bool> toggleWeeklyReminder(bool enabled) async {
     if (_updatingReminder) return false;
     _updatingReminder = true;
@@ -326,7 +306,6 @@ class EvaluationViewModel extends ChangeNotifier {
     }
   }
 
-  /// FR-20: Mengirim notifikasi evaluasi sekarang untuk uji di perangkat.
   Future<bool> sendWeeklyReminderPreview() async {
     try {
       await _reminderService.sendPreview();
@@ -342,7 +321,6 @@ class EvaluationViewModel extends ChangeNotifier {
     }
   }
 
-  /// Hapus target, bukan lokasi atau riwayat laba.
   Future<bool> deleteTarget(ProfitTarget target) async {
     if (_deleting) return false;
     _deleting = true;

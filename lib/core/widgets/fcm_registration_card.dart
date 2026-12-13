@@ -6,14 +6,6 @@ import '../services/fcm_service.dart';
 import '../theme/app_colors.dart';
 import '../theme/app_spacing.dart';
 
-/// Kartu status izin notifikasi dan Firebase Installation ID (FID) perangkat
-/// (Modul Praktikum 3 Bab 3.8).
-///
-/// Nilai FID disalin ke Firebase Console -> Messaging -> Send test message
-/// untuk menguji push notification per modul di perangkat Android.
-///
-/// Set [initiallyExpanded] = `false` pada Beranda agar tampilan tetap ringkas,
-/// namun pengguna cukup mengetuk 1 kali untuk menyalin FID saat pengujian.
 class FcmRegistrationCard extends StatefulWidget {
   const FcmRegistrationCard({
     super.key,

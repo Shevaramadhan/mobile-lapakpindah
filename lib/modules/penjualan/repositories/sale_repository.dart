@@ -1,7 +1,5 @@
 import 'package:lapakpindah/modules/penjualan/models/sale.dart';
 
-/// Repository transaksi Modul 3. Satu instance state dipakai lintas layar.
-/// Penyimpanan saat ini in-memory; kontrak model sudah menyediakan serialisasi Map.
 class SaleRepository {
   static const String demoSessionId = 'session-cfd-01';
   static const String demoLocationId = 'demo-cfd';
@@ -63,7 +61,6 @@ class SaleRepository {
     _sales.removeAt(index);
   }
 
-  /// Mengisolasi data antar-unit-test.
   void resetForTesting() {
     _sales.clear();
     _breakEvenNotifiedSessions.clear();

@@ -13,12 +13,9 @@ import 'package:lapakpindah/modules/sesi_lokasi/views/widgets/session_times_shee
 import 'package:lapakpindah/modules/sesi_lokasi/views/widgets/trip_route_panel.dart';
 import 'package:lapakpindah/routes/app_routes.dart';
 
-/// Layar Daftar Lokasi (Figma M1·1): banner sesi aktif + daftar lokasi.
 class LocationListScreen extends StatefulWidget {
   const LocationListScreen({super.key, this.isActive = true});
 
-  /// true saat tab Lokasi sedang tampil. Tab lain (misal Beranda) bisa
-  /// menutup sesi, jadi data sesi dimuat ulang setiap tab ini dibuka lagi.
   final bool isActive;
 
   @override
@@ -29,7 +26,7 @@ class _LocationListScreenState extends State<LocationListScreen> {
   @override
   void initState() {
     super.initState();
-    // Muat daftar setelah frame pertama agar aman memakai context.
+
     WidgetsBinding.instance.addPostFrameCallback((_) {
       context.read<LocationViewModel>().loadLocations();
       context.read<SessionViewModel>().loadSessions();
@@ -39,8 +36,7 @@ class _LocationListScreenState extends State<LocationListScreen> {
   @override
   void didUpdateWidget(LocationListScreen oldWidget) {
     super.didUpdateWidget(oldWidget);
-    // Tab baru dibuka lagi → muat ulang sesi. Dijadwalkan setelah frame
-    // karena notifyListeners tidak boleh dipanggil saat layar sedang dibangun.
+
     if (widget.isActive && !oldWidget.isActive) {
       WidgetsBinding.instance.addPostFrameCallback(
         (_) => context.read<SessionViewModel>().loadSessions(),
@@ -48,12 +44,10 @@ class _LocationListScreenState extends State<LocationListScreen> {
     }
   }
 
-  // ── Event: kartu lokasi diketuk → Detail Lokasi ──
   void _openDetail(Location location) {
     Navigator.pushNamed(context, AppRoutes.locationDetail, arguments: location);
   }
 
-  // ── Event: "Tutup lapak" di banner → lembar Tutup Lapak ──
   Future<void> _closeActive(String locationName) async {
     final active = context.read<SessionViewModel>().activeSession;
     if (active == null) return;
@@ -68,19 +62,14 @@ class _LocationListScreenState extends State<LocationListScreen> {
     );
   }
 
-  // ── Event: tombol + ditekan → buka form, tunggu hasilnya ──
   Future<void> _openAddForm() async {
-    // Bersihkan pesan gagal dari percobaan sebelumnya agar form mulai bersih.
+
     context.read<LocationViewModel>().clearSaveError();
 
-    // pushNamed mengembalikan Future yang selesai saat form ditutup.
     final result = await Navigator.pushNamed(context, AppRoutes.locationForm);
 
-    // Setelah await, pastikan layar masih ada sebelum memakai context
     if (!mounted) return;
 
-    // Result: lokasi baru dari form → tampilkan pesan berhasil.
-    // (null = pengguna kembali tanpa menyimpan, tidak perlu pesan)
     if (result is Location) {
       ScaffoldMessenger.of(context).showSnackBar(
         SnackBar(content: Text('Lokasi "${result.name}" ditambahkan')),
@@ -103,7 +92,7 @@ class _LocationListScreenState extends State<LocationListScreen> {
           ),
         ],
       ),
-      // Consumer: bagian ini dibangun ulang setiap ViewModel memanggil notifyListeners()
+
       body: Consumer<LocationViewModel>(
         builder: (context, vm, _) {
           return switch (vm.status) {
@@ -116,7 +105,7 @@ class _LocationListScreenState extends State<LocationListScreen> {
             ),
             ViewStatus.success =>
               vm.locations.isEmpty
-                  // Feedback: daftar masih kosong
+
                   ? const EmptyView(
                       message: 'Belum ada lokasi.\nTekan + untuk menambah lokasi jualan.',
                       icon: Icons.location_off_outlined,
@@ -134,20 +123,19 @@ class _LocationListScreenState extends State<LocationListScreen> {
     );
   }
 
-  // ── Banner sesi + judul + daftar kartu lokasi ──
   Widget _buildList(LocationViewModel locationVm) {
     final locations = locationVm.locations;
-    // watch: daftar ikut dibangun ulang saat sesi dibuka/ditutup
+
     final sessionVm = context.watch<SessionViewModel>();
     final active = sessionVm.activeSession;
-    // watch: chip "Menuju ke sini" ikut berubah saat perjalanan berubah
+
     final trip = watchTrip(context);
     final now = DateTime.now();
 
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        // Banner sesi aktif / "Belum ada sesi berjalan"
+
         Padding(
           padding: const EdgeInsets.fromLTRB(
             AppSpacing.lg,
@@ -164,7 +152,6 @@ class _LocationListScreenState extends State<LocationListScreen> {
           ),
         ),
 
-        // Judul jumlah lokasi
         Padding(
           padding: const EdgeInsets.fromLTRB(
             AppSpacing.lg,
@@ -180,10 +167,9 @@ class _LocationListScreenState extends State<LocationListScreen> {
           ),
         ),
 
-        // Expanded: daftar mengisi sisa tinggi layar dan bisa digulir
         Expanded(
           child: ListView.separated(
-            // Ruang bawah agar kartu terakhir tidak tertutup tombol +
+
             padding: const EdgeInsets.fromLTRB(
               AppSpacing.lg,
               0,
@@ -198,7 +184,7 @@ class _LocationListScreenState extends State<LocationListScreen> {
               final last = sessionVm.lastSessionAt(location.id);
               return LocationCard(
                 location: location,
-                // "4 sesi · terakhir hari ini" / "0 sesi"
+
                 sessionSummary: last == null
                     ? '$count sesi'
                     : '$count sesi · ${formatLastSession(last.openTime, now)}',

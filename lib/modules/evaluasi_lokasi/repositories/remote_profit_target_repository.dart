@@ -7,13 +7,6 @@ import '../models/profit_target.dart';
 import 'profit_target_repository.dart';
 import 'sqlite_profit_target_cache.dart';
 
-/// Implementasi [ProfitTargetRepository] berbasis REST API + cache SQLite (FR-18).
-///
-/// Endpoint sesuai `docs/api/kontrak-api.md`:
-/// - `GET /profit-targets`
-/// - `POST /profit-targets`
-/// - `PUT /profit-targets/:id`
-/// - `DELETE /profit-targets/:id`
 class RemoteProfitTargetRepository extends ProfitTargetRepository {
   RemoteProfitTargetRepository(this._api, {this.cache});
 
@@ -43,7 +36,7 @@ class RemoteProfitTargetRepository extends ProfitTargetRepository {
       await cache?.replaceAll(targets);
       return List.unmodifiable(targets);
     } on ApiException catch (e) {
-      // Fallback ke cache SQLite jika koneksi internet terputus di lapangan.
+
       if (e.isNetworkError && cache != null) {
         final cached = await cache!.readAll();
         if (cached.isNotEmpty) {
@@ -67,7 +60,7 @@ class RemoteProfitTargetRepository extends ProfitTargetRepository {
 
     var existing = _byLocation[locationId];
     if (existing == null && _byLocation.isEmpty) {
-      // Muat daftar target dulu jika save() dipanggil sebelum fetchAll().
+
       await fetchAll();
       existing = _byLocation[locationId];
     }
@@ -85,7 +78,7 @@ class RemoteProfitTargetRepository extends ProfitTargetRepository {
           body: {'locationId': parsedLocationId, 'amount': amount},
         ) as Map<String, dynamic>;
       } on ApiException catch (e) {
-        // Jika lokasi ternyata sudah punya target di server (409), sinkronkan lalu PUT.
+
         if (e.statusCode == 409) {
           await fetchAll();
           final current = _byLocation[locationId];

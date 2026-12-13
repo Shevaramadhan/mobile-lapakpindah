@@ -12,10 +12,6 @@ import 'package:lapakpindah/modules/sesi_lokasi/views/session_format.dart';
 import 'package:lapakpindah/modules/sesi_lokasi/views/widgets/time_field.dart';
 import 'package:lapakpindah/routes/app_routes.dart';
 
-/// Menampilkan lembar Buka Lapak (Figma M1·4).
-/// Lokasi tanpa koordinat: tombol "Mulai jualan" dikunci dan ada tombol
-/// "Tandai koordinat" ke form Ubah Lokasi (aturan kelompok, FR-02 → FR-03).
-/// Hasil: sesi baru jika berhasil dibuka, null jika dibatalkan.
 Future<SalesSession?> showOpenSessionSheet(
   BuildContext context,
   Location location,
@@ -23,7 +19,7 @@ Future<SalesSession?> showOpenSessionSheet(
   context.read<SessionViewModel>().clearSaveError();
   return showModalBottomSheet<SalesSession>(
     context: context,
-    isScrollControlled: true, // tinggi mengikuti isi (layar kecil bisa digulir)
+    isScrollControlled: true,
     showDragHandle: true,
     builder: (_) => _OpenSessionSheet(location: location),
   );
@@ -38,13 +34,11 @@ class _OpenSessionSheet extends StatefulWidget {
 }
 
 class _OpenSessionSheetState extends State<_OpenSessionSheet> {
-  // Jam buka diambil otomatis dari jam perangkat (FR-03).
+
   final DateTime _openTime = DateTime.now();
 
-  // Rencana jam tutup: awalnya 4 jam setelah buka, bisa diubah pengguna.
   late DateTime _plannedClose = _openTime.add(const Duration(hours: 4));
 
-  // ── Event: kotak rencana jam tutup diketuk ──
   Future<void> _pickPlannedClose() async {
     final picked = await pickTime24h(
       context,
@@ -54,15 +48,13 @@ class _OpenSessionSheetState extends State<_OpenSessionSheet> {
     if (picked == null) return;
 
     var close = withClock(_openTime, picked.hour, picked.minute);
-    // Jam yang lebih awal dari jam buka berarti besok (misal buka 22.00, tutup 02.00).
+
     if (!close.isAfter(_openTime)) close = close.add(const Duration(days: 1));
     setState(() => _plannedClose = close);
   }
 
-  // ── Event: "Tandai koordinat" → form Ubah Lokasi (tombol GPS ada di sana) ──
   Future<void> _markCoordinate(Location current) async {
-    // Lembar tetap terbuka di belakang form; setelah disimpan, lembar ini
-    // membaca lokasi terbaru dari LocationViewModel dan tombol terbuka.
+
     await Navigator.pushNamed(
       context,
       AppRoutes.locationForm,
@@ -70,14 +62,13 @@ class _OpenSessionSheetState extends State<_OpenSessionSheet> {
     );
   }
 
-  // ── Event: tombol "Mulai jualan" ──
   Future<void> _start(Location current) async {
     final session = await context.read<SessionViewModel>().openSession(
       current,
       _plannedClose,
     );
     if (!mounted) return;
-    // Berhasil → tutup lembar sambil membawa sesi baru. Gagal → ErrorBanner.
+
     if (session != null) Navigator.pop(context, session);
   }
 
@@ -85,7 +76,7 @@ class _OpenSessionSheetState extends State<_OpenSessionSheet> {
   Widget build(BuildContext context) {
     final textTheme = Theme.of(context).textTheme;
     final colorScheme = Theme.of(context).colorScheme;
-    // Lokasi terbaru (koordinat bisa baru saja ditandai lewat form Ubah)
+
     final current =
         context.watch<LocationViewModel>().findById(widget.location.id) ??
         widget.location;
@@ -95,8 +86,7 @@ class _OpenSessionSheetState extends State<_OpenSessionSheet> {
       builder: (context, vm, _) {
         return SingleChildScrollView(
           child: Padding(
-            // Lembar ini tidak punya isian ketik (jam diketik di jendela
-            // terpisah), jadi tidak perlu ruang tambahan untuk keyboard.
+
             padding: const EdgeInsets.fromLTRB(
               AppSpacing.lg,
               0,
@@ -123,7 +113,6 @@ class _OpenSessionSheetState extends State<_OpenSessionSheet> {
                 ),
                 const SizedBox(height: AppSpacing.lg),
 
-                // ── Jam buka (otomatis) & rencana jam tutup ──
                 Row(
                   children: [
                     Expanded(
@@ -144,7 +133,6 @@ class _OpenSessionSheetState extends State<_OpenSessionSheet> {
                 ),
                 const SizedBox(height: AppSpacing.md),
 
-                // ── Info kecil ──
                 Container(
                   padding: const EdgeInsets.all(AppSpacing.md),
                   decoration: BoxDecoration(
@@ -172,7 +160,6 @@ class _OpenSessionSheetState extends State<_OpenSessionSheet> {
                   ),
                 ),
 
-                // ── Aturan: lokasi wajib punya koordinat sebelum buka lapak ──
                 if (needsCoordinate) ...[
                   const SizedBox(height: AppSpacing.md),
                   _NeedsCoordinateBox(
@@ -180,7 +167,6 @@ class _OpenSessionSheetState extends State<_OpenSessionSheet> {
                   ),
                 ],
 
-                // Feedback gagal (misal masih ada lapak lain yang buka)
                 if (vm.saveError != null) ...[
                   const SizedBox(height: AppSpacing.md),
                   ErrorBanner(message: vm.saveError!),
@@ -190,7 +176,7 @@ class _OpenSessionSheetState extends State<_OpenSessionSheet> {
                 LapakPrimaryButton(
                   label: 'Mulai jualan',
                   isLoading: vm.isSaving,
-                  // Terkunci sampai koordinat lokasi ditandai
+
                   onPressed: needsCoordinate ? null : () => _start(current),
                 ),
               ],
@@ -202,7 +188,6 @@ class _OpenSessionSheetState extends State<_OpenSessionSheet> {
   }
 }
 
-/// Kotak kuning "Koordinat belum ditandai" + tombol ke form Ubah Lokasi.
 class _NeedsCoordinateBox extends StatelessWidget {
   const _NeedsCoordinateBox({required this.onMark});
 
@@ -216,7 +201,7 @@ class _NeedsCoordinateBox extends StatelessWidget {
     return Container(
       padding: const EdgeInsets.all(AppSpacing.md),
       decoration: BoxDecoration(
-        // Warna peringatan yang tidak ada di ColorScheme (boleh dari AppColors)
+
         color: AppColors.warningContainer,
         borderRadius: BorderRadius.circular(AppSpacing.borderRadiusCard),
       ),

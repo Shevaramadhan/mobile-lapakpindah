@@ -6,7 +6,6 @@ import 'package:lapakpindah/modules/penjualan/models/product.dart';
 import 'package:lapakpindah/modules/penjualan/view_models/sale_view_model.dart';
 import 'package:lapakpindah/modules/penjualan/views/widgets/sale_feedback.dart';
 
-/// Form tambah/ubah produk dan harga khusus pada lokasi sesi aktif (FR-11/13).
 class ProductFormScreen extends StatefulWidget {
   final Product? product;
   const ProductFormScreen({super.key, this.product});

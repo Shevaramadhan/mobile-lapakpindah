@@ -238,7 +238,7 @@ void main() {
     });
 
     test('Sabtu pagi dijadwalkan ke Minggu esok pukul 21:00', () {
-      // 2026-11-28 adalah Sabtu
+
       final next = NotificationService.nextWeeklySchedule(
         now: DateTime(2026, 11, 28, 10, 0),
         location: wib,
@@ -252,7 +252,7 @@ void main() {
     });
 
     test('Minggu pukul 20:59 dijadwalkan hari yang sama pukul 21:00', () {
-      // 2026-11-29 adalah Minggu
+
       final next = NotificationService.nextWeeklySchedule(
         now: DateTime(2026, 11, 29, 20, 59),
         location: wib,
@@ -285,7 +285,7 @@ void main() {
     });
 
     test('pergantian tahun tetap memilih Minggu berikutnya dengan tepat', () {
-      // 2026-12-27 adalah Minggu
+
       final next = NotificationService.nextWeeklySchedule(
         now: DateTime(2026, 12, 27, 22, 0),
         location: wib,
@@ -332,7 +332,6 @@ void main() {
         final firstFuture = vm.exportPdf(ownerName: 'Bang Radit');
         expect(vm.exportingPdf, isTrue);
 
-        // Panggilan kedua saat ekspor aktif harus langsung ditolak
         final duplicate = await vm.exportPdf(ownerName: 'Bang Radit');
         expect(duplicate, isNull);
         expect(pdfService.saveCalls, 1);
@@ -423,7 +422,6 @@ void main() {
         );
         await tester.pumpAndSettle();
 
-        // Uji FR-19: Ekspor Laporan PDF + tombol Bagikan di SnackBar
         await tester.scrollUntilVisible(find.text('Ekspor Laporan PDF'), 200);
         await tester.tap(find.text('Ekspor Laporan PDF'));
         await tester.pumpAndSettle();
@@ -437,7 +435,6 @@ void main() {
         await tester.pumpAndSettle();
         expect(pdfService.shareCalls, 1);
 
-        // Uji FR-20: Toggle pengingat mingguan + tombol Tes Notifikasi
         await tester.scrollUntilVisible(find.text('Tes Notifikasi'), 200);
         await tester.tap(find.byType(Switch));
         await tester.pumpAndSettle();

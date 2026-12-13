@@ -4,10 +4,6 @@ import '../services/fcm_service.dart';
 import '../services/notification_inbox_service.dart';
 import '../theme/app_spacing.dart';
 
-/// Tombol lonceng notifikasi di AppBar dengan badge merah jumlah belum dibaca.
-///
-/// Dipasang tepat di sebelah kiri ikon profil. Saat ditekan, membuka bottom sheet
-/// daftar notifikasi masuk (dari FCM maupun notifikasi lokal Modul 1–4).
 class NotificationBellButton extends StatelessWidget {
   const NotificationBellButton({
     super.key,
@@ -16,13 +12,10 @@ class NotificationBellButton extends StatelessWidget {
     this.onItemTap,
   });
 
-  /// Diameter lingkaran tombol (default 40 di Beranda, 36 di Evaluasi).
   final double size;
 
-  /// Opsional untuk dependency injection saat pengujian; default memakai instance global.
   final NotificationInboxService? inboxService;
 
-  /// Callback opsional saat item notifikasi ditekan (default memanggil `fcmService.handlePayload`).
   final void Function(InAppNotification item)? onItemTap;
 
   @override
@@ -49,7 +42,7 @@ class NotificationBellButton extends StatelessWidget {
               onTap: () => _openInboxSheet(context, service),
               customBorder: const CircleBorder(),
               child: ConstrainedBox(
-                // Area sentuh minimal 44x44dp agar nyaman ditekan.
+
                 constraints: const BoxConstraints(minWidth: 44, minHeight: 44),
                 child: Center(
                   child: Stack(
@@ -166,7 +159,7 @@ class _NotificationInboxSheet extends StatelessWidget {
             mainAxisSize: MainAxisSize.min,
             children: [
               const SizedBox(height: 10),
-              // Handle bar
+
               Container(
                 width: 36,
                 height: 4,

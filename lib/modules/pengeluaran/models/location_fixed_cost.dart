@@ -1,4 +1,3 @@
-/// Pilihan lokasi minimal untuk form tambah biaya tetap (FR-08).
 class LocationOption {
   final String id;
   final String name;
@@ -6,12 +5,6 @@ class LocationOption {
   const LocationOption({required this.id, required this.name});
 }
 
-/// Biaya tetap lokasi (entitas `LocationFixedCost` di PRD v2).
-///
-/// Biaya tetap adalah pengeluaran berulang yang pasti muncul setiap berjualan
-/// di lokasi tertentu (mis. sewa tempat, retribusi, parkir, izin).
-/// Saat sesi dibuka di lokasi ini, sistem otomatis mencatat biaya tetap
-/// ini sebagai pengeluaran sesi (FR-08).
 class LocationFixedCost {
   final String id;
   final String locationId;
@@ -27,7 +20,6 @@ class LocationFixedCost {
     required this.amount,
   });
 
-  /// Konversi dari Map (row SQLite) ke objek LocationFixedCost.
   factory LocationFixedCost.fromMap(Map<String, dynamic> map) {
     return LocationFixedCost(
       id: map['id'] as String,
@@ -38,7 +30,6 @@ class LocationFixedCost {
     );
   }
 
-  /// Konversi dari objek LocationFixedCost ke Map (untuk INSERT/UPDATE SQLite).
   Map<String, dynamic> toMap() {
     return {
       'id': id,

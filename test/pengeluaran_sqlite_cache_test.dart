@@ -166,12 +166,10 @@ void main() {
 
         final repo = RemotePengeluaranRepository(api, cache: cache);
 
-        // Online: mengisi cache SQLite
         await repo.getActiveSession();
         await repo.fetchExpensesBySession('2');
         await repo.getLimit('2');
 
-        // Offline: tetap terbaca dari SQLite
         offline = true;
         final cachedSession = await repo.getActiveSession();
         final cachedExpenses = await repo.fetchExpensesBySession('2');

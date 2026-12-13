@@ -14,10 +14,6 @@ import '../view_models/profit_target_view_model.dart';
 import 'widgets/evaluation_widgets.dart';
 import 'widgets/profit_target_form_widgets.dart';
 
-/// FR-18: input -> validasi -> simpan -> feedback -> halaman hasil.
-///
-/// Layar ini berfokus pada siklus hidup form, validasi, dan navigasi;
-/// potongan komponen visual dipisahkan ke `profit_target_form_widgets.dart` (KISS).
 class ProfitTargetFormScreen extends StatefulWidget {
   const ProfitTargetFormScreen({super.key});
 
@@ -56,7 +52,6 @@ class _ProfitTargetFormScreenState extends State<ProfitTargetFormScreen> {
     });
   }
 
-  /// Isi form dari repository; target lama ditampilkan saat mode ubah.
   Future<void> _load(String? location) async {
     final vm = context.read<ProfitTargetViewModel>();
     await vm.begin(location);
@@ -67,7 +62,6 @@ class _ProfitTargetFormScreenState extends State<ProfitTargetFormScreen> {
     });
   }
 
-  /// Cegah perubahan yang belum disimpan hilang tanpa konfirmasi.
   Future<void> _leave() async {
     final vm = context.read<ProfitTargetViewModel>();
     if (vm.isSaving || _leaving) return;
@@ -99,7 +93,6 @@ class _ProfitTargetFormScreenState extends State<ProfitTargetFormScreen> {
     if (mounted) Navigator.pop(context, _savedDuringVisit);
   }
 
-  /// Event tombol Simpan: validasi -> simpan -> pop-up sukses ber-blur -> Evaluasi.
   Future<void> _submit() async {
     final vm = context.read<ProfitTargetViewModel>();
     if (vm.isSaving) return;
@@ -301,7 +294,6 @@ class _ProfitTargetFormScreenState extends State<ProfitTargetFormScreen> {
     );
   }
 
-  /// Input nominal rupiah dengan [RupiahInputFormatter] dan validasi minimal.
   Widget _buildAmountField(ProfitTargetViewModel vm, bool amountInvalid) {
     final colorScheme = Theme.of(context).colorScheme;
     final textTheme = Theme.of(context).textTheme;

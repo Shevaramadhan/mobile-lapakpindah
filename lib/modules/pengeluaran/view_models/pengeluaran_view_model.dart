@@ -1,4 +1,3 @@
-// foundation.dart (bukan material.dart): ViewModel tidak bergantung widget UI.
 import 'package:flutter/foundation.dart';
 
 import 'package:lapakpindah/core/network/api_exception.dart';
@@ -14,10 +13,6 @@ import 'package:lapakpindah/modules/pengeluaran/repositories/remote_pengeluaran_
 import 'package:lapakpindah/modules/sesi_lokasi/repositories/location_repository.dart';
 import 'package:lapakpindah/modules/sesi_lokasi/repositories/session_repository.dart';
 
-/// ViewModel DAFTAR Pengeluaran (M3: MVVM, Modul 2).
-///
-/// Seluruh state dienkapsulasi sebagai field private dengan getter read-only,
-/// dilengkapi guard [_disposed] dan counter request untuk mencegah race condition.
 class PengeluaranViewModel extends ChangeNotifier {
   PengeluaranViewModel({
     PengeluaranRepository? repository,
@@ -29,7 +24,6 @@ class PengeluaranViewModel extends ChangeNotifier {
   final SessionRepository? _sessionRepository;
   final LocationRepository? _locationRepository;
 
-  // ── State private ──
   ViewStatus _status = ViewStatus.loading;
   String _errorMessage = '';
   SessionInfo? _activeSession;
@@ -48,7 +42,6 @@ class PengeluaranViewModel extends ChangeNotifier {
   int _fixedCostsRequest = 0;
   bool _disposed = false;
 
-  // ── Getter read-only untuk UI ──
   ViewStatus get status => _status;
   String get errorMessage => _errorMessage;
   SessionInfo? get activeSession => _activeSession;
@@ -99,8 +92,6 @@ class PengeluaranViewModel extends ChangeNotifier {
   void _safeNotify() {
     if (!_disposed) notifyListeners();
   }
-
-  // ── Memuat data layar (Frame 1 / 11) ──
 
   Future<SessionInfo?> _resolveActiveSession() async {
     if (_sessionRepository != null &&
@@ -189,7 +180,6 @@ class PengeluaranViewModel extends ChangeNotifier {
 
   Future<void> refresh() => loadData();
 
-  /// Menandai notifikasi batas tercapai 1x per sesi (FR-10).
   Future<void> markLimitNotifiedIfNeeded() async {
     final session = _activeSession;
     final currentLimit = _limit;
@@ -236,8 +226,6 @@ class PengeluaranViewModel extends ChangeNotifier {
     }
   }
 
-  // ── Ubah batas (FR-08/FR-09) ──
-
   Future<bool> setLimit(double limitAmount) async {
     final sessionId = _activeSession?.id;
     if (sessionId == null) return false;
@@ -267,8 +255,6 @@ class PengeluaranViewModel extends ChangeNotifier {
       return false;
     }
   }
-
-  // ── Update & Delete pengeluaran (FR-06) ──
 
   Future<bool> updateExpense({
     required String id,
@@ -338,15 +324,11 @@ class PengeluaranViewModel extends ChangeNotifier {
     }
   }
 
-  // ── Filter kategori (FR-07) ──
-
   void setCategoryFilter(ExpenseCategory? category) {
     if (_selectedCategory == category) return;
     _selectedCategory = category;
     _safeNotify();
   }
-
-  // ── Riwayat seluruh sesi (FR-10) ──
 
   Future<void> loadHistory() async {
     final request = ++_historyRequest;
@@ -382,8 +364,6 @@ class PengeluaranViewModel extends ChangeNotifier {
       if (!_disposed && request == _historyRequest) notifyListeners();
     }
   }
-
-  // ── Biaya Tetap Lokasi (FR-08) ──
 
   Future<void> loadFixedCosts() async {
     final request = ++_fixedCostsRequest;

@@ -6,7 +6,6 @@ import '../../../../core/widgets/state_views.dart';
 import '../../../sesi_lokasi/models/location.dart';
 import 'evaluation_widgets.dart';
 
-/// Dropdown lokasi jualan untuk form target laba (FR-18) dengan validasi [FormField].
 class LocationTargetSelector extends StatelessWidget {
   const LocationTargetSelector({
     super.key,
@@ -145,7 +144,6 @@ class LocationTargetSelector extends StatelessWidget {
   }
 }
 
-/// Pilihan cepat nominal target laba memakai [ChoiceChip] Material 3.
 class QuickAmountChips extends StatelessWidget {
   const QuickAmountChips({
     super.key,
@@ -196,7 +194,6 @@ class QuickAmountChips extends StatelessWidget {
   }
 }
 
-/// Penanda bahwa target laba berlaku untuk setiap sesi jualan.
 class TargetPeriodBadge extends StatelessWidget {
   const TargetPeriodBadge({super.key});
 
@@ -231,7 +228,6 @@ class TargetPeriodBadge extends StatelessWidget {
   }
 }
 
-/// Petunjuk nominal minimal ketika input belum memenuhi batas Rp 100.000.
 class TargetMinAmountHint extends StatelessWidget {
   const TargetMinAmountHint({super.key});
 
@@ -269,7 +265,6 @@ class TargetMinAmountHint extends StatelessWidget {
   }
 }
 
-/// Tampilan kosong ketika belum ada lokasi jualan yang terdaftar.
 class EmptyLocationsTargetView extends StatelessWidget {
   const EmptyLocationsTargetView({super.key, required this.onAddLocation});
 

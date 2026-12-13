@@ -5,8 +5,6 @@ import 'package:intl/intl.dart' show DateFormat;
 
 import '../../models/profit_series.dart';
 
-/// Grafik dinamis: skala mencakup rugi, nol, nilai sama, dan satu titik.
-/// Grafik tetap dapat dibaca pembaca layar.
 class ProfitTrendChart extends StatelessWidget {
   const ProfitTrendChart({
     super.key,
@@ -19,7 +17,7 @@ class ProfitTrendChart extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final colors = Theme.of(context).colorScheme;
-    // Semantics memberi deskripsi grafik untuk pembaca layar.
+
     return Semantics(
       label: 'Grafik tren laba ${points.length} periode',
       child: SizedBox(
@@ -40,7 +38,6 @@ class ProfitTrendChart extends StatelessWidget {
   }
 }
 
-/// Menggambar grid, garis, area, titik, dan label tanggal pada Canvas.
 class _TrendPainter extends CustomPainter {
   _TrendPainter(
     this.points,
@@ -60,7 +57,7 @@ class _TrendPainter extends CustomPainter {
   @override
   void paint(Canvas canvas, Size size) {
     if (points.isEmpty) return;
-    // Skala selalu mencakup nol dan tetap aman untuk rugi atau satu nilai saja.
+
     final minValue = math
         .min(0, points.map((p) => p.profit).reduce(math.min))
         .toDouble();
@@ -71,7 +68,7 @@ class _TrendPainter extends CustomPainter {
     final padding = range == 0 ? 1.0 : range * .12;
     final low = minValue >= 0 ? 0.0 : minValue - padding;
     final high = maxValue + padding;
-    // Sisakan ruang kiri untuk label Rupiah dan bawah untuk label tanggal.
+
     final area = Rect.fromLTWH(
       58,
       12,
@@ -99,7 +96,6 @@ class _TrendPainter extends CustomPainter {
       );
     }
 
-    // Empat interval grid membantu membaca besaran laba pada sumbu Y.
     final grid = Paint()
       ..color = gridColor
       ..strokeWidth = 1;
@@ -117,7 +113,7 @@ class _TrendPainter extends CustomPainter {
         ..color = color.withValues(alpha: .4)
         ..strokeWidth = 1,
     );
-    // Ubah tanggal menjadi posisi horizontal; satu titik ditempatkan di tengah.
+
     final first = points.first.date.millisecondsSinceEpoch;
     final duration = points.last.date.millisecondsSinceEpoch - first;
     final offsets = points
@@ -133,13 +129,13 @@ class _TrendPainter extends CustomPainter {
           ),
         )
         .toList();
-    // Hubungkan titik laba dari tanggal paling lama ke paling baru.
+
     final line = Path()..moveTo(offsets.first.dx, offsets.first.dy);
     for (final offset in offsets.skip(1)) {
       line.lineTo(offset.dx, offset.dy);
     }
     if (offsets.length > 1) {
-      // Isi area tipis di bawah garis hanya jika ada lebih dari satu titik.
+
       final fill = Path.from(line)
         ..lineTo(offsets.last.dx, y(0))
         ..lineTo(offsets.first.dx, y(0))
@@ -153,7 +149,7 @@ class _TrendPainter extends CustomPainter {
         ..strokeWidth = 2.5
         ..style = PaintingStyle.stroke,
     );
-    // Batasi jumlah label agar tanggal tidak saling bertumpuk di layar kecil.
+
     final step = math.max(1, (points.length / 7).ceil());
     for (var i = 0; i < offsets.length; i++) {
       canvas.drawCircle(offsets[i], 3, Paint()..color = color);

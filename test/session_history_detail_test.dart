@@ -14,7 +14,6 @@ import 'package:lapakpindah/modules/sesi_lokasi/views/widgets/time_field.dart';
 const _pasar = Location(id: 'loc-a', name: 'Pasar Kaget');
 const _kantor = Location(id: 'loc-b', name: 'Area Perkantoran');
 
-/// Sesi selesai yang dibuka [daysAgo] hari lalu di [locationId].
 SalesSession _closedSession(String id, String locationId, int daysAgo) {
   final open = DateUtils.dateOnly(DateTime.now())
       .subtract(Duration(days: daysAgo))
@@ -28,8 +27,6 @@ SalesSession _closedSession(String id, String locationId, int daysAgo) {
   );
 }
 
-/// Layar Modul 1 lengkap dengan ViewModel lokasi & sesi.
-/// Sesi: hari ini & 40 hari lalu di Pasar Kaget, 3 hari lalu di Perkantoran.
 Future<void> _pump(WidgetTester tester, Widget screen) async {
   final locationVm = LocationViewModel(
     repository: LocationRepository(initialLocations: const [_pasar, _kantor]),
@@ -52,15 +49,13 @@ Future<void> _pump(WidgetTester tester, Widget screen) async {
       child: MaterialApp(home: screen),
     ),
   );
-  // Repository memakai jeda palsu (Future.delayed): jalankan tanpa await,
-  // lalu majukan waktu test dengan pump agar jeda selesai.
+
   locationVm.loadLocations();
   sessionVm.loadSessions();
   await tester.pump(const Duration(seconds: 1));
   await tester.pumpAndSettle();
 }
 
-/// Ketuk pilihan di lembar bawah yang sedang terbuka.
 Future<void> _choose(WidgetTester tester, String label) async {
   await tester.tap(
     find.descendant(of: find.byType(BottomSheet), matching: find.text(label)),
@@ -69,7 +64,7 @@ Future<void> _choose(WidgetTester tester, String label) async {
 }
 
 void main() {
-  // ── Riwayat Sesi: filter lokasi (lembar pilihan) & tanggal (rentang) ──
+
   testWidgets('filter lokasi lewat lembar pilihan, lalu hapus filter', (
     tester,
   ) async {
@@ -97,13 +92,12 @@ void main() {
     await tester.tap(find.text('Semua tanggal'));
     await tester.pumpAndSettle();
 
-    // Teks bawaan Flutter sudah diganti bahasa Indonesia
     expect(find.text('Pilih rentang tanggal'), findsOneWidget);
     expect(find.text('Simpan'), findsOneWidget);
     expect(find.text('Save'), findsNothing);
     expect(find.text('Tanggal mulai'), findsOneWidget);
     expect(find.byTooltip('Tutup'), findsOneWidget);
-    // Tanpa ikon pensil (mode ketik tanggal)
+
     expect(
       find.descendant(
         of: find.byType(DateRangePickerDialog),
@@ -112,17 +106,15 @@ void main() {
       findsNothing,
     );
 
-    // Tutup tanpa memilih → filter tidak berubah
     await tester.tap(find.byTooltip('Tutup'));
     await tester.pumpAndSettle();
     expect(find.text('3 sesi ditemukan'), findsOneWidget);
   });
 
-  // ── Detail Lokasi: riwayat lokasi ini saja, tanpa "Lihat semua" ──
   testWidgets('Detail Lokasi menampilkan semua sesi di lokasi itu saja', (
     tester,
   ) async {
-    // Ukuran layar HP (390x844) agar riwayat di bawah peta ikut terlihat
+
     tester.view.physicalSize = const Size(390, 844);
     tester.view.devicePixelRatio = 1;
     addTearDown(tester.view.reset);
@@ -134,7 +126,6 @@ void main() {
     expect(find.byType(ListTile), findsNWidgets(2));
   });
 
-  // ── Pilih jam: tetap mode ketik (keyboard) ──
   testWidgets('pilih jam memakai isian ketik 24 jam', (tester) async {
     TimeOfDay? result;
     await tester.pumpWidget(
@@ -155,7 +146,7 @@ void main() {
     await tester.tap(find.text('buka'));
     await tester.pumpAndSettle();
     expect(find.text('Rencana jam tutup'), findsOneWidget);
-    expect(find.byType(TextField), findsWidgets); // jam & menit diketik
+    expect(find.byType(TextField), findsWidgets);
 
     await tester.tap(find.text('OK'));
     await tester.pumpAndSettle();

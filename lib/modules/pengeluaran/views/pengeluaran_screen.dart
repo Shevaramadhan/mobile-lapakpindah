@@ -17,7 +17,6 @@ import 'package:lapakpindah/modules/pengeluaran/views/widgets/expense_history_vi
 import 'package:lapakpindah/modules/pengeluaran/views/widgets/fixed_cost_list_view.dart';
 import 'package:lapakpindah/routes/app_routes.dart';
 
-/// Screen Daftar Pengeluaran (Tab Biaya, Modul 2 — MVVM).
 class PengeluaranScreen extends StatefulWidget {
   const PengeluaranScreen({
     super.key,
@@ -33,7 +32,7 @@ class PengeluaranScreen extends StatefulWidget {
 }
 
 class _PengeluaranScreenState extends State<PengeluaranScreen> {
-  /// 0 = Sesi Aktif, 1 = Riwayat Semua Sesi, 2 = Biaya Tetap.
+
   int _viewIndex = 0;
 
   @override

@@ -10,10 +10,6 @@ import '../../sesi_lokasi/repositories/location_repository.dart';
 import '../models/profit_target.dart';
 import '../repositories/profit_target_repository.dart';
 
-/// State dan aksi form FR-18: View -> ViewModel -> Repository.
-///
-/// Seluruh field state bersifat private dengan getter read-only agar perubahan
-/// state hanya dilakukan melalui method ViewModel (Enkapsulasi OOP & MVVM).
 class ProfitTargetViewModel extends ChangeNotifier {
   ProfitTargetViewModel({
     required this.repository,
@@ -23,7 +19,6 @@ class ProfitTargetViewModel extends ChangeNotifier {
   final ProfitTargetRepository repository;
   final LocationRepository locationsRepository;
 
-  // ── State private ──
   ViewStatus _status = ViewStatus.loading;
   List<Location> _locations = [];
   List<ProfitTarget> _targets = [];
@@ -35,7 +30,6 @@ class ProfitTargetViewModel extends ChangeNotifier {
   bool _disposed = false;
   int _request = 0;
 
-  // ── Getter read-only untuk View ──
   ViewStatus get status => _status;
   List<Location> get locations => List.unmodifiable(_locations);
   String? get locationId => _locationId;
@@ -47,9 +41,8 @@ class ProfitTargetViewModel extends ChangeNotifier {
   bool get isValid =>
       _locationId != null && Validators.profitTarget(_amountText) == null;
 
-  /// Muat lokasi dan target lama; ID awal berasal dari layar Evaluasi.
   Future<void> begin(String? initialLocationId) async {
-    // Nomor request mencegah hasil pemuatan lama menimpa form yang dibuka belakangan.
+
     final request = ++_request;
     _status = ViewStatus.loading;
     _saveError = null;
@@ -91,7 +84,6 @@ class ProfitTargetViewModel extends ChangeNotifier {
     return amount == null ? '' : RupiahInputFormatter.formatAmount(amount);
   }
 
-  /// Event dropdown: pilih lokasi dan tampilkan target yang sudah ada.
   void selectLocation(String? id) {
     if (_isSaving) return;
     _locationId = id;
@@ -101,29 +93,27 @@ class ProfitTargetViewModel extends ChangeNotifier {
     notifyListeners();
   }
 
-  /// Event input: salin teks dari controller ke state ViewModel.
   void changeAmount(String text) {
     if (_isSaving || text == _amountText) return;
     _amountText = text;
     _dirty = true;
     _saveError = null;
-    // context.watch pada View akan membangun ulang UI setelah state berubah.
+
     notifyListeners();
   }
 
-  /// Simpan jika valid; kembalikan data hasil, atau null jika gagal.
   Future<SavedTarget?> save() async {
     if (_isSaving || !isValid) return null;
-    // Salin input sebelum await agar data hasil sesuai transaksi yang disimpan.
+
     final location = _locations.where((l) => l.id == _locationId).firstOrNull;
     if (location == null) return null;
-    // Tampilan `100.000` diubah menjadi integer 100000 sebelum disimpan.
+
     final amount = Validators.parseRupiah(_amountText)!;
     _isSaving = true;
     _saveError = null;
     notifyListeners();
     try {
-      // Repository mengembalikan target tersimpan; hasil ini dikirim ke layar sukses.
+
       final target = await repository.save(location.id, amount);
       _dirty = false;
       return SavedTarget(target: target, locationName: location.name);
@@ -143,7 +133,7 @@ class ProfitTargetViewModel extends ChangeNotifier {
         error: e,
         stackTrace: st,
       );
-      // Form tetap terbuka dan isian tidak dibuang agar bisa dicoba lagi.
+
       _saveError =
           'Target gagal disimpan. Isian tetap tersimpan di form; coba lagi.';
       return null;

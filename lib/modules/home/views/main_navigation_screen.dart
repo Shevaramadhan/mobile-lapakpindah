@@ -12,17 +12,9 @@ import 'package:lapakpindah/modules/penjualan/views/sale_screen.dart';
 import 'package:lapakpindah/modules/evaluasi_lokasi/views/evaluation_screen.dart';
 import 'package:lapakpindah/routes/app_routes.dart';
 
-/// Screen utama setelah login dengan navigasi adaptif 5 tab (M3: Adaptive UI).
-///
-/// - Layar compact/medium (`< 840px`): menampilkan bottom navigation bar.
-/// - Layar tablet lebar/desktop (`>= 840px`): menampilkan `NavigationRail` di sisi kiri
-///   (dan mode extended dengan label samping pada `>= 1024px`).
-///
-/// Tab 0 = Beranda, Tab 1 = Lokasi, Tab 2 = Biaya, Tab 3 = Penjualan, Tab 4 = Evaluasi.
 class MainNavigationScreen extends StatefulWidget {
   const MainNavigationScreen({super.key});
 
-  /// Breakpoint Material 3 Expanded untuk beralih dari Bottom Nav ke NavigationRail.
   static const double railBreakpoint = 840;
   static const double extendedRailBreakpoint = 1024;
 
@@ -31,7 +23,7 @@ class MainNavigationScreen extends StatefulWidget {
 }
 
 class _MainNavigationScreenState extends State<MainNavigationScreen> {
-  // ── Daftar tab (urutan = index; ikon filled saat aktif, outlined saat nonaktif) ──
+
   static const _tabs = [
     _NavItemData(
       icon: Icons.home_outlined,
@@ -60,19 +52,15 @@ class _MainNavigationScreenState extends State<MainNavigationScreen> {
     ),
   ];
 
-  /// Key menjaga [IndexedStack] tidak ter-remount saat ukuran layar berubah
-  /// melintasi breakpoint HP ↔ Tablet.
   final _tabsKey = GlobalKey();
 
-  /// Tab yang sedang aktif.
   int _currentIndex = 0;
 
   @override
   void initState() {
     super.initState();
     fcmService.requestedTab.addListener(_onFcmTabRequested);
-    // Tandai layar utama siap menerima deep-link notifikasi FCM (termasuk dari kondisi terminated),
-    // sekaligus pastikan sesi login & token JWT pulih saat pengguna me-refresh langsung di /#/home.
+
     WidgetsBinding.instance.addPostFrameCallback((_) {
       if (!mounted) return;
       fcmService.markHomeReady();
@@ -90,7 +78,7 @@ class _MainNavigationScreenState extends State<MainNavigationScreen> {
     if (auth.isLoggedIn) return;
     final restored = await auth.checkSavedSession();
     if (!mounted) return;
-    // Pada mode server (API_BASE_URL aktif), jika belum ada sesi tersimpan, arahkan ke Login.
+
     if (!restored && ApiClient.shared != null) {
       Navigator.pushNamedAndRemoveUntil(context, AppRoutes.login, (_) => false);
     }
@@ -121,7 +109,7 @@ class _MainNavigationScreenState extends State<MainNavigationScreen> {
         try {
           context.read<SaleViewModel>().refreshSessionData();
         } on ProviderNotFoundException {
-          // Abaikan di lingkungan widget test terisolasi.
+          return;
         }
       });
     }
@@ -129,26 +117,25 @@ class _MainNavigationScreenState extends State<MainNavigationScreen> {
 
   @override
   Widget build(BuildContext context) {
-    // IndexedStack menjaga state tiap tab (misal posisi scroll) tetap hidup saat pindah tab.
+
     final tabContent = IndexedStack(
       key: _tabsKey,
       index: _currentIndex,
       children: [
-        // isActive: tab dimuat ulang saat dibuka lagi, karena sesi jualan
-        // (Modul 1) bisa dibuka/ditutup dari tab lain.
+
         HomeScreen(
           onNavigateToTab: _onTabSelected,
           isActive: _currentIndex == 0,
         ),
         LocationListScreen(
           isActive: _currentIndex == 1,
-        ), // Modul 1: Daftar Lokasi
+        ),
         PengeluaranScreen(
           onNavigateToLocationTab: () => _onTabSelected(1),
           isActive: _currentIndex == 2,
-        ), // Modul 2: Daftar Pengeluaran
-        const SaleScreen(), // Modul 3: Pencatatan Penjualan
-        EvaluationScreen(isActive: _currentIndex == 4), // Modul 4: Evaluasi
+        ),
+        const SaleScreen(),
+        EvaluationScreen(isActive: _currentIndex == 4),
       ],
     );
 
@@ -206,7 +193,6 @@ class _MainNavigationScreenState extends State<MainNavigationScreen> {
     );
   }
 
-  // ── Bottom navigation kustom sesuai desain Figma (tab aktif oranye penuh) ──
   Widget _buildBottomNavBar() {
     final colorScheme = Theme.of(context).colorScheme;
 
@@ -242,7 +228,6 @@ class _MainNavigationScreenState extends State<MainNavigationScreen> {
   }
 }
 
-/// Satu item bottom navigation sesuai Figma: kotak oranye penuh saat aktif.
 class _NavItem extends StatelessWidget {
   const _NavItem({
     required this.data,
@@ -271,7 +256,7 @@ class _NavItem extends StatelessWidget {
           onTap: onTap,
           borderRadius: radius,
           child: ConstrainedBox(
-            // Area sentuh minimal 48dp (NFR-03)
+
             constraints: const BoxConstraints(minHeight: 48),
             child: Column(
               mainAxisSize: MainAxisSize.min,
@@ -301,7 +286,6 @@ class _NavItem extends StatelessWidget {
   }
 }
 
-/// Data satu tab: ikon normal, ikon aktif, dan label.
 class _NavItemData {
   const _NavItemData({
     required this.icon,

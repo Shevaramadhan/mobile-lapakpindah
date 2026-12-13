@@ -6,8 +6,6 @@ import 'package:lapakpindah/modules/penjualan/models/location_price.dart';
 import 'package:lapakpindah/modules/penjualan/models/product.dart';
 import 'package:lapakpindah/modules/penjualan/models/sale.dart';
 
-/// Sumber data server Modul 3. SQLite dipakai sebagai cache baca agar katalog,
-/// harga lokasi, dan riwayat tetap tersedia ketika jaringan sedang terputus.
 class RemotePenjualanRepository {
   RemotePenjualanRepository(this._api, {DbHelper? dbHelper})
       : _dbHelper = dbHelper ?? DbHelper.instance;
@@ -17,7 +15,6 @@ class RemotePenjualanRepository {
   final List<Product> _products = [];
   final List<LocationPrice> _prices = [];
   final List<Sale> _sales = [];
-  String? _loadedSessionId;
 
   List<Product> get products => List.unmodifiable(_products);
   List<Sale> get sales => List.unmodifiable(_sales);
@@ -197,7 +194,6 @@ class RemotePenjualanRepository {
       _sales
         ..removeWhere((item) => item.sessionId == sessionId)
         ..addAll(result);
-      _loadedSessionId = sessionId;
       return List.unmodifiable(result);
     } on ApiException catch (error) {
       if (!error.isNetworkError) rethrow;

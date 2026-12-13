@@ -2,8 +2,6 @@ import 'package:flutter/material.dart';
 
 import '../theme/app_spacing.dart';
 
-/// Menyediakan nilai denyut shimmer (0.0 -> 1.0) dari satu [AnimationController]
-/// untuk seluruh [SkeletonBox] di bawahnya agar hemat memori & 60fps tanpa package luar.
 class ShimmerScope extends StatefulWidget {
   const ShimmerScope({super.key, required this.child});
 
@@ -62,9 +60,6 @@ class _ShimmerData extends InheritedWidget {
       oldWidget.progress != progress;
 }
 
-/// Blok wireframe berkilau (shimmer) untuk placeholder teks, gambar, atau tombol.
-///
-/// Bisa dipakai langsung oleh semua modul (Modul 1–4) di dalam [ShimmerScope].
 class SkeletonBox extends StatelessWidget {
   const SkeletonBox({
     super.key,
@@ -83,7 +78,7 @@ class SkeletonBox extends StatelessWidget {
   Widget build(BuildContext context) {
     final colorScheme = Theme.of(context).colorScheme;
     final progress = _ShimmerData.of(context);
-    // Geser highlight gradasi melintasi kotak dari kiri (-1.6) ke kanan (+1.6).
+
     final slide = -1.6 + (progress * 3.2);
     final base = colorScheme.surfaceContainer;
     final highlight = Color.lerp(
@@ -109,7 +104,6 @@ class SkeletonBox extends StatelessWidget {
   }
 }
 
-/// Pembungkus kartu wireframe seragam mengikuti tema kartu global.
 class SkeletonCard extends StatelessWidget {
   const SkeletonCard({
     super.key,
@@ -128,8 +122,6 @@ class SkeletonCard extends StatelessWidget {
   }
 }
 
-/// Wireframe loading daftar kartu umum (dipakai default oleh [LoadingView] untuk
-/// Modul 1 Lokasi, Modul 2 Pengeluaran, dan daftar lainnya).
 class SkeletonListView extends StatelessWidget {
   const SkeletonListView({super.key, this.itemCount = 4, this.message});
 
@@ -218,7 +210,6 @@ class SkeletonListView extends StatelessWidget {
   }
 }
 
-/// Wireframe khusus layar Beranda (header sapaan, kartu peta sesi, estimasi bersih, grid 2x2).
 class HomeSkeletonView extends StatelessWidget {
   const HomeSkeletonView({super.key});
 
@@ -237,7 +228,7 @@ class HomeSkeletonView extends StatelessWidget {
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.stretch,
               children: [
-                // Header sapaan + chip status sesi
+
                 const Row(
                   mainAxisAlignment: MainAxisAlignment.spaceBetween,
                   crossAxisAlignment: CrossAxisAlignment.end,
@@ -259,7 +250,6 @@ class HomeSkeletonView extends StatelessWidget {
                 ),
                 const SizedBox(height: 10),
 
-                // Kartu peta sesi aktif (tinggi 168px selaras dengan ActiveSessionCard)
                 const SkeletonCard(
                   padding: EdgeInsets.zero,
                   child: Column(
@@ -305,7 +295,6 @@ class HomeSkeletonView extends StatelessWidget {
                 ),
                 const SizedBox(height: 10),
 
-                // Kartu Estimasi Bersih
                 const SkeletonCard(
                   padding: EdgeInsets.symmetric(
                     horizontal: AppSpacing.lg,
@@ -370,7 +359,6 @@ class HomeSkeletonView extends StatelessWidget {
                 ),
                 const SizedBox(height: 10),
 
-                // Grid 2x2 modul (selaras dengan mainAxisExtent 94 di ModuleGrid)
                 GridView.builder(
                   shrinkWrap: true,
                   physics: const NeverScrollableScrollPhysics(),
@@ -413,7 +401,6 @@ class _ModuleSkeletonTile extends StatelessWidget {
   }
 }
 
-/// Wireframe khusus layar Evaluasi Lokasi (peringkat 3 baris, grafik tren, progres target).
 class EvaluationSkeletonView extends StatelessWidget {
   const EvaluationSkeletonView({super.key});
 
@@ -431,7 +418,6 @@ class EvaluationSkeletonView extends StatelessWidget {
             const SkeletonBox(width: 170, height: 22, borderRadius: 8),
             const SizedBox(height: AppSpacing.md),
 
-            // Kartu peringkat lokasi
             SkeletonCard(
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -484,7 +470,6 @@ class EvaluationSkeletonView extends StatelessWidget {
             ),
             const SizedBox(height: AppSpacing.md),
 
-            // Kartu grafik tren laba
             const SkeletonCard(
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -510,7 +495,6 @@ class EvaluationSkeletonView extends StatelessWidget {
             ),
             const SizedBox(height: AppSpacing.md),
 
-            // Kartu target laba
             const SkeletonCard(
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
@@ -543,7 +527,6 @@ class EvaluationSkeletonView extends StatelessWidget {
   }
 }
 
-/// Wireframe khusus halaman form (seperti Form Kelola Target Laba).
 class FormSkeletonView extends StatelessWidget {
   const FormSkeletonView({super.key, this.message});
 

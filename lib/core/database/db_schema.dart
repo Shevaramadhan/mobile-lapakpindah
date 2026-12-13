@@ -1,4 +1,3 @@
-/// Nama tabel SQLite lokal yang sejajar dengan skema MySQL backend.
 class DbTables {
   DbTables._();
 
@@ -13,7 +12,6 @@ class DbTables {
   static const String sales = 'sales';
   static const String profitTargets = 'profit_targets';
 
-  // Tabel cache mode server (REST API) yang dipakai RemotePenjualanRepository (Modul 3).
   static const String remoteProducts = 'remote_products';
   static const String remoteLocationPrices = 'remote_location_prices';
   static const String remoteSales = 'remote_sales';
@@ -32,21 +30,12 @@ class DbTables {
   ];
 }
 
-/// Skema database SQLite lokal LapakPindah (NFR-01 & NFR-05).
-///
-/// Konvensi bersama (selaras dengan backend MySQL):
-/// - ID bertipe INTEGER PRIMARY KEY AUTOINCREMENT.
-/// - Uang disimpan sebagai INTEGER Rupiah (tanpa pecahan desimal).
-/// - Waktu disimpan sebagai teks ISO 8601 UTC.
-/// - Boolean disimpan sebagai INTEGER (0 / 1).
-/// - Relasi antar modul dijaga dengan FOREIGN KEY (`PRAGMA foreign_keys = ON`).
 class DbSchema {
   DbSchema._();
 
   static const String dbFileName = 'lapakpindah.db';
   static const int version = 2;
 
-  /// Tabel cache khusus mode server untuk Modul 3 (Penjualan) yang ditambahkan pada v2.
   static const List<String> v2MigrationStatements = [
     '''
     CREATE TABLE IF NOT EXISTS remote_products (
@@ -77,7 +66,7 @@ class DbSchema {
   ];
 
   static const List<String> createStatements = [
-    // 00 — Auth (Koordinator)
+
     '''
     CREATE TABLE IF NOT EXISTS users (
       id           INTEGER PRIMARY KEY AUTOINCREMENT,
@@ -89,7 +78,6 @@ class DbSchema {
     )
     ''',
 
-    // 01 — Modul 1: Lokasi & Sesi Jualan
     '''
     CREATE TABLE IF NOT EXISTS locations (
       id         INTEGER PRIMARY KEY AUTOINCREMENT,
@@ -119,14 +107,13 @@ class DbSchema {
       FOREIGN KEY (location_id) REFERENCES locations (id) ON DELETE RESTRICT
     )
     ''',
-    // Partial unique index: satu pengguna hanya boleh punya 1 sesi aktif (NFR-05).
+
     '''
     CREATE UNIQUE INDEX IF NOT EXISTS uq_one_active_session
       ON sales_sessions (user_id)
       WHERE status = 'aktif'
     ''',
 
-    // 02 — Modul 2: Pengeluaran & Bukti Nota
     '''
     CREATE TABLE IF NOT EXISTS location_fixed_costs (
       id          INTEGER PRIMARY KEY AUTOINCREMENT,
@@ -157,7 +144,6 @@ class DbSchema {
     )
     ''',
 
-    // 03 — Modul 3: Pencatatan Penjualan
     '''
     CREATE TABLE IF NOT EXISTS products (
       id            INTEGER PRIMARY KEY AUTOINCREMENT,
@@ -192,7 +178,6 @@ class DbSchema {
     )
     ''',
 
-    // 04 — Modul 4: Evaluasi Lokasi
     '''
     CREATE TABLE IF NOT EXISTS profit_targets (
       id          INTEGER PRIMARY KEY AUTOINCREMENT,

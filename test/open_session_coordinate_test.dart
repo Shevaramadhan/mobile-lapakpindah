@@ -13,7 +13,6 @@ import 'package:lapakpindah/routes/app_routes.dart';
 
 const _noCoordinate = Location(id: 'loc-b', name: 'Area Perkantoran');
 
-/// GPS palsu yang selalu berhasil.
 class _FakeGps implements GeolocatorAdapter {
   @override
   Future<bool> isLocationServiceEnabled() async => true;
@@ -47,7 +46,7 @@ class _FakeGps implements GeolocatorAdapter {
 }
 
 void main() {
-  // ── ViewModel: pengaman kedua ──
+
   test('buka lapak di lokasi tanpa koordinat ditolak', () async {
     final vm = SessionViewModel(repository: SessionRepository());
     final session = await vm.openSession(
@@ -59,7 +58,6 @@ void main() {
     expect(vm.activeSession, isNull);
   });
 
-  // ── Lembar Buka Lapak: terkunci → tandai koordinat → terbuka ──
   testWidgets('tandai koordinat dari lembar Buka Lapak lalu mulai jualan', (
     tester,
   ) async {
@@ -94,7 +92,6 @@ void main() {
     await tester.tap(find.text('buka lembar'));
     await tester.pumpAndSettle();
 
-    // Terkunci: kotak peringatan + tombol Mulai jualan nonaktif
     expect(
       find.textContaining('Koordinat lokasi belum ditandai'),
       findsOneWidget,
@@ -103,7 +100,6 @@ void main() {
     await tester.pump(const Duration(seconds: 1));
     expect(sessionVm.activeSession, isNull);
 
-    // Tandai koordinat → form Ubah Lokasi → GPS → simpan
     await tester.tap(find.text('Tandai koordinat'));
     await tester.pumpAndSettle();
     expect(find.text('Ubah Lokasi'), findsOneWidget);
@@ -113,11 +109,10 @@ void main() {
     await tester.pump();
     expect(find.text('Lat -0.30510, Lng 100.36940'), findsOneWidget);
     await tester.tap(find.text('Simpan perubahan'));
-    await tester.pump(const Duration(seconds: 1)); // proses simpan
-    await tester.pump(const Duration(seconds: 1)); // kembali ke lembar
-    await tester.pump(const Duration(seconds: 5)); // SnackBar GPS hilang
+    await tester.pump(const Duration(seconds: 1));
+    await tester.pump(const Duration(seconds: 1));
+    await tester.pump(const Duration(seconds: 5));
 
-    // Kembali ke lembar: peringatan hilang, lapak bisa dibuka
     expect(find.text('Ubah Lokasi'), findsNothing);
     expect(
       find.textContaining('Koordinat lokasi belum ditandai'),

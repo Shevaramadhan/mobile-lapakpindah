@@ -147,14 +147,12 @@ void main() {
         await tester.pump(const Duration(seconds: 1));
         await tester.pump();
 
-        // Seluruh 4 bagian Beranda termasuk baris bawah ModuleGrid harus mengisi layar seimbang tanpa scroll
         final evalRect = tester.getRect(find.text('Evaluasi Lokasi'));
         expect(evalRect.bottom, lessThanOrEqualTo(844));
         expect(evalRect.bottom, greaterThan(720));
         expect(find.text('Lapak sedang buka'), findsOneWidget);
         expect(find.text('Rp 400.000'), findsOneWidget);
 
-        // Panel Profil Akun terbuka dari ikon Profil di AppBar (tanpa menu debug Simulasikan error)
         await tester.tap(find.byTooltip('Profil'));
         await tester.pumpAndSettle();
         expect(find.text('Pemilik Lapak'), findsOneWidget);
@@ -163,7 +161,6 @@ void main() {
         expect(find.text('Keluar dari Akun'), findsOneWidget);
         expect(find.text('Simulasikan error'), findsNothing);
 
-        // Info perangkat FCM tetap dapat diakses rapi di dalam Tentang LapakPindah
         await tester.tap(find.text('Tentang LapakPindah'));
         await tester.pumpAndSettle();
         expect(find.byType(FcmRegistrationCard), findsOneWidget);
@@ -173,10 +170,6 @@ void main() {
   });
 }
 
-/// Sumber data Beranda untuk test tata letak: lapak sedang buka dengan angka
-/// tetap (penjualan Rp 560.000, pengeluaran Rp 160.000 → bersih Rp 400.000).
-/// Dipakai karena HomeRepository asli kini membaca sesi dari Modul 1, dan test
-/// ini hanya menguji tampilan Beranda, bukan datanya.
 class _ActiveSessionHomeRepository extends HomeRepository {
   @override
   Future<DashboardSummary> fetchSummary({bool simulateError = false}) async {

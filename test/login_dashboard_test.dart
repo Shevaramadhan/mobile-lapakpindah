@@ -6,7 +6,7 @@ import 'package:lapakpindah/main.dart';
 import 'package:lapakpindah/modules/auth/repositories/auth_repository.dart';
 
 void main() {
-  // ── Validator login ──
+
   group('Validators', () {
     test('phoneOrEmail menerima nomor & email yang benar', () {
       expect(Validators.phoneOrEmail('0812-3456-7890'), isNull);
@@ -27,7 +27,6 @@ void main() {
     });
   });
 
-  // ── Akun demo ──
   group('AuthRepository', () {
     test('format nomor berbeda tetap dikenali', () {
       expect(AuthRepository.normalizeIdentifier('+62 812-3456-7890'),
@@ -44,7 +43,6 @@ void main() {
     });
   });
 
-  // ── Alur Login → Beranda di layar HP kecil (360×640) ──
   testWidgets('login dengan email membuka Beranda tanpa overflow',
       (tester) async {
     SharedPreferences.setMockInitialValues({});
@@ -56,37 +54,29 @@ void main() {
     await tester.pumpAndSettle();
     expect(find.text('Masuk ke Akun'), findsOneWidget);
 
-    // Isi form lalu tekan Masuk
     await tester.enterText(find.byType(TextFormField).at(0), 'radit@gmail.com');
     await tester.enterText(find.byType(TextFormField).at(1), '123456');
     await tester.tap(find.text('Masuk'));
-    await tester.pump(const Duration(seconds: 1)); // proses login
-    await tester.pump(const Duration(seconds: 1)); // transisi + muat dashboard
+    await tester.pump(const Duration(seconds: 1));
+    await tester.pump(const Duration(seconds: 1));
     await tester.pump(const Duration(seconds: 1));
 
-    // Beranda tampil dengan sesi contoh dari Modul 1 (LAPAK_DEMO)
     expect(find.text('Halo, Bang Radit'), findsOneWidget);
     expect(find.text('Lapak sedang buka'), findsOneWidget);
     expect(find.text('CFD Jam Gadang'), findsOneWidget);
 
-    // Gulir ke bawah untuk melihat kartu estimasi (di bawah peta).
-    // Drag dari area teks sapaan, bukan dari peta (peta menangkap geseran).
     await tester.drag(find.text('Lapak sedang buka'), const Offset(0, -400));
     await tester.pump();
-    // Total asli: penjualan contoh masih kosong, pengeluaran contoh Modul 2
-    // untuk sesi 'session-cfd-01' = Rp 160.000 → belum balik modal.
+
     expect(find.text('Belum balik modal'), findsOneWidget);
     expect(find.text('Rp 160.000'), findsOneWidget);
   });
 
-  // ── "Ingat akun ini di perangkat ini" ──
-
-  /// Login dengan akun demo. [remember] = status checkbox "ingat akun".
   Future<void> loginDemo(WidgetTester tester, {required bool remember}) async {
     await tester.pumpWidget(const LapakPindahApp());
     await tester.pumpAndSettle();
     if (!remember) {
-      await tester.tap(find.byType(Checkbox)); // default tercentang → lepas
+      await tester.tap(find.byType(Checkbox));
       await tester.pump();
     }
     await tester.enterText(find.byType(TextFormField).at(0), '081234567890');
@@ -98,14 +88,12 @@ void main() {
     expect(find.text('Halo, Bang Radit'), findsOneWidget);
   }
 
-  /// Menutup lalu membuka ulang aplikasi (state di memori hilang,
-  /// data shared_preferences tetap ada).
   Future<void> restartApp(WidgetTester tester) async {
     await tester.pumpWidget(const SizedBox());
     await tester.pumpWidget(const LapakPindahApp());
-    await tester.pump(); // cek akun yang diingat
-    await tester.pump(const Duration(seconds: 1)); // transisi ke Beranda
-    await tester.pump(const Duration(seconds: 1)); // muat dashboard
+    await tester.pump();
+    await tester.pump(const Duration(seconds: 1));
+    await tester.pump(const Duration(seconds: 1));
   }
 
   testWidgets('akun diingat → buka ulang aplikasi langsung ke Beranda',

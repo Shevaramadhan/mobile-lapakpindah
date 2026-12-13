@@ -1,13 +1,6 @@
 import 'package:flutter/foundation.dart' show SynchronousFuture;
 import 'package:flutter/material.dart';
 
-/// Kalender pilih rentang tanggal untuk filter Riwayat Sesi.
-///
-/// Memakai `showDateRangePicker` bawaan Flutter, dengan:
-/// - tulisan berbahasa Indonesia (nama bulan, hari, tombol "Simpan"/"Tutup");
-/// - header putih seperti AppBar aplikasi, teks oranye tua;
-/// - tanpa ikon pensil (hanya mode kalender, agar sederhana).
-/// Hasil: rentang pilihan, atau null jika ditutup tanpa menyimpan.
 Future<DateTimeRange?> pickDateRange(
   BuildContext context, {
   DateTimeRange? initialRange,
@@ -26,14 +19,14 @@ Future<DateTimeRange?> pickDateRange(
     saveText: 'Simpan',
     builder: (context, child) => Localizations.override(
       context: context,
-      // Ganti teks bawaan (bahasa Inggris) hanya untuk kalender ini
+
       delegates: const [_IndonesianMaterialLocalizations.delegate],
       child: Theme(
         data: Theme.of(context).copyWith(
           datePickerTheme: DatePickerThemeData(
             rangePickerBackgroundColor: colorScheme.surface,
             rangePickerHeaderBackgroundColor: colorScheme.surface,
-            // Warna judul, tanggal terpilih, tombol Tutup & Simpan
+
             rangePickerHeaderForegroundColor: colorScheme.onPrimaryContainer,
             rangePickerHeaderHeadlineStyle: textTheme.titleLarge,
             rangePickerHeaderHelpStyle: textTheme.labelLarge,
@@ -83,18 +76,15 @@ const _weekdayNames = [
   'Minggu',
 ];
 
-/// Teks kalender berbahasa Indonesia. Ditulis sendiri (tanpa paket
-/// flutter_localizations) agar cukup diubah di folder Modul 1.
 class _IndonesianMaterialLocalizations extends DefaultMaterialLocalizations {
   const _IndonesianMaterialLocalizations();
 
   static const LocalizationsDelegate<MaterialLocalizations> delegate =
       _IndonesianMaterialLocalizationsDelegate();
 
-  // ── Nama hari & bulan ──
   @override
   List<String> get narrowWeekdays => const [
-    'M', // Minggu (kolom pertama)
+    'M',
     'S',
     'S',
     'R',
@@ -103,34 +93,28 @@ class _IndonesianMaterialLocalizations extends DefaultMaterialLocalizations {
     'S',
   ];
 
-  /// Desember 2026
   @override
   String formatMonthYear(DateTime date) =>
       '${_monthNames[date.month - 1]} ${date.year}';
 
-  /// 2 Des
   @override
   String formatShortMonthDay(DateTime date) =>
       '${date.day} ${_shortMonthNames[date.month - 1]}';
 
-  /// 2 Des 2026
   @override
   String formatShortDate(DateTime date) =>
       '${formatShortMonthDay(date)} ${date.year}';
 
-  /// Rab, 2 Des
   @override
   String formatMediumDate(DateTime date) =>
       '${_weekdayNames[date.weekday - 1].substring(0, 3)}, '
       '${formatShortMonthDay(date)}';
 
-  /// Rabu, 2 Desember 2026
   @override
   String formatFullDate(DateTime date) =>
       '${_weekdayNames[date.weekday - 1]}, ${date.day} '
       '${_monthNames[date.month - 1]} ${date.year}';
 
-  // ── Teks tombol & label ──
   @override
   String get saveButtonLabel => 'Simpan';
   @override

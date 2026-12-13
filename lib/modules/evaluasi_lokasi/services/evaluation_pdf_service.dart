@@ -11,14 +11,9 @@ import 'package:share_plus/share_plus.dart';
 import '../../../core/utils/format_rupiah.dart';
 import '../models/evaluation_models.dart';
 
-/// Service stateless untuk menyusun, menyimpan, dan membagikan laporan PDF (FR-19).
-///
-/// Mengikuti aturan arsitektur MVVM: View dan ViewModel tidak menulis kode PDF
-/// atau akses file secara langsung.
 class EvaluationPdfService {
   const EvaluationPdfService();
 
-  /// Membangun dokumen PDF laporan evaluasi lokasi sebagai bytes.
   Future<Uint8List> buildReportPdf(
     EvaluationReport report, {
     required String ownerName,
@@ -57,7 +52,7 @@ class EvaluationPdfService {
           ),
         ),
         build: (context) => [
-          // ── Header laporan ──
+
           pw.Container(
             padding: const pw.EdgeInsets.all(16),
             decoration: pw.BoxDecoration(
@@ -113,7 +108,6 @@ class EvaluationPdfService {
           ),
           pw.SizedBox(height: 16),
 
-          // ── Ringkasan total ──
           pw.Row(
             children: [
               _summaryBox(
@@ -143,7 +137,6 @@ class EvaluationPdfService {
           ),
           pw.SizedBox(height: 20),
 
-          // ── Tabel peringkat lokasi ──
           pw.Text(
             'Peringkat Performa Lokasi',
             style: pw.TextStyle(
@@ -222,7 +215,6 @@ class EvaluationPdfService {
     return doc.save();
   }
 
-  /// Menyimpan laporan PDF ke memori perangkat (`<AppDocuments>/reports/`).
   Future<File> saveReportPdf(
     EvaluationReport report, {
     required String ownerName,
@@ -257,7 +249,6 @@ class EvaluationPdfService {
     return file;
   }
 
-  /// Membagikan file PDF tersimpan lewat share sheet bawaan perangkat.
   Future<void> shareReportPdf(File file, {required String periodLabel}) async {
     await SharePlus.instance.share(
       ShareParams(

@@ -50,7 +50,6 @@ void main() {
         'name': 'CFD Jam Gadang',
       });
 
-      // Sesi selesai boleh lebih dari satu.
       await db.insert(DbTables.salesSessions, {
         'user_id': userId,
         'location_id': locationId,
@@ -68,7 +67,6 @@ void main() {
         'status': 'selesai',
       });
 
-      // Sesi aktif pertama berhasil.
       await db.insert(DbTables.salesSessions, {
         'user_id': userId,
         'location_id': locationId,
@@ -77,7 +75,6 @@ void main() {
         'status': 'aktif',
       });
 
-      // Sesi aktif kedua untuk user yang sama wajib ditolak SQLite.
       await expectLater(
         () => db.insert(DbTables.salesSessions, {
           'user_id': userId,

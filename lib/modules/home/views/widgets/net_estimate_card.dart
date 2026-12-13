@@ -5,8 +5,6 @@ import 'package:lapakpindah/core/utils/format_rupiah.dart';
 import 'package:lapakpindah/modules/home/models/dashboard_summary.dart';
 import 'package:lapakpindah/modules/home/views/widgets/dashboard_card.dart';
 
-/// Kartu estimasi bersih sesuai desain Figma: putih bersih, badge balik modal,
-/// nominal utama, dan ringkasan Penjualan | Pengeluaran.
 class NetEstimateCard extends StatelessWidget {
   const NetEstimateCard({super.key, required this.summary});
 
@@ -26,7 +24,7 @@ class NetEstimateCard extends StatelessWidget {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          // ── Judul + badge balik modal (FR-14) ──
+
           Row(
             children: [
               Expanded(
@@ -54,7 +52,6 @@ class NetEstimateCard extends StatelessWidget {
           ),
           const SizedBox(height: AppSpacing.xs),
 
-          // ── Nominal estimasi bersih ──
           Text(
             formatRupiah(summary.netProfit),
             style: textTheme.headlineMedium,
@@ -63,7 +60,6 @@ class NetEstimateCard extends StatelessWidget {
           const Divider(),
           const SizedBox(height: AppSpacing.sm),
 
-          // ── Penjualan | Pengeluaran ──
           IntrinsicHeight(
             child: Row(
               children: [
@@ -91,7 +87,6 @@ class NetEstimateCard extends StatelessWidget {
   }
 }
 
-/// Satu kolom label + nominal (hanya dipakai di kartu estimasi).
 class _AmountColumn extends StatelessWidget {
   const _AmountColumn({
     required this.label,

@@ -8,11 +8,6 @@ import '../../../core/utils/format_rupiah.dart';
 import '../models/profit_target.dart';
 import 'widgets/evaluation_widgets.dart';
 
-/// Pop-up modal sukses FR-18 dengan latar belakang blur ([BackdropFilter]).
-///
-/// Menampilkan satu kali umpan balik berhasil (tanpa banner ganda di form)
-/// di atas layar form yang diburamkan, tetap memakai Named Route `AppRoutes.targetResult`
-/// dan mengembalikan [TargetResultAction] lewat `Navigator.pop`.
 class TargetResultScreen extends StatelessWidget {
   const TargetResultScreen({super.key, required this.saved});
   final SavedTarget saved;
@@ -27,7 +22,7 @@ class TargetResultScreen extends StatelessWidget {
       child: Stack(
         fit: StackFit.expand,
         children: [
-          // Latar belakang form di belakang diburamkan agar fokus penuh pada pop-up sukses.
+
           BackdropFilter(
             filter: ImageFilter.blur(sigmaX: 6, sigmaY: 6),
             child: Container(color: Colors.black.withValues(alpha: 0.36)),
@@ -236,7 +231,6 @@ class TargetResultScreen extends StatelessWidget {
     );
   }
 
-  /// Bingkai ringkasan data di dalam pop-up modal.
   Widget _panel(BuildContext context, Widget child) {
     final colorScheme = Theme.of(context).colorScheme;
     return Container(
@@ -252,7 +246,6 @@ class TargetResultScreen extends StatelessWidget {
     );
   }
 
-  /// Label dan nilai target yang dibaca dari [SavedTarget].
   Widget _row(
     BuildContext context,
     String label,

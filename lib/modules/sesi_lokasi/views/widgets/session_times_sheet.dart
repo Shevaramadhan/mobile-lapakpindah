@@ -8,9 +8,6 @@ import 'package:lapakpindah/modules/sesi_lokasi/view_models/session_view_model.d
 import 'package:lapakpindah/modules/sesi_lokasi/views/session_format.dart';
 import 'package:lapakpindah/modules/sesi_lokasi/views/widgets/time_field.dart';
 
-/// Lembar Tutup Lapak (Figma M1·5): jam tutup terisi otomatis (jam sekarang),
-/// jam buka & jam tutup bisa dikoreksi lewat "Ubah".
-/// Hasil: sesi yang sudah ditutup, atau null jika dibatalkan.
 Future<SalesSession?> showCloseSessionSheet(
   BuildContext context, {
   required SalesSession session,
@@ -19,7 +16,7 @@ Future<SalesSession?> showCloseSessionSheet(
   context.read<SessionViewModel>().clearSaveError();
   return showModalBottomSheet<SalesSession>(
     context: context,
-    isScrollControlled: true, // tinggi mengikuti isi (layar kecil bisa digulir)
+    isScrollControlled: true,
     showDragHandle: true,
     builder: (_) => _SessionTimesSheet(
       session: session,
@@ -29,7 +26,6 @@ Future<SalesSession?> showCloseSessionSheet(
   );
 }
 
-/// Lembar Koreksi Jam dari Riwayat Sesi (tombol pensil, FR-03 koreksi manual).
 Future<SalesSession?> showEditSessionSheet(
   BuildContext context, {
   required SalesSession session,
@@ -38,7 +34,7 @@ Future<SalesSession?> showEditSessionSheet(
   context.read<SessionViewModel>().clearSaveError();
   return showModalBottomSheet<SalesSession>(
     context: context,
-    isScrollControlled: true, // tinggi mengikuti isi (layar kecil bisa digulir)
+    isScrollControlled: true,
     showDragHandle: true,
     builder: (_) => _SessionTimesSheet(
       session: session,
@@ -57,7 +53,7 @@ class _SessionTimesSheet extends StatefulWidget {
 
   final SalesSession session;
   final String locationName;
-  final bool isClosing; // true = Tutup Lapak, false = Koreksi Jam
+  final bool isClosing;
 
   @override
   State<_SessionTimesSheet> createState() => _SessionTimesSheetState();
@@ -66,13 +62,10 @@ class _SessionTimesSheet extends StatefulWidget {
 class _SessionTimesSheetState extends State<_SessionTimesSheet> {
   late DateTime _openTime = widget.session.openTime;
 
-  // Saat menutup: jam tutup = jam sekarang. Saat koreksi: jam tutup tersimpan
-  // (null jika sesi masih berjalan, jadi hanya jam buka yang bisa diubah).
   late DateTime? _closeTime = widget.isClosing
       ? DateTime.now()
       : widget.session.closeTime;
 
-  // ── Event: "Ubah" ditekan → pilih jam baru ──
   Future<DateTime?> _pickTime(DateTime current, String helpText) async {
     final picked = await pickTime24h(
       context,
@@ -91,7 +84,7 @@ class _SessionTimesSheetState extends State<_SessionTimesSheet> {
   Future<void> _editCloseTime() async {
     var picked = await _pickTime(_closeTime!, 'Jam tutup');
     if (picked == null) return;
-    // Jam lebih awal dari jam buka berarti lewat tengah malam (hari berikutnya).
+
     if (!picked.isAfter(_openTime)) {
       picked = withClock(
         _openTime.add(const Duration(days: 1)),
@@ -102,7 +95,6 @@ class _SessionTimesSheetState extends State<_SessionTimesSheet> {
     setState(() => _closeTime = picked);
   }
 
-  // ── Event: tombol simpan ──
   Future<void> _submit() async {
     final vm = context.read<SessionViewModel>();
     final result = widget.isClosing
@@ -163,7 +155,6 @@ class _SessionTimesSheetState extends State<_SessionTimesSheet> {
                 ),
                 const SizedBox(height: AppSpacing.lg),
 
-                // ── Tabel jam: buka, tutup, lama berjualan ──
                 Container(
                   decoration: BoxDecoration(
                     border: Border.all(color: colorScheme.outline),
@@ -222,7 +213,6 @@ class _SessionTimesSheetState extends State<_SessionTimesSheet> {
   }
 }
 
-/// Satu baris tabel jam: label kiri, nilai kanan, tombol "Ubah" opsional.
 class _TimeRow extends StatelessWidget {
   const _TimeRow({required this.label, required this.value, this.onEdit});
 
@@ -234,7 +224,7 @@ class _TimeRow extends StatelessWidget {
   Widget build(BuildContext context) {
     final textTheme = Theme.of(context).textTheme;
     return ConstrainedBox(
-      constraints: const BoxConstraints(minHeight: 48), // NFR-03
+      constraints: const BoxConstraints(minHeight: 48),
       child: Padding(
         padding: const EdgeInsets.symmetric(horizontal: AppSpacing.md),
         child: Row(

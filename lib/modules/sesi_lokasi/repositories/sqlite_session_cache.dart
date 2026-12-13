@@ -5,33 +5,14 @@ import 'package:lapakpindah/core/database/db_schema.dart';
 import 'package:lapakpindah/core/utils/app_logger.dart';
 import 'package:lapakpindah/modules/sesi_lokasi/models/sales_session.dart';
 
-/// Salinan sesi jualan dari server di tabel SQLite `sales_sessions`, memakai
-/// Singleton [DbHelper] (materi: Flutter SQLite Architecture).
-///
-/// Dipakai [RemoteSessionRepository] agar riwayat sesi dan lapak yang sedang
-/// buka tetap terbaca saat internet putus di lapangan (NFR-01). Cache hanya
-/// untuk membaca; buka, tutup, dan koreksi jam tetap butuh server.
-///
-/// Aturan menulis cache:
-/// - Baris sesi tidak pernah dihapus: cache pengeluaran dan penjualan
-///   (`ON DELETE CASCADE`) ikut terhapus jika sesinya dihapus. Baris
-///   diperbarui satu per satu (update, atau insert jika belum ada).
-/// - Kolom `limit_notified` dan `break_even_notified` milik Modul 2/3,
-///   jadi tidak pernah ditimpa.
-/// - Tabel ini juga diisi cache Modul 2, jadi aturan "satu sesi aktif"
-///   (`uq_one_active_session`) dijaga sebelum menandai sesi sebagai aktif.
 class SqliteSessionCache {
   SqliteSessionCache({DbHelper? dbHelper})
     : _dbHelper = dbHelper ?? DbHelper.instance;
 
   final DbHelper _dbHelper;
 
-  /// Pemilik baris cache: pengguna lokal yang sama dengan cache modul lain.
   static const int _localUserId = 1;
 
-  /// Menyamakan cache dengan daftar sesi terbaru dari server.
-  /// [locationNames]: nama lokasi per id, untuk baris lokasi pengganti jika
-  /// lokasinya belum ada di cache (foreign key `location_id`).
   Future<void> saveAll(
     List<SalesSession> sessions, {
     Map<String, String> locationNames = const {},
@@ -41,7 +22,7 @@ class SqliteSessionCache {
       final db = await _dbHelper.database;
       await db.transaction((txn) async {
         await _ensureLocalUser(txn);
-        // Server adalah sumber kebenaran: sesi aktif lain di cache sudah usang.
+
         SalesSession? active;
         for (final session in sessions) {
           if (session.isActive) active = session;
@@ -56,7 +37,6 @@ class SqliteSessionCache {
     }
   }
 
-  /// Menyimpan satu sesi (setelah buka/tutup/koreksi berhasil di server).
   Future<void> save(SalesSession session, {String? locationName}) async {
     if (kIsWeb) return;
     try {
@@ -73,7 +53,6 @@ class SqliteSessionCache {
     }
   }
 
-  /// Semua sesi tersimpan, yang terbaru di atas (dipakai saat offline).
   Future<List<SalesSession>> readAll() async {
     if (kIsWeb) return const [];
     try {
@@ -99,15 +78,11 @@ class SqliteSessionCache {
     }
   }
 
-  // ── Bagian dalam ──
-
   static int? _idOf(SalesSession? session) =>
       session == null ? null : int.tryParse(session.id);
 
   static String _iso(DateTime time) => time.toUtc().toIso8601String();
 
-  /// Baris SQLite → [SalesSession]. Baris "selesai" tanpa jam tutup (bisa
-  /// dibuat cache Modul 2) memakai rencana jam tutup agar tidak terbaca aktif.
   static SalesSession _fromRow(Map<String, Object?> row) {
     final planned = DateTime.parse(row['planned_close_at'] as String).toLocal();
     final closedAt = row['closed_at'] as String?;
@@ -123,7 +98,6 @@ class SqliteSessionCache {
     );
   }
 
-  /// Kolom `user_id` wajib merujuk ke `users` (foreign key aktif).
   Future<void> _ensureLocalUser(Transaction txn) => txn.insert(DbTables.users, {
     'id': _localUserId,
     'display_name': 'Pengguna Lokal',
@@ -131,7 +105,6 @@ class SqliteSessionCache {
     'pin_hash': '',
   }, conflictAlgorithm: ConflictAlgorithm.ignore);
 
-  /// Menandai sesi aktif lain sebagai selesai (hanya boleh ada satu).
   Future<void> _finishOtherActive(Transaction txn, {int? exceptId}) =>
       txn.update(
         DbTables.salesSessions,
@@ -142,7 +115,6 @@ class SqliteSessionCache {
         whereArgs: exceptId == null ? [_localUserId] : [_localUserId, exceptId],
       );
 
-  /// Update jika baris sudah ada, insert jika belum (tanpa menghapus baris).
   Future<void> _save(
     Transaction txn,
     SalesSession session,
@@ -152,8 +124,6 @@ class SqliteSessionCache {
     final locationId = int.tryParse(session.locationId);
     if (id == null || locationId == null) return;
 
-    // Lokasi pengganti jika cache lokasi belum punya baris ini; nama
-    // sebenarnya ditulis SqliteLocationCache saat daftar lokasi dimuat.
     await txn.insert(DbTables.locations, {
       'id': locationId,
       'user_id': _localUserId,

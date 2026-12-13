@@ -1,7 +1,5 @@
 import 'package:lapakpindah/modules/penjualan/models/product.dart';
 
-/// Repository produk lokal. Tidak bergantung pada repository transaksi.
-/// Pemeriksaan apakah produk pernah terjual dilakukan di SaleViewModel.
 class ProductRepository {
   ProductRepository({List<Product> initialProducts = const []})
       : _products = List<Product>.of(initialProducts) {

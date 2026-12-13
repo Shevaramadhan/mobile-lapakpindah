@@ -5,11 +5,9 @@ import 'package:lapakpindah/core/widgets/location_map.dart';
 import 'package:lapakpindah/modules/home/models/dashboard_summary.dart';
 import 'package:lapakpindah/modules/home/views/widgets/dashboard_card.dart';
 
-/// DateTime → "06.10" (hanya dipakai di file ini).
 String _formatTime(DateTime? time) =>
     time == null ? '-' : DateFormat('HH.mm').format(time);
 
-/// Kartu sesi aktif: peta + nama lokasi + jam + tombol Tutup lapak.
 class ActiveSessionCard extends StatelessWidget {
   const ActiveSessionCard({
     super.key,
@@ -20,15 +18,13 @@ class ActiveSessionCard extends StatelessWidget {
 
   final DashboardSummary summary;
 
-  /// Dipanggil saat tombol "Tutup lapak" ditekan.
   final VoidCallback onClose;
 
-  /// Tinggi peta responsif agar Beranda pas 1 layar di berbagai ukuran HP.
   final double mapHeight;
 
   @override
   Widget build(BuildContext context) {
-    // Gaya teks & warna dari tema (app_theme.dart)
+
     final textTheme = Theme.of(context).textTheme;
     final colorScheme = Theme.of(context).colorScheme;
 
@@ -36,7 +32,7 @@ class ActiveSessionCard extends StatelessWidget {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
-          // ── Peta lokasi responsif mengikuti tinggi layar ──
+
           SizedBox(
             height: mapHeight,
             child: summary.hasCoordinate
@@ -53,8 +49,8 @@ class ActiveSessionCard extends StatelessWidget {
                     ),
                   ),
           ),
-          const Divider(), // warna & tebal dari dividerTheme
-          // ── Nama lokasi, jam, tombol tutup ──
+          const Divider(),
+
           Padding(
             padding: const EdgeInsets.symmetric(
               horizontal: AppSpacing.md,
@@ -80,7 +76,7 @@ class ActiveSessionCard extends StatelessWidget {
                   ),
                 ),
                 const SizedBox(width: AppSpacing.sm),
-                // Gaya tombol garis dari outlinedButtonTheme
+
                 OutlinedButton(
                   onPressed: onClose,
                   child: const Text('Tutup lapak'),
@@ -94,11 +90,9 @@ class ActiveSessionCard extends StatelessWidget {
   }
 }
 
-/// Kartu saat tidak ada sesi aktif: ajakan membuka lapak.
 class ClosedSessionCard extends StatelessWidget {
   const ClosedSessionCard({super.key, required this.onOpen});
 
-  /// Dipanggil saat tombol "Buka lapak" ditekan.
   final VoidCallback onOpen;
 
   @override
@@ -123,7 +117,7 @@ class ClosedSessionCard extends StatelessWidget {
             textAlign: TextAlign.center,
           ),
           const SizedBox(height: AppSpacing.md),
-          // Gaya tombol dari filledButtonTheme
+
           FilledButton.icon(
             onPressed: onOpen,
             icon: const Icon(Icons.store),

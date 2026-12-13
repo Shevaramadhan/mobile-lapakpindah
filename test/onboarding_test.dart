@@ -35,18 +35,15 @@ void main() {
         );
         await tester.pumpAndSettle();
 
-        // Slide 1 — Modul 1
         expect(find.text('01 · LOKASI & SESI'), findsOneWidget);
         expect(find.text('CFD Jam Gadang'), findsOneWidget);
         expect(find.byKey(const Key('onboarding_back_button')), findsNothing);
 
-        // Lanjut ke Slide 2 — Modul 2
         await tester.tap(find.byKey(const Key('onboarding_next_button')));
         await tester.pumpAndSettle();
         expect(find.text('02 · PENGELUARAN'), findsOneWidget);
         expect(find.byKey(const Key('onboarding_back_button')), findsOneWidget);
 
-        // Uji tombol kembali ke Slide 1 lalu maju lagi
         await tester.tap(find.byKey(const Key('onboarding_back_button')));
         await tester.pumpAndSettle();
         expect(find.text('01 · LOKASI & SESI'), findsOneWidget);
@@ -54,19 +51,16 @@ void main() {
         await tester.tap(find.byKey(const Key('onboarding_next_button')));
         await tester.pumpAndSettle();
 
-        // Lanjut ke Slide 3 — Modul 3
         await tester.tap(find.byKey(const Key('onboarding_next_button')));
         await tester.pumpAndSettle();
         expect(find.text('03 · PENJUALAN'), findsOneWidget);
         expect(find.text('Rp 560.000'), findsOneWidget);
 
-        // Lanjut ke Slide 4 — Modul 4
         await tester.tap(find.byKey(const Key('onboarding_next_button')));
         await tester.pumpAndSettle();
         expect(find.text('04 · EVALUASI LOKASI'), findsOneWidget);
         expect(find.text('Mulai Sekarang'), findsOneWidget);
 
-        // Selesai → simpan flag seen dan masuk ke halaman Login
         await tester.tap(find.byKey(const Key('onboarding_next_button')));
         await tester.pumpAndSettle();
 

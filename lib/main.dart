@@ -35,13 +35,12 @@ Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
   await initializeDateFormatting('id_ID');
 
-  // Inisialisasi Firebase & FCM untuk Push Notification Android (Modul Praktikum 3).
   if (!kIsWeb && defaultTargetPlatform == TargetPlatform.android) {
     try {
       await Firebase.initializeApp(
         options: DefaultFirebaseOptions.currentPlatform,
       );
-      // Didaftarkan sebelum runApp agar pesan background/terminated tertangani.
+
       FirebaseMessaging.onBackgroundMessage(firebaseMessagingBackgroundHandler);
       await fcmService.init();
     } catch (e, st) {
@@ -56,7 +55,7 @@ Future<void> main() async {
 
   await notificationInboxService.load();
   await NotificationService().initialize();
-  // Pulihkan token JWT tersimpan sebelum runApp agar refresh Web langsung di /#/home tetap terautentikasi.
+
   await ApiClient.shared?.restoreToken();
   final hasSeenOnboarding = await OnboardingPrefs.hasSeen();
   final hasSavedToken = ApiClient.shared?.hasToken ?? false;
@@ -66,7 +65,6 @@ Future<void> main() async {
   runApp(LapakPindahApp(initialRoute: initialRoute));
 }
 
-/// Root widget LapakPindah — setup Provider, Theme, Routing, dan NavigatorKey FCM.
 class LapakPindahApp extends StatefulWidget {
   const LapakPindahApp({
     super.key,
@@ -83,13 +81,12 @@ class LapakPindahApp extends StatefulWidget {
 }
 
 class _LapakPindahAppState extends State<LapakPindahApp> {
-  // flutter run memakai data contoh; build rilis tetap mulai tanpa data contoh.
-  // --dart-define=LAPAK_DEMO=false dapat dipakai untuk menguji keadaan kosong.
+
   static const _demo = bool.fromEnvironment(
     'LAPAK_DEMO',
     defaultValue: kDebugMode,
   );
-  // Modul 1: server + cache SQLite jika API_BASE_URL diisi, selain itu lokal.
+
   late final _locations =
       widget.locationRepository ??
       LocationRepository.auto(
@@ -107,11 +104,6 @@ class _LapakPindahAppState extends State<LapakPindahApp> {
             : [],
       );
 
-  // Sesi jualan Modul 1, dibuat sekali dan dipakai BERSAMA (Beranda; Modul 2–4
-  // menyusul, lihat docs/progress/INTEGRASI_SESI_MODUL1.md).
-  // Data contoh: lapak sedang buka di CFD Jam Gadang. Id 'session-cfd-01' sama
-  // dengan sesi data contoh Modul 2, jadi Beranda menampilkan pengeluarannya.
-  // Modul 1: server + cache SQLite jika API_BASE_URL diisi, selain itu lokal.
   late final _sessions =
       widget.sessionRepository ??
       SessionRepository.auto(
@@ -133,13 +125,12 @@ class _LapakPindahAppState extends State<LapakPindahApp> {
 
   @override
   Widget build(BuildContext context) {
-    // Provider: menyediakan ViewModel ke semua layar di bawahnya (M3: MVVM).
-    // Tiap modul mendaftarkan ViewModel-nya di sini.
+
     return MultiProvider(
       providers: [
         ChangeNotifierProvider(
           create: (_) => AuthViewModel(),
-        ), // sesi login (global)
+        ),
         ChangeNotifierProvider(
           create: (_) => HomeViewModel(
             repository: HomeRepository(
@@ -148,20 +139,20 @@ class _LapakPindahAppState extends State<LapakPindahApp> {
               expenseRepository: _expenses,
             ),
           ),
-        ), // Beranda
+        ),
         ChangeNotifierProvider(
           create: (_) => LocationViewModel(repository: _locations),
         ),
         ChangeNotifierProvider(
           create: (_) => SessionViewModel(repository: _sessions),
-        ), // Modul 1: sesi jualan
+        ),
         ChangeNotifierProvider(
           create: (context) => TripViewModel(
             sessions: context.read<SessionViewModel>(),
             locations: context.read<LocationViewModel>(),
             auth: context.read<AuthViewModel>(),
           ),
-        ), // Modul 1: rute ke lokasi (FR-04)
+        ),
         ChangeNotifierProvider(
           create: (_) => PengeluaranViewModel(
             repository: _expenses,
@@ -195,7 +186,7 @@ class _LapakPindahAppState extends State<LapakPindahApp> {
         debugShowCheckedModeBanner: false,
         navigatorKey: navigatorKey,
         theme: AppTheme.lightTheme,
-        // M4: Named routes. Jika memakai initialRoute, properti `home` tidak dipakai.
+
         initialRoute: widget.initialRoute,
         routes: AppRoutes.routes,
         onGenerateRoute: AppRoutes.onGenerateRoute,

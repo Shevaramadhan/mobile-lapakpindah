@@ -2,7 +2,6 @@ import 'package:flutter/material.dart';
 import 'package:lapakpindah/core/theme/app_colors.dart';
 import 'package:lapakpindah/core/theme/app_spacing.dart';
 
-/// Bagian atas Beranda: sapaan + status lapak (buka/tutup) + chip sesi.
 class GreetingHeader extends StatelessWidget {
   const GreetingHeader({
     super.key,
@@ -15,14 +14,14 @@ class GreetingHeader extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    // Gaya teks & warna dari tema (app_theme.dart)
+
     final textTheme = Theme.of(context).textTheme;
     final colorScheme = Theme.of(context).colorScheme;
 
     return Row(
       crossAxisAlignment: CrossAxisAlignment.end,
       children: [
-        // ── Teks sapaan & judul ──
+
         Expanded(
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
@@ -37,7 +36,6 @@ class GreetingHeader extends StatelessWidget {
           ),
         ),
 
-        // ── Chip status sesi sesuai desain Figma ──
         Container(
           padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 5),
           decoration: BoxDecoration(
@@ -57,7 +55,7 @@ class GreetingHeader extends StatelessWidget {
               Icon(
                 Icons.circle,
                 size: 8,
-                // Hijau "success" tidak ada di ColorScheme → dari AppColors
+
                 color: isSessionActive
                     ? AppColors.success
                     : colorScheme.onSurfaceVariant,

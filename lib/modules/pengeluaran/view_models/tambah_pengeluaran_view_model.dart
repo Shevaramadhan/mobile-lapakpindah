@@ -4,13 +4,6 @@ import 'package:lapakpindah/core/utils/app_logger.dart';
 import 'package:lapakpindah/modules/pengeluaran/models/expense.dart';
 import 'package:lapakpindah/modules/pengeluaran/repositories/pengeluaran_repository.dart';
 
-/// ViewModel FORM Tambah Pengeluaran (M3: MVVM).
-///
-/// Menyimpan seluruh state form di satu tempat agar perubahan data
-/// (keterangan, jumlah, proses simpan, pesan gagal) bisa diuji tanpa UI:
-/// - [description] & [amountText] : isi form
-/// - [isSaving]                    : proses simpan sedang berjalan (Frame 8)
-/// - [saveError]                   : pesan gagal (Frame 9)
 class TambahPengeluaranViewModel extends ChangeNotifier {
   TambahPengeluaranViewModel({
     required this.sessionId,
@@ -19,10 +12,8 @@ class TambahPengeluaranViewModel extends ChangeNotifier {
 
   final PengeluaranRepository _repository;
 
-  /// Sesi tujuan pencatatan pengeluaran (dikirim dari layar Daftar).
   final String sessionId;
 
-  // ── State form ──
   String _description = '';
   String _amountText = '';
   ExpenseCategory _category = ExpenseCategory.bahanBaku;
@@ -31,7 +22,6 @@ class TambahPengeluaranViewModel extends ChangeNotifier {
   String? _receiptPhotoPath;
   bool _disposed = false;
 
-  // ── Getter untuk UI ──
   String get description => _description;
   String get amountText => _amountText;
   ExpenseCategory get category => _category;
@@ -39,24 +29,19 @@ class TambahPengeluaranViewModel extends ChangeNotifier {
   String? get saveError => _saveError;
   String? get receiptPhotoPath => _receiptPhotoPath;
 
-  /// Nominal hasil parsing. 0 jika teks belum berisi angka.
   double get amount => _parseAmount(_amountText);
 
-  /// true jika pengguna sudah mengisi input yang belum tersimpan (untuk PopScope).
   bool get hasUnsavedInput =>
       _description.trim().isNotEmpty ||
       _amountText.trim().isNotEmpty ||
       (_receiptPhotoPath != null && _receiptPhotoPath!.isNotEmpty);
 
-  /// Tombol Simpan aktif hanya jika form terisi (Frame 7: tombol nonaktif).
   bool get canSave =>
       !_isSaving && _description.trim().isNotEmpty && amount > 0;
 
   void _safeNotify() {
     if (!_disposed) notifyListeners();
   }
-
-  // ── Event: isi form ──
 
   void setDescription(String value) {
     if (_description == value) return;
@@ -83,8 +68,6 @@ class TambahPengeluaranViewModel extends ChangeNotifier {
     _safeNotify();
   }
 
-  // ── Validation (dipakai validator TextFormField) ──
-
   String? validateDescription(String? value) {
     if (value == null || value.trim().isEmpty) {
       return 'Keterangan wajib diisi';
@@ -106,10 +89,6 @@ class TambahPengeluaranViewModel extends ChangeNotifier {
     return null;
   }
 
-  // ── Event: tombol Simpan ditekan ──
-
-  /// Menyimpan pengeluaran. Mengembalikan objek [Expense] jika berhasil,
-  /// atau null jika gagal (pesan tersedia di [saveError]).
   Future<Expense?> save() async {
     if (_isSaving) return null;
 
@@ -159,7 +138,6 @@ class TambahPengeluaranViewModel extends ChangeNotifier {
     _safeNotify();
   }
 
-  /// "20.000" / "20000" / "Rp 20.000" / "20.000,50" → 20000.
   static double _parseAmount(String raw) {
     var trimmed = raw.trim();
     if (trimmed.startsWith('-')) return 0;

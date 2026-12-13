@@ -2,7 +2,6 @@ import 'package:flutter/material.dart';
 import 'package:lapakpindah/core/theme/app_spacing.dart';
 import 'package:lapakpindah/modules/auth/view_models/auth_view_model.dart';
 
-/// Placeholder screen untuk registrasi — akan diimplementasi nanti.
 class RegisterPlaceholderScreen extends StatelessWidget {
   const RegisterPlaceholderScreen({super.key});
 
@@ -13,7 +12,7 @@ class RegisterPlaceholderScreen extends StatelessWidget {
 
     return Scaffold(
       backgroundColor: colorScheme.surface,
-      // Tombol kembali muncul otomatis; gaya AppBar dari appBarTheme
+
       appBar: AppBar(title: const Text('Daftar Akun')),
       body: Center(
         child: Padding(
@@ -58,7 +57,7 @@ class RegisterPlaceholderScreen extends StatelessWidget {
                   children: [
                     Text('Akun Demo', style: textTheme.labelLarge),
                     const SizedBox(height: AppSpacing.xs),
-                    // Akun demo dibaca lewat AuthViewModel (View → ViewModel)
+
                     Text(
                       'No. WA: ${AuthViewModel.demoPhone}',
                       style: textTheme.bodySmall,

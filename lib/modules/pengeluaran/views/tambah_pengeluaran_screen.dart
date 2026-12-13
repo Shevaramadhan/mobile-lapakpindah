@@ -10,11 +10,6 @@ import 'package:lapakpindah/core/widgets/state_views.dart';
 import 'package:lapakpindah/modules/pengeluaran/models/expense.dart';
 import 'package:lapakpindah/modules/pengeluaran/view_models/tambah_pengeluaran_view_model.dart';
 
-/// Form Tambah Pengeluaran (Figma Frame 2, 7, 8, 9).
-///
-/// Flow: isi form → validasi → simpan (loading) → kembalikan [Expense]
-/// baru sebagai result ke layar Daftar. Jika gagal: ErrorBanner ditampilkan
-/// dan tombol menjadi "Coba simpan lagi".
 class TambahPengeluaranScreen extends StatefulWidget {
   const TambahPengeluaranScreen({super.key, required this.sessionId});
 
@@ -32,7 +27,6 @@ class _TambahPengeluaranScreenState extends State<TambahPengeluaranScreen> {
   final _descriptionController = TextEditingController();
   final _amountController = TextEditingController();
 
-  /// true saat kedua isian sudah terisi (tombol Simpan jadi aktif, Frame 7).
   bool _canSave = false;
 
   @override
@@ -50,32 +44,22 @@ class _TambahPengeluaranScreenState extends State<TambahPengeluaranScreen> {
     super.dispose();
   }
 
-  // ═══ [INPUT/EVENT] User mengetik keterangan ═══
-  // ── Handlers isi form (sinkronkan ke ViewModel + tombol Simpan) ──
-
   void _onDescriptionChanged(String value) {
     final vm = context.read<TambahPengeluaranViewModel>();
     vm.setDescription(value);
     _updateCanSave(vm);
   }
 
-  // ═══ [INPUT/EVENT] User mengetik nominal ═══
   void _onAmountChanged(String value) {
     final vm = context.read<TambahPengeluaranViewModel>();
     vm.setAmountText(value);
     _updateCanSave(vm);
   }
 
-  // [SINKRONISASI STATE REAKTIF]
-  // Mengevaluasi getter vm.canSave ke state lokal _canSave via setState().
-  // Memicu build() untuk mengubah status tombol LapakPrimaryButton (disabled/enabled).
   void _updateCanSave(TambahPengeluaranViewModel vm) {
     final next = vm.canSave;
     if (next != _canSave) setState(() => _canSave = next);
   }
-
-  // ═══ [EVENT] User tekan tombol Simpan ═══
-  // ── Event: tombol Simpan ditekan ──
 
   Future<void> _save(TambahPengeluaranViewModel vm) async {
     FocusScope.of(context).unfocus();
@@ -86,7 +70,7 @@ class _TambahPengeluaranScreenState extends State<TambahPengeluaranScreen> {
     if (!mounted) return;
 
     if (saved != null) {
-      // ═══ [NAVIGATION/RESULT] Kembali + kirim objek Expense ke layar sebelumnya ═══
+
       Navigator.pop(context, saved);
     }
   }
@@ -148,7 +132,7 @@ class _TambahPengeluaranScreenState extends State<TambahPengeluaranScreen> {
                             enabled: !vm.isSaving,
                             autovalidateMode:
                                 AutovalidateMode.onUserInteraction,
-                            // ═══ [VALIDATION] Validator keterangan dipasang ke field ═══
+
                             validator: vm.validateDescription,
                             onChanged: _onDescriptionChanged,
                             onFieldSubmitted: (_) =>
@@ -169,11 +153,11 @@ class _TambahPengeluaranScreenState extends State<TambahPengeluaranScreen> {
                           _buildHintBanner(textTheme),
                           if (vm.saveError != null) ...[
                             const SizedBox(height: AppSpacing.md),
-                            // ═══ [FEEDBACK] Banner error jika gagal simpan ═══
+
                             ErrorBanner(message: vm.saveError!),
                           ],
                           const SizedBox(height: AppSpacing.xl),
-                          // onPressed bernilai null jika _canSave false (otomatis disabled abu-abu).
+
                           LapakPrimaryButton(
                             label: vm.isSaving
                                 ? 'Menyimpan...'
@@ -211,7 +195,7 @@ class _TambahPengeluaranScreenState extends State<TambahPengeluaranScreen> {
           textInputAction: TextInputAction.done,
           onChanged: _onAmountChanged,
           autovalidateMode: AutovalidateMode.onUserInteraction,
-          // ═══ [VALIDATION] Validator nominal dipasang ke field ═══
+
           validator: vm.validateAmount,
           inputFormatters: const [RupiahInputFormatter()],
           decoration: const InputDecoration(hintText: '0', prefixText: 'Rp  '),
@@ -246,9 +230,6 @@ class _TambahPengeluaranScreenState extends State<TambahPengeluaranScreen> {
     );
   }
 
-  // ═══ [INPUT/EVENT + DEVICE] Ambil foto nota via Kamera (FR-07) ═══
-  // ── Event: ambil foto nota (FR-07 Device Kamera) ──
-
   Future<void> _pickReceiptPhoto(TambahPengeluaranViewModel vm) async {
     try {
       final picked = await ImagePicker().pickImage(
@@ -257,7 +238,7 @@ class _TambahPengeluaranScreenState extends State<TambahPengeluaranScreen> {
         maxHeight: 1600,
         imageQuality: 80,
       );
-      if (picked == null) return; // user batal
+      if (picked == null) return;
       if (!mounted) return;
       vm.setReceiptPhotoPath(picked.path);
       ScaffoldMessenger.of(context).showSnackBar(

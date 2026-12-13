@@ -7,7 +7,6 @@ import 'package:lapakpindah/core/utils/rupiah_input_formatter.dart';
 import 'package:lapakpindah/modules/pengeluaran/models/expense.dart';
 import 'package:lapakpindah/modules/pengeluaran/models/location_fixed_cost.dart';
 
-/// Kumpulan dialog UI untuk Modul 2 (CRUD pengeluaran, batas anggaran, biaya tetap).
 Future<void> showExpenseLimitWarningDialog(
   BuildContext context, {
   required double totalExpense,

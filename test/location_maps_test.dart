@@ -1,6 +1,3 @@
-// Test tampilan rute ke lokasi (FR-04) di Detail Lokasi, Daftar Lokasi,
-// dan Beranda. Rute tampil di peta aplikasi (tanpa Google Maps).
-
 import 'dart:async';
 
 import 'package:flutter/material.dart';
@@ -31,7 +28,6 @@ import 'package:lapakpindah/routes/app_routes.dart';
 
 import 'trip_fakes.dart';
 
-/// Semua ViewModel Modul 1 + perjalanan, dengan GPS & OSRM palsu.
 class _Env {
   _Env({List<SalesSession> sessions = const [], FakeGps? gps, FakeOsrm? osrm})
     : gps = gps ?? FakeGps(),
@@ -82,7 +78,6 @@ class _Env {
   }
 }
 
-/// Sesi yang sedang buka di [location].
 SalesSession _openAt(Location location) {
   final now = DateTime.now();
   return SalesSession(
@@ -93,7 +88,6 @@ SalesSession _openAt(Location location) {
   );
 }
 
-/// Beranda tanpa lapak buka.
 class _ClosedHomeRepository extends HomeRepository {
   @override
   Future<DashboardSummary> fetchSummary({bool simulateError = false}) async =>
@@ -109,7 +103,6 @@ Future<void> _pumpDetail(
   await tester.pump();
 }
 
-/// Tombol Rute di kartu info Detail Lokasi.
 FilledButton _routeButton(WidgetTester tester) => tester.widget<FilledButton>(
   find.ancestor(
     of: find.text('Rute ke lokasi'),
@@ -118,7 +111,7 @@ FilledButton _routeButton(WidgetTester tester) => tester.widget<FilledButton>(
 );
 
 void main() {
-  // ── Detail Lokasi ──
+
   group('Detail Lokasi: tombol Rute ke lokasi', () {
     testWidgets('Rute → titik biru & garis rute di peta, lalu Hentikan rute', (
       tester,
@@ -203,7 +196,7 @@ void main() {
         findsOneWidget,
       );
       expect(find.text('Hentikan rute'), findsNothing);
-      // Garis rute hilang, titik biru tetap
+
       final map = tester.widget<LocationMap>(find.byType(LocationMap));
       expect(map.routePoints, isNull);
       expect(map.userPosition, dekatJamGadang);
@@ -222,7 +215,7 @@ void main() {
 
       expect(_routeButton(tester).onPressed, isNull);
       expect(find.textContaining('Tandai koordinat lewat GPS'), findsOneWidget);
-      expect(find.text('Bagikan'), findsNothing); // Out of Scope PRD v2
+      expect(find.text('Bagikan'), findsNothing);
     });
 
     testWidgets('lapak buka di lokasi ini: tombol Rute disembunyikan', (
@@ -248,7 +241,7 @@ void main() {
       await tester.pump(const Duration(seconds: 1));
 
       expect(_routeButton(tester).onPressed, isNull);
-      // Di bawah tombol Rute dan di bar bawah (tombol Buka lapak)
+
       expect(
         find.text('Tutup lapak di CFD Jam Gadang dulu.'),
         findsNWidgets(2),
@@ -282,7 +275,6 @@ void main() {
       unawaited(env.trip.start(jamGadang));
       await tester.pump();
 
-      // Detail lokasi lain tetap menawarkan "Rute ke lokasi" → tanya dulu
       await tester.tap(find.text('Rute ke lokasi'));
       await tester.pumpAndSettle();
       expect(find.text('Ganti rute?'), findsOneWidget);
@@ -291,14 +283,12 @@ void main() {
         findsOneWidget,
       );
 
-      // Batal → perjalanan lama tetap jalan
       await tester.tap(find.text('Batal'));
       await tester.pumpAndSettle();
       expect(find.text('Ganti rute?'), findsNothing);
       expect(env.trip.target?.id, jamGadang.id);
       expect(find.text('Rute ke lokasi'), findsOneWidget);
 
-      // Ganti → rute ke lokasi ini
       await tester.tap(find.text('Rute ke lokasi'));
       await tester.pumpAndSettle();
       await tester.tap(find.text('Ganti'));
@@ -323,7 +313,6 @@ void main() {
     });
   });
 
-  // ── Tombol peta ──
   group('Tombol peta', () {
     Future<void> pumpMap(WidgetTester tester, {bool withUser = false}) =>
         tester.pumpWidget(
@@ -365,7 +354,6 @@ void main() {
     });
   });
 
-  // ── Daftar Lokasi ──
   group('Daftar Lokasi: chip perjalanan', () {
     testWidgets(
       'chip "Menuju ke sini" hanya di kartu tujuan, hilang saat tiba',
@@ -446,7 +434,6 @@ void main() {
     });
   });
 
-  // ── Beranda ──
   group('Beranda: kartu perjalanan', () {
     Future<int Function()> pumpTripCard(WidgetTester tester, _Env env) async {
       var opened = 0;
@@ -540,13 +527,12 @@ void main() {
 
         expect(find.text('Belum ada sesi jualan'), findsNothing);
         expect(find.byType(TripCard), findsOneWidget);
-        // Beranda tetap pas 1 layar (baris bawah kartu modul terlihat)
+
         expect(
           tester.getRect(find.text('Evaluasi Lokasi')).bottom,
           lessThanOrEqualTo(844),
         );
 
-        // "Lihat lokasi" → Detail Lokasi tujuan
         await tester.tap(find.text('Lihat lokasi'));
         await tester.pump();
         await tester.pump(const Duration(milliseconds: 500));

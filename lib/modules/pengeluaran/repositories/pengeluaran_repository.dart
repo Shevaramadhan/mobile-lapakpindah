@@ -9,7 +9,6 @@ import 'package:lapakpindah/modules/pengeluaran/models/session_info.dart';
 import 'package:lapakpindah/modules/pengeluaran/repositories/remote_pengeluaran_repository.dart';
 import 'package:lapakpindah/modules/pengeluaran/repositories/sqlite_pengeluaran_cache.dart';
 
-/// Error dari proses data pengeluaran (pesan siap ditampilkan ke pengguna).
 class PengeluaranException implements Exception {
   final String message;
   const PengeluaranException(this.message);
@@ -18,16 +17,10 @@ class PengeluaranException implements Exception {
   String toString() => message;
 }
 
-/// Kontrak data layer pengeluaran (MVVM Modul 2).
-///
-/// Mempunyai dua implementasi:
-/// - [LocalPengeluaranRepository]: data contoh di memori (untuk mode tanpa server & tes).
-/// - `RemotePengeluaranRepository`: terhubung ke backend Express via `ApiClient`.
 abstract class PengeluaranRepository {
-  /// Mengembalikan instance lokal singleton agar pemanggil lintas modul tetap kompatibel.
+
   factory PengeluaranRepository() => LocalPengeluaranRepository();
 
-  /// Memilih versi server + cache SQLite jika `API_BASE_URL` terkonfigurasi.
   static PengeluaranRepository auto({ApiClient? api, DbHelper? dbHelper}) {
     final client = api ?? ApiClient.shared;
     if (client != null) {
@@ -110,17 +103,12 @@ abstract class PengeluaranRepository {
   void resetForTesting();
 }
 
-/// Implementasi lokal di memori dengan seed data sesuai desain Figma (Frame 1):
-/// - Sesi aktif di "CFD Jam Gadang" (06.10 - 10.30)
-/// - Batas pengeluaran Rp 200.000
-/// - 5 catatan pengeluaran awal (total Rp 160.000, 80% terpakai)
 class LocalPengeluaranRepository implements PengeluaranRepository {
   static final LocalPengeluaranRepository _instance =
       LocalPengeluaranRepository._internal();
   factory LocalPengeluaranRepository() => _instance;
   LocalPengeluaranRepository._internal();
 
-  /// Reset state data ke seed awal (berguna untuk testing).
   @override
   void resetForTesting() {
     _activeSession = SessionInfo(
@@ -648,7 +636,7 @@ class LocalPengeluaranRepository implements PengeluaranRepository {
     var fixedCosts = _locationFixedCosts.where(
       (fc) => fc.locationId == locationId,
     );
-    // Jaga kompatibilitas test lintas modul yang masih memakai id demo lama.
+
     if (fixedCosts.isEmpty && locationId == 'loc-cfd') {
       fixedCosts = _locationFixedCosts.where(
         (fc) => fc.locationId == 'demo-cfd',
@@ -714,7 +702,6 @@ class LocalPengeluaranRepository implements PengeluaranRepository {
   }
 }
 
-/// Satu kelompok riwayat: sesi + daftar pengeluaran + total (FR-10).
 class ExpenseHistoryGroup {
   final SessionInfo session;
   final List<Expense> expenses;

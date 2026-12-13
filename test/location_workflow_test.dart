@@ -7,7 +7,7 @@ import 'package:lapakpindah/modules/sesi_lokasi/repositories/location_repository
 import 'package:lapakpindah/modules/sesi_lokasi/repositories/session_repository.dart';
 
 void main() {
-  // ── Validator panjang maksimal ──
+
   test('maxLength: kosong valid, lebih dari batas ditolak', () {
     expect(Validators.maxLength('', 5), isNull);
     expect(Validators.maxLength('abcde', 5), isNull);
@@ -17,7 +17,6 @@ void main() {
     );
   });
 
-  // ── Repository lokasi (data di memori) ──
   group('LocationRepository', () {
     test('awal kosong, lalu bertambah setelah add', () async {
       final repository = LocationRepository();
@@ -25,7 +24,7 @@ void main() {
 
       final saved = await repository.add(name: '  Pasar Kaget ', note: '');
       expect(saved.name, 'Pasar Kaget');
-      expect(saved.note, isNull); // catatan kosong disimpan sebagai null
+      expect(saved.note, isNull);
       expect(await repository.fetchAll(), hasLength(1));
     });
 
@@ -39,7 +38,6 @@ void main() {
     });
   });
 
-  // ── Workflow Tambah Lokasi: event → validasi → feedback → result ──
   testWidgets('tambah lokasi dari daftar kosong sampai tampil di daftar', (
     tester,
   ) async {
@@ -47,65 +45,55 @@ void main() {
     await tester.pumpWidget(
       LapakPindahApp(
         locationRepository: LocationRepository(),
-        sessionRepository: SessionRepository(), // tanpa sesi contoh
+        sessionRepository: SessionRepository(),
       ),
     );
     await tester.pumpAndSettle();
 
-    // Login akun demo
     await tester.enterText(find.byType(TextFormField).at(0), '081234567890');
     await tester.enterText(find.byType(TextFormField).at(1), '123456');
     await tester.tap(find.text('Masuk'));
     await tester.pump(const Duration(seconds: 1));
     await tester.pump(const Duration(seconds: 1));
 
-    // Buka tab Lokasi → daftar masih kosong
     await tester.tap(find.widgetWithText(InkWell, 'Lokasi'));
     await tester.pump(const Duration(seconds: 1));
     expect(find.textContaining('Belum ada lokasi'), findsOneWidget);
 
-    // Event: tekan + → form terbuka
     await tester.tap(find.byType(FloatingActionButton));
-    await tester.pump(); // halaman form mulai dibangun
-    await tester.pump(const Duration(seconds: 1)); // animasi pindah halaman
+    await tester.pump();
+    await tester.pump(const Duration(seconds: 1));
     expect(find.text('Tambah Lokasi'), findsOneWidget);
 
-    // Validasi: simpan dengan nama kosong → error, tetap di form
     await tester.tap(find.text('Simpan lokasi'));
     await tester.pump();
     expect(find.text('Nama tempat wajib diisi'), findsOneWidget);
 
-    // Isi form lalu simpan
     await tester.enterText(find.byType(TextFormField).at(0), 'Pasar Kaget');
     await tester.enterText(
       find.byType(TextFormField).at(1),
       'Lapak sisi timur',
     );
     await tester.tap(find.text('Simpan lokasi'));
-    await tester.pump(const Duration(seconds: 1)); // proses simpan
-    await tester.pump(const Duration(seconds: 1)); // kembali ke daftar
+    await tester.pump(const Duration(seconds: 1));
+    await tester.pump(const Duration(seconds: 1));
 
-    // Result: kembali ke daftar, SnackBar + kartu lokasi baru tampil
     expect(find.text('Tambah Lokasi'), findsNothing);
     expect(find.text('Lokasi "Pasar Kaget" ditambahkan'), findsOneWidget);
     expect(find.text('Lokasi tersimpan (1)'), findsOneWidget);
     expect(find.text('Lapak sisi timur'), findsOneWidget);
 
-    // Tunggu SnackBar hilang (tampil 4 detik) agar tidak menutupi tombol +
     await tester.pump(const Duration(seconds: 5));
     await tester.pump(const Duration(seconds: 1));
 
-    // Validasi nama ganda: tambah lagi dengan nama yang sama
     await tester.tap(find.byType(FloatingActionButton));
-    await tester.pump(); // halaman form mulai dibangun
-    await tester.pump(const Duration(seconds: 1)); // animasi pindah halaman
+    await tester.pump();
+    await tester.pump(const Duration(seconds: 1));
     await tester.enterText(find.byType(TextFormField).at(0), 'pasar kaget');
     await tester.tap(find.text('Simpan lokasi'));
     await tester.pump();
     expect(find.text('Nama tempat sudah dipakai lokasi lain'), findsOneWidget);
 
-    // Bagian koordinat: form baru dibuka tanpa koordinat lama.
-    // Alur tombol GPS (FR-02) diuji di test/location_gps_test.dart.
     expect(find.text('Peta belum tersedia'), findsOneWidget);
     expect(find.text('Ambil lokasi saat ini'), findsOneWidget);
   });

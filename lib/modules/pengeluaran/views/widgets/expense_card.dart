@@ -4,10 +4,6 @@ import 'package:lapakpindah/core/theme/app_spacing.dart';
 import 'package:lapakpindah/core/utils/format_rupiah.dart';
 import 'package:lapakpindah/modules/pengeluaran/models/expense.dart';
 
-/// Satu kartu pengeluaran pada daftar (Frame 1 & 10 Figma).
-///
-/// Menampilkan ikon (nota biasa vs biaya tetap), keterangan, jam pencatatan,
-/// nominal, dan badge "Biaya tetap" oranye bila berasal dari biaya tetap lokasi.
 class ExpenseCard extends StatelessWidget {
   const ExpenseCard({
     super.key,
@@ -42,7 +38,7 @@ class ExpenseCard extends StatelessWidget {
           child: Row(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              // ── Ikon kiri: nota biasa (abu) atau biaya tetap (oranye) ──
+
               Container(
                 width: 44,
                 height: 44,
@@ -62,7 +58,6 @@ class ExpenseCard extends StatelessWidget {
               ),
               const SizedBox(width: AppSpacing.sm),
 
-              // ── Tengah: keterangan + jam + badge ──
               Expanded(
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
@@ -164,7 +159,6 @@ class ExpenseCard extends StatelessWidget {
               ),
               const SizedBox(width: AppSpacing.sm),
 
-              // ── Kanan: nominal + aksi (FR-06) ──
               Column(
                 crossAxisAlignment: CrossAxisAlignment.end,
                 mainAxisSize: MainAxisSize.min,
@@ -243,7 +237,6 @@ class ExpenseCard extends StatelessWidget {
     );
   }
 
-  /// "09.10 WIB" dari waktu pencatatan.
   static String _formatClock(DateTime dt) {
     final hour = dt.hour.toString().padLeft(2, '0');
     final minute = dt.minute.toString().padLeft(2, '0');

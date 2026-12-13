@@ -12,9 +12,6 @@ import 'package:lapakpindah/modules/penjualan/models/sale.dart';
 import 'package:lapakpindah/modules/penjualan/view_models/sale_view_model.dart';
 import 'package:lapakpindah/modules/penjualan/views/widgets/sale_feedback.dart';
 
-/// Menampilkan transaksi yang tersimpan pada sesi aktif, lengkap dengan
-/// total penjualan sesi serta aksi ubah jumlah dan hapus (FR-12).
-/// Data diperoleh dari SaleViewModel, bukan dibuat di View.
 class SaleHistoryScreen extends StatelessWidget {
   const SaleHistoryScreen({super.key});
 
@@ -251,8 +248,6 @@ class SaleHistoryScreen extends StatelessWidget {
   }
 }
 
-/// Dialog untuk mengubah jumlah terjual. Controller dikelola State
-/// agar dibuang dengan benar saat dialog ditutup.
 class _EditQuantityDialog extends StatefulWidget {
   final int initialQuantity;
   const _EditQuantityDialog({required this.initialQuantity});

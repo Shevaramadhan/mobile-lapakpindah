@@ -14,7 +14,6 @@ import 'package:lapakpindah/modules/sesi_lokasi/repositories/remote_location_rep
 import 'package:lapakpindah/modules/sesi_lokasi/repositories/sqlite_location_cache.dart';
 import 'package:lapakpindah/modules/sesi_lokasi/view_models/location_view_model.dart';
 
-/// Server palsu untuk endpoint lokasi (bentuk data sama dengan kontrak API).
 class _FakeServer {
   bool online = true;
   final requests = <http.Request>[];
@@ -35,7 +34,6 @@ class _FakeServer {
     },
   ];
 
-  /// Lokasi yang sudah punya sesi di server (hapus → 409).
   final usedIds = <int>{1};
   int _nextId = 3;
 
@@ -51,7 +49,7 @@ class _FakeServer {
   Future<http.Response> _handle(http.Request request) async {
     if (!online) throw http.ClientException('offline');
     requests.add(request);
-    final segments = request.url.pathSegments; // [api, v1, locations, id?]
+    final segments = request.url.pathSegments;
     final id = segments.length > 3 ? int.parse(segments[3]) : null;
 
     switch (request.method) {
@@ -106,7 +104,6 @@ void main() {
 
   tearDown(() => DbHelper.instance.closeAndReset());
 
-  // ── Memilih versi lokal / server ──
   test('auto: tanpa server = versi lokal, dengan server = versi server', () {
     final local = LocationRepository.auto(
       initialLocations: const [Location(id: 'demo', name: 'Contoh')],
@@ -119,7 +116,6 @@ void main() {
     expect(remote.isRemote, isTrue);
   });
 
-  // ── Read ──
   test(
     'fetchAll membaca server, id angka menjadi teks, dan mengisi cache',
     () async {
@@ -137,7 +133,7 @@ void main() {
   );
 
   test('internet putus: daftar dibaca dari cache SQLite', () async {
-    await repository.fetchAll(); // cache terisi saat online
+    await repository.fetchAll();
     server.online = false;
 
     final offline = await repository.fetchAll();
@@ -159,7 +155,6 @@ void main() {
     );
   });
 
-  // ── Create ──
   test('add mengirim semua kolom dan menyimpan hasil server', () async {
     await repository.fetchAll();
     final saved = await repository.add(
@@ -205,7 +200,6 @@ void main() {
     );
   });
 
-  // ── Update ──
   test('update mengirim PUT lengkap, termasuk koordinat kosong', () async {
     await repository.fetchAll();
     final saved = await repository.update(
@@ -226,7 +220,6 @@ void main() {
     expect(repository.findById('1')?.note, 'Pindah ke sisi barat');
   });
 
-  // ── Delete ──
   test('delete berhasil: hilang dari memori dan cache', () async {
     await repository.fetchAll();
     await repository.delete('2');
@@ -251,7 +244,6 @@ void main() {
     },
   );
 
-  // ── Cache tidak merusak data cache modul lain ──
   test('sinkron cache tidak menghapus target laba Modul 4', () async {
     await repository.fetchAll();
     final db = await DbHelper.instance.database;
@@ -260,7 +252,6 @@ void main() {
       'amount': 500000,
     });
 
-    // Sinkron ulang (lokasi 1 berubah nama) → target tetap ada
     server.locations[0]['name'] = 'CFD Jam Gadang Baru';
     await repository.fetchAll();
 
@@ -273,7 +264,6 @@ void main() {
     );
   });
 
-  // ── ViewModel memakai versi server tanpa perubahan ──
   test('ViewModel: muat dan tambah lokasi lewat server', () async {
     final vm = LocationViewModel(repository: repository);
     await vm.loadLocations();

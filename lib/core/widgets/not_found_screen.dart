@@ -1,8 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:lapakpindah/routes/app_routes.dart';
 
-/// Halaman 404: dibuka saat nama route tidak terdaftar (AppRoutes.onUnknownRoute).
-/// Ditaruh di core karena dipakai oleh seluruh aplikasi, bukan satu modul.
 class NotFoundScreen extends StatelessWidget {
   final String? routeName;
   final String message;

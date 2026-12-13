@@ -3,20 +3,12 @@ import 'package:google_fonts/google_fonts.dart';
 import 'package:lapakpindah/core/theme/app_colors.dart';
 import 'package:lapakpindah/core/theme/app_spacing.dart';
 
-/// Tema global LapakPindah (M3: ThemeData).
-///
-/// Semua gaya teks, warna, dan bentuk komponen diatur SEKALI di sini.
-/// Widget cukup membaca `Theme.of(context).textTheme` / `.colorScheme`,
-/// tanpa menulis ukuran font atau kode warna sendiri.
-/// Nilai diambil dari desain Figma (font Plus Jakarta Sans).
 class AppTheme {
   AppTheme._();
 
-  // ── 1. Gaya teks (textTheme) ──
-  // Nama peran mengikuti Material 3; komentar = contoh pemakaian di Figma.
   static final TextTheme _textTheme = GoogleFonts.plusJakartaSansTextTheme(
     const TextTheme(
-      // Nominal uang besar, misal "Rp 400.000"
+
       headlineMedium: TextStyle(
         fontSize: 28,
         fontWeight: FontWeight.w800,
@@ -24,7 +16,7 @@ class AppTheme {
         letterSpacing: -0.7,
         color: AppColors.textPrimary,
       ),
-      // Judul halaman login "Masuk ke Akun"
+
       headlineSmall: TextStyle(
         fontSize: 24,
         fontWeight: FontWeight.w700,
@@ -32,14 +24,14 @@ class AppTheme {
         letterSpacing: -0.6,
         color: AppColors.textPrimary,
       ),
-      // Judul status "Lapak sedang buka"
+
       titleLarge: TextStyle(
         fontSize: 20,
         fontWeight: FontWeight.w700,
         height: 26 / 20,
         color: AppColors.textPrimary,
       ),
-      // Judul AppBar & nama aplikasi
+
       titleMedium: TextStyle(
         fontSize: 18,
         fontWeight: FontWeight.w700,
@@ -47,49 +39,49 @@ class AppTheme {
         letterSpacing: -0.45,
         color: AppColors.textPrimary,
       ),
-      // Nama lokasi, nilai rupiah kecil, teks tombol
+
       titleSmall: TextStyle(
         fontSize: 15,
         fontWeight: FontWeight.w700,
         height: 20 / 15,
         color: AppColors.textPrimary,
       ),
-      // Teks yang diketik di kolom isian
+
       bodyLarge: TextStyle(
         fontSize: 16,
         fontWeight: FontWeight.w500,
         height: 20 / 16,
         color: AppColors.textPrimary,
       ),
-      // Paragraf / keterangan
+
       bodyMedium: TextStyle(
         fontSize: 14,
         fontWeight: FontWeight.w400,
         height: 20 / 14,
         color: AppColors.textSecondary,
       ),
-      // Teks pendukung kecil, misal "Halo, Bang Radit"
+
       bodySmall: TextStyle(
         fontSize: 12,
         fontWeight: FontWeight.w500,
         height: 16 / 12,
         color: AppColors.textSecondary,
       ),
-      // Label kolom isian, link, chip
+
       labelLarge: TextStyle(
         fontSize: 13,
         fontWeight: FontWeight.w600,
         height: 18 / 13,
         color: AppColors.textPrimary,
       ),
-      // Keterangan kecil, misal subjudul kartu modul
+
       labelMedium: TextStyle(
         fontSize: 11,
         fontWeight: FontWeight.w500,
         height: 14 / 11,
         color: AppColors.textSecondary,
       ),
-      // Badge & label bottom nav
+
       labelSmall: TextStyle(
         fontSize: 11,
         fontWeight: FontWeight.w700,
@@ -99,8 +91,6 @@ class AppTheme {
     ),
   );
 
-  // ── 2. Warna (colorScheme) ──
-  // fromSeed membuat warna turunan otomatis, lalu warna dari Figma ditimpakan.
   static final ColorScheme _colorScheme = ColorScheme.fromSeed(
     seedColor: AppColors.primary,
     primary: AppColors.primary,
@@ -116,11 +106,9 @@ class AppTheme {
     error: AppColors.error,
   );
 
-  /// Sudut kecil (tombol, isian) dan sudut kartu.
   static final _radiusSmall = BorderRadius.circular(AppSpacing.borderRadius);
   static final _radiusCard = BorderRadius.circular(AppSpacing.borderRadiusCard);
 
-  /// Garis kolom isian; [color] berbeda untuk normal / fokus / error.
   static OutlineInputBorder _inputBorder(Color color, {double width = 1}) {
     return OutlineInputBorder(
       borderRadius: _radiusSmall,
@@ -135,7 +123,6 @@ class AppTheme {
       textTheme: _textTheme,
       scaffoldBackgroundColor: AppColors.surfaceBackground,
 
-      // ── 3. AppBar: putih bersih dengan garis bawah lembut ──
       appBarTheme: AppBarTheme(
         backgroundColor: _colorScheme.surface,
         foregroundColor: _colorScheme.onSurface,
@@ -153,12 +140,11 @@ class AppTheme {
         ),
       ),
 
-      // ── 4. Tombol utama (FilledButton): oranye tegas sesuai Figma ──
       filledButtonTheme: FilledButtonThemeData(
         style: FilledButton.styleFrom(
           backgroundColor: _colorScheme.primary,
           foregroundColor: _colorScheme.onPrimary,
-          minimumSize: const Size(48, 48), // area sentuh minimal (NFR-03)
+          minimumSize: const Size(48, 48),
           padding: const EdgeInsets.symmetric(horizontal: 20),
           textStyle: _textTheme.titleSmall,
           elevation: 1,
@@ -168,7 +154,6 @@ class AppTheme {
         ),
       ),
 
-      // ── 5. Tombol garis (OutlinedButton): "Tutup lapak", "Ambil lokasi" ──
       outlinedButtonTheme: OutlinedButtonThemeData(
         style: OutlinedButton.styleFrom(
           backgroundColor: _colorScheme.surface,
@@ -183,7 +168,6 @@ class AppTheme {
         ),
       ),
 
-      // ── 6. Tombol teks (TextButton): link "Buat akun", "Batal" ──
       textButtonTheme: TextButtonThemeData(
         style: TextButton.styleFrom(
           foregroundColor: _colorScheme.onPrimaryContainer,
@@ -193,7 +177,6 @@ class AppTheme {
         ),
       ),
 
-      // ── 7. Kolom isian (TextFormField) ──
       inputDecorationTheme: InputDecorationTheme(
         filled: true,
         fillColor: _colorScheme.surface,
@@ -220,15 +203,14 @@ class AppTheme {
         focusedErrorBorder: _inputBorder(_colorScheme.error, width: 1.6),
       ),
 
-      // ── 8. Kartu (Card): putih lembut, garis tepi tipis, sudut 14, bayangan halus ──
       cardTheme: CardThemeData(
         color: _colorScheme.surface,
-        surfaceTintColor: Colors.transparent, // jaga warna tetap putih di M3
+        surfaceTintColor: Colors.transparent,
         elevation: 0.5,
         shadowColor: AppColors.shadow.withValues(alpha: 0.14),
-        margin: EdgeInsets.zero, // jarak antar kartu diatur dengan SizedBox
+        margin: EdgeInsets.zero,
         clipBehavior:
-            Clip.antiAlias, // isi (misal peta) ikut terpotong di sudut
+            Clip.antiAlias,
         shape: RoundedRectangleBorder(
           borderRadius: _radiusCard,
           side: BorderSide(
@@ -237,7 +219,6 @@ class AppTheme {
         ),
       ),
 
-      // ── 9. Checkbox, Chip, & garis pemisah ──
       chipTheme: ChipThemeData(
         shape: RoundedRectangleBorder(borderRadius: _radiusSmall),
         side: BorderSide(

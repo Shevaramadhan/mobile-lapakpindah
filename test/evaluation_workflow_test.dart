@@ -143,7 +143,7 @@ void main() {
       expect(find.byType(CircularProgressIndicator), findsOneWidget);
       expect(form.isSaving, isTrue);
       final writes = targets.writes;
-      await form.save(); // double submit ditolak oleh ViewModel juga
+      await form.save();
       expect(targets.writes, writes);
       targets.gate!.complete();
       await tester.pumpAndSettle();

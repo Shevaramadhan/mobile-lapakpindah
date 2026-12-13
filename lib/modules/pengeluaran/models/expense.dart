@@ -1,4 +1,3 @@
-/// Kategori pengeluaran (FR-07 di PRD v2).
 enum ExpenseCategory {
   bahanBaku('Bahan Baku'),
   operasional('Operasional'),
@@ -18,10 +17,6 @@ enum ExpenseCategory {
   }
 }
 
-/// Data satu catatan pengeluaran (entitas `Expense` di PRD v2).
-///
-/// Setiap pengeluaran terikat pada [sessionId] (satu sesi jualan di lokasi).
-/// [receiptPhotoPath] kosong jika pengeluaran tanpa foto nota.
 class Expense {
   final String id;
   final String sessionId;
@@ -31,7 +26,6 @@ class Expense {
   final String? receiptPhotoPath;
   final DateTime recordedAt;
 
-  /// true jika pengeluaran ini berasal dari biaya tetap lokasi (FR-08).
   final bool isFixedCost;
 
   const Expense({
@@ -45,11 +39,9 @@ class Expense {
     this.isFixedCost = false,
   });
 
-  /// true jika pengeluaran memiliki foto nota.
   bool get hasReceipt =>
       receiptPhotoPath != null && receiptPhotoPath!.isNotEmpty;
 
-  /// Konversi dari Map (row SQLite) ke objek Expense.
   factory Expense.fromMap(Map<String, dynamic> map) {
     return Expense(
       id: map['id'] as String,
@@ -63,7 +55,6 @@ class Expense {
     );
   }
 
-  /// Konversi dari objek Expense ke Map (untuk INSERT/UPDATE SQLite).
   Map<String, dynamic> toMap() {
     return {
       'id': id,

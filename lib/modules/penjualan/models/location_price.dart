@@ -1,5 +1,3 @@
-/// Harga khusus sebuah produk di lokasi tertentu (FR-13).
-/// ID lokasi mengikuti model Modul 1 (String); tanpa harga khusus, harga normal dipakai.
 class LocationPrice {
   final int id;
   final int productId;

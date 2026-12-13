@@ -4,13 +4,6 @@ import '../models/evaluation_models.dart';
 import '../models/profit_series.dart';
 import 'evaluation_repository.dart';
 
-/// Implementasi [EvaluationRepository] yang mengambil data evaluasi dari server Express.
-///
-/// Endpoint sesuai `docs/api/kontrak-api.md` bagian Modul 4:
-/// - `GET /locations`
-/// - `GET /evaluation/ranking?from=&to=`
-/// - `GET /evaluation/trend?locationId=&period=daily|weekly`
-/// - `GET /evaluation/report?from=&to=`
 class RemoteEvaluationRepository extends EvaluationRepository {
   RemoteEvaluationRepository(this._api);
 
@@ -80,8 +73,7 @@ class RemoteEvaluationRepository extends EvaluationRepository {
     final query = <String, String>{};
     if (from != null) query['from'] = EvaluationRepository.formatApiDate(from);
     if (to != null) {
-      // Parameter `to` dari ViewModel lokal bersifat eksklusif (`today + 1`),
-      // sedangkan kontrak API memakai tanggal akhir inklusif `YYYY-MM-DD`.
+
       final inclusiveTo = to.subtract(const Duration(days: 1));
       query['to'] = EvaluationRepository.formatApiDate(inclusiveTo);
     }

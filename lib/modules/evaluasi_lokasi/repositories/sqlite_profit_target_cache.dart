@@ -6,23 +6,18 @@ import '../../../core/database/db_schema.dart';
 import '../../../core/utils/app_logger.dart';
 import '../models/profit_target.dart';
 
-/// Cache SQLite untuk tabel `profit_targets` memakai Singleton [DbHelper].
-///
-/// Menyimpan salinan target laba terbaru dari server agar tetap terbaca
-/// ketika perangkat kehilangan koneksi internet di lapangan (NFR-01).
 class SqliteProfitTargetCache {
   SqliteProfitTargetCache({DbHelper? dbHelper})
     : _dbHelper = dbHelper ?? DbHelper.instance;
 
   final DbHelper _dbHelper;
 
-  /// Menyimpan seluruh daftar target dari server ke SQLite lokal secara atomik.
   Future<void> replaceAll(List<ProfitTarget> targets, {int userId = 1}) async {
     if (kIsWeb) return;
     try {
       final db = await _dbHelper.database;
       await db.transaction((txn) async {
-        // Pastikan user & lokasi rujukan ada agar PRAGMA foreign_keys = ON terpenuhi.
+
         await txn.insert(DbTables.users, {
           'id': userId,
           'display_name': 'Pengguna Lokal',
@@ -59,7 +54,6 @@ class SqliteProfitTargetCache {
     }
   }
 
-  /// Menyimpan atau memperbarui satu target di cache SQLite.
   Future<void> upsert(ProfitTarget target, {int userId = 1}) async {
     if (kIsWeb) return;
     final locId = int.tryParse(target.locationId);
@@ -94,7 +88,6 @@ class SqliteProfitTargetCache {
     }
   }
 
-  /// Menghapus satu target dari cache SQLite.
   Future<void> deleteById(int id) async {
     if (kIsWeb) return;
     try {
@@ -110,7 +103,6 @@ class SqliteProfitTargetCache {
     }
   }
 
-  /// Membaca seluruh target tersimpan di cache SQLite (fallback saat offline).
   Future<List<ProfitTarget>> readAll() async {
     if (kIsWeb) return const [];
     try {

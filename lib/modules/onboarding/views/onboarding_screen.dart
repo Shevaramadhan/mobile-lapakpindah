@@ -6,12 +6,6 @@ import 'package:lapakpindah/modules/onboarding/services/onboarding_prefs.dart';
 import 'package:lapakpindah/modules/onboarding/views/widgets/onboarding_hero_stage.dart';
 import 'package:lapakpindah/routes/app_routes.dart';
 
-/// Layar panduan awal (Onboarding) 4 slide sesuai 4 modul LapakPindah.
-///
-/// - Pembukaan pertama (`isReplay == false`): menandai panduan sudah dilihat lalu
-///   mengarahkan ke [AppRoutes.login] (atau [AppRoutes.register]).
-/// - Mode lihat ulang dari menu Profil (`isReplay == true`): menutup layar kembali
-///   ke Beranda tanpa memutus sesi login aktif.
 class OnboardingScreen extends StatefulWidget {
   const OnboardingScreen({super.key, this.isReplay = false});
 
@@ -119,7 +113,6 @@ class _OnboardingScreenState extends State<OnboardingScreen> {
     );
   }
 
-  /// Header merek LapakPindah + tombol "Lewati" sesuai Figma.
   Widget _buildBrandHeader(BuildContext context) {
     final colorScheme = Theme.of(context).colorScheme;
     final textTheme = Theme.of(context).textTheme;
@@ -197,7 +190,6 @@ class _OnboardingScreenState extends State<OnboardingScreen> {
     );
   }
 
-  /// Isi satu slide: Hero Stage (fleksibel) + Step Badge + Judul + Deskripsi.
   Widget _buildSlideBody(
     BuildContext context, {
     required OnboardingSlideData item,
@@ -255,7 +247,6 @@ class _OnboardingScreenState extends State<OnboardingScreen> {
     );
   }
 
-  /// Indikator titik elastis + tombol navigasi (Kembali & Lanjut/Mulai) + link bawah.
   Widget _buildBottomControls(BuildContext context, bool compact) {
     final colorScheme = Theme.of(context).colorScheme;
     final textTheme = Theme.of(context).textTheme;
@@ -264,7 +255,7 @@ class _OnboardingScreenState extends State<OnboardingScreen> {
     return Column(
       mainAxisSize: MainAxisSize.min,
       children: [
-        // 4 dot indikator elastis
+
         Row(
           mainAxisAlignment: MainAxisAlignment.center,
           children: [

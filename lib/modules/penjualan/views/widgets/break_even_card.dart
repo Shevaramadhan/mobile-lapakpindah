@@ -4,8 +4,6 @@ import 'package:lapakpindah/core/theme/app_spacing.dart';
 import 'package:lapakpindah/core/theme/app_text_styles.dart';
 import 'package:lapakpindah/core/utils/format_rupiah.dart';
 
-/// Ringkasan sesi: total penjualan, pengeluaran, dan selisihnya (FR-14).
-/// Widget presentasi murni; angka dihitung di SaleViewModel.
 class BreakEvenCard extends StatelessWidget {
   final int totalSales;
   final int totalExpense;

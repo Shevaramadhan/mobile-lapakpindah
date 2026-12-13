@@ -5,7 +5,6 @@ import 'package:http/http.dart' as http;
 import 'package:latlong2/latlong.dart';
 import 'package:lapakpindah/core/utils/app_logger.dart';
 
-/// Garis rute dari posisi pengguna ke lokasi lapak (FR-04).
 class RouteResult {
   const RouteResult({
     required this.points,
@@ -14,37 +13,24 @@ class RouteResult {
     this.isStraightLine = false,
   });
 
-  /// Garis lurus dari [from] ke [to]: cadangan saat rute jalan gagal dimuat.
-  /// Jaraknya dihitung di HP, tanpa internet.
   factory RouteResult.straight(LatLng from, LatLng to) => RouteResult(
     points: [from, to],
     distanceMeters: straightDistance(from, to),
     isStraightLine: true,
   );
 
-  /// Titik-titik garis rute, dari posisi pengguna sampai lokasi lapak.
   final List<LatLng> points;
 
-  /// Panjang rute (meter).
   final double distanceMeters;
 
-  /// Perkiraan waktu tempuh (detik); null untuk garis lurus.
   final double? durationSeconds;
 
-  /// true = garis lurus (rute jalan tidak dapat dimuat).
   final bool isStraightLine;
 }
 
-/// Jarak garis lurus antara dua titik (meter).
 double straightDistance(LatLng from, LatLng to) =>
     const Distance().as(LengthUnit.Meter, from, to);
 
-/// Service rute jalan memakai OSRM (gratis, tanpa API key) (FR-04).
-///
-/// Data jalannya dari OpenStreetMap, sama dengan gambar peta `LocationMap`.
-/// Server umum OSRM hanya punya rute mobil, jadi waktu tempuh adalah
-/// perkiraan. Jika server gagal, lambat, atau tidak ada internet, hasilnya
-/// garis lurus ([RouteResult.straight]) agar peta tidak pernah kosong.
 class RouteService {
   RouteService({
     http.Client? client,
@@ -58,10 +44,8 @@ class RouteService {
   final String baseUrl;
   final Duration timeout;
 
-  /// Rute dari [from] (posisi pengguna) ke [to] (lokasi lapak).
-  /// Tidak pernah gagal: jika rute jalan tidak dapat dimuat → garis lurus.
   Future<RouteResult> route(LatLng from, LatLng to) async {
-    // Format OSRM: bujur,lintang (longitude dulu)
+
     final uri = Uri.parse(
       '$baseUrl/route/v1/driving/'
       '${from.longitude},${from.latitude};${to.longitude},${to.latitude}',
@@ -85,7 +69,6 @@ class RouteService {
     }
   }
 
-  /// Jawaban OSRM → [RouteResult]. Format tidak sesuai → FormatException.
   static RouteResult _parse(Object? body) {
     if (body is! Map<String, dynamic> || body['code'] != 'Ok') {
       throw const FormatException('Jawaban OSRM tidak valid');

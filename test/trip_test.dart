@@ -1,6 +1,3 @@
-// Test rute ke lokasi (FR-04): RouteService (OSRM + garis lurus),
-// format jarak/waktu, dan alur perjalanan di TripViewModel.
-
 import 'dart:convert';
 
 import 'package:flutter/widgets.dart';
@@ -23,10 +20,9 @@ import 'trip_fakes.dart';
 final _lapak = LatLng(jamGadang.latitude!, jamGadang.longitude!);
 
 void main() {
-  // TripViewModel memantau siklus hidup aplikasi (WidgetsBinding)
+
   TestWidgetsFlutterBinding.ensureInitialized();
 
-  // ── RouteService ──
   group('RouteService (OSRM)', () {
     test('rute jalan dari OSRM: titik, jarak, dan waktu', () async {
       final osrm = FakeOsrm();
@@ -35,7 +31,7 @@ void main() {
       expect(route.isStraightLine, isFalse);
       expect(route.distanceMeters, 3240);
       expect(route.durationSeconds, 540);
-      // OSRM memakai urutan bujur,lintang → dibalik jadi LatLng
+
       expect(route.points.first, LatLng(-0.9471, 100.4172));
       expect(route.points.last, _lapak);
 
@@ -58,7 +54,7 @@ void main() {
         route.distanceMeters,
         closeTo(straightDistance(padang, _lapak), 1),
       );
-      expect(route.distanceMeters, greaterThan(70000)); // Padang–Bukittinggi
+      expect(route.distanceMeters, greaterThan(70000));
     });
 
     test('jawaban bukan rute (code != Ok) → garis lurus', () async {
@@ -89,7 +85,6 @@ void main() {
     });
   });
 
-  // ── Format ──
   group('format jarak & waktu tempuh', () {
     test('jarak', () {
       expect(formatDistance(437), '440 m');
@@ -105,7 +100,6 @@ void main() {
     });
   });
 
-  // ── TripViewModel ──
   group('TripViewModel', () {
     late FakeGps gps;
     late FakeOsrm osrm;
@@ -175,10 +169,10 @@ void main() {
       await settle();
 
       expect(trip.status, TripStatus.arrived);
-      expect(trip.route, isNull); // garis rute hilang
-      expect(trip.position, dekatJamGadang); // titik biru tetap
+      expect(trip.route, isNull);
+      expect(trip.position, dekatJamGadang);
       expect(trip.isTargetOf(jamGadang.id), isTrue);
-      expect(trip.isHeadingTo(jamGadang.id), isFalse); // chip hilang
+      expect(trip.isHeadingTo(jamGadang.id), isFalse);
       expect(gps.isListening, isFalse);
     });
 
@@ -221,19 +215,16 @@ void main() {
       await settle();
       expect(osrm.requests, hasLength(1));
 
-      // Sudah 60 m, tapi baru 10 detik → belum
       now = now.add(const Duration(seconds: 10));
       gps.moveTo(northOf(padang, 60));
       await settle();
       expect(osrm.requests, hasLength(1));
 
-      // Sudah 40 detik, tapi hanya 40 m dari titik awal rute → belum
       now = now.add(const Duration(seconds: 30));
       gps.moveTo(northOf(padang, 40));
       await settle();
       expect(osrm.requests, hasLength(1));
 
-      // Sudah 40 detik dan 70 m → hitung ulang dari posisi baru
       final far = northOf(padang, 70);
       gps.moveTo(far);
       await settle();
@@ -275,7 +266,7 @@ void main() {
 
       trip.didChangeAppLifecycleState(AppLifecycleState.paused);
       expect(gps.isListening, isFalse);
-      expect(trip.status, TripStatus.enRoute); // perjalanan tetap ada
+      expect(trip.status, TripStatus.enRoute);
 
       trip.didChangeAppLifecycleState(AppLifecycleState.resumed);
       await settle();
@@ -301,7 +292,7 @@ void main() {
 
       expect(trip.status, TripStatus.idle);
       expect(gps.isListening, isFalse);
-      // Selama lapak masih buka, rute tidak bisa dimulai
+
       expect(await trip.start(perkantoran), isFalse);
       sessions.dispose();
     });
@@ -318,7 +309,6 @@ void main() {
       await trip.start(jamGadang);
       await settle();
 
-      // Lokasi lain dihapus: perjalanan tetap
       await locations.deleteLocation(perkantoran, hasSessionHistory: false);
       expect(trip.status, TripStatus.enRoute);
 
@@ -343,7 +333,6 @@ void main() {
         await settle();
         expect(osrm.requests, hasLength(1));
 
-        // Form Ubah Lokasi: ambil GPS baru lalu simpan
         locations.resetForm(editing: jamGadang);
         await locations.takeCurrentLocation();
         await locations.updateLocation(jamGadang, jamGadang.name, '');

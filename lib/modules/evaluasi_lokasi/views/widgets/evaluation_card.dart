@@ -2,7 +2,6 @@ import 'package:flutter/material.dart';
 
 import '../../../../core/theme/app_spacing.dart';
 
-/// Bingkai kartu seragam untuk modul Evaluasi Lokasi memakai token tema global.
 class EvaluationCard extends StatelessWidget {
   const EvaluationCard({
     super.key,

@@ -14,11 +14,9 @@ const _pasar = Location(
   longitude: 100.3694,
 );
 
-/// PopScope form lokasi: Back saat isian sudah diubah harus bertanya dulu.
 void main() {
   late LocationRepository repository;
 
-  /// Layar awal dengan tombol pembuka form (Tambah, atau Ubah jika [editing]).
   Future<void> openForm(WidgetTester tester, {Location? editing}) async {
     repository = LocationRepository(initialLocations: [_pasar]);
     await tester.pumpWidget(
@@ -47,7 +45,6 @@ void main() {
     await tester.pump(const Duration(seconds: 1));
   }
 
-  /// Tombol Back Android (sistem), bukan panah di AppBar.
   Future<void> pressSystemBack(WidgetTester tester) async {
     await tester.binding.handlePopRoute();
     await tester.pump();
@@ -74,7 +71,6 @@ void main() {
     await tester.enterText(find.byType(TextFormField).at(0), 'Taman Kota');
     await tester.pump();
 
-    // Back pertama → dialog; pilih "Lanjut mengisi" → isian tetap ada
     await pressSystemBack(tester);
     expect(find.text('Buang perubahan?'), findsOneWidget);
     expect(find.text('Lokasi baru belum disimpan.'), findsOneWidget);
@@ -84,7 +80,6 @@ void main() {
     expect(find.text('Tambah Lokasi'), findsOneWidget);
     expect(find.text('Taman Kota'), findsOneWidget);
 
-    // Panah kembali di AppBar → dialog lagi; pilih "Buang"
     await tester.pageBack();
     await tester.pump(const Duration(seconds: 1));
     await tester.tap(find.text('Buang'));
@@ -93,7 +88,7 @@ void main() {
 
     expect(find.text('Tambah Lokasi'), findsNothing);
     expect(find.text('buka form'), findsOneWidget);
-    // Lokasi tidak ikut tersimpan
+
     expect(repository.findById('loc-a'), isNotNull);
     expect(repository.isNameTaken('Taman Kota'), isFalse);
   });
@@ -124,7 +119,7 @@ void main() {
     await tester.pump(const Duration(seconds: 1));
 
     expect(find.text('Ubah Lokasi'), findsNothing);
-    // Data lama tidak berubah
+
     expect(repository.findById('loc-a')?.note, 'Sisi timur');
   });
 
@@ -134,8 +129,8 @@ void main() {
     await tester.pump();
 
     await tester.tap(find.text('Simpan lokasi'));
-    await tester.pump(const Duration(seconds: 1)); // proses simpan
-    await tester.pump(const Duration(seconds: 1)); // kembali ke layar awal
+    await tester.pump(const Duration(seconds: 1));
+    await tester.pump(const Duration(seconds: 1));
 
     expect(find.text('Buang perubahan?'), findsNothing);
     expect(find.text('Tambah Lokasi'), findsNothing);
