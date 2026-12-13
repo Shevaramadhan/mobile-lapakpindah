@@ -11,6 +11,7 @@ class LocationCard extends StatelessWidget {
     required this.location,
     required this.sessionSummary,
     required this.isOpen,
+    this.isHeadingHere = false,
     required this.onTap,
   });
 
@@ -22,6 +23,10 @@ class LocationCard extends StatelessWidget {
   /// true jika lapak sedang buka di lokasi ini (chip "Sedang buka").
   final bool isOpen;
 
+  /// true jika sedang dalam perjalanan ke lokasi ini (chip "Menuju ke sini",
+  /// FR-04).
+  final bool isHeadingHere;
+
   /// Dipanggil saat kartu diketuk (buka Detail Lokasi).
   final VoidCallback onTap;
 
@@ -30,6 +35,31 @@ class LocationCard extends StatelessWidget {
     // Gaya teks & warna dari tema
     final textTheme = Theme.of(context).textTheme;
     final colorScheme = Theme.of(context).colorScheme;
+
+    // Chip status: selalu di baris sendiri, di bawah ringkasan sesi
+    final chips = [
+      // Chip hijau: lapak sedang buka di sini (FR-03)
+      if (isOpen)
+        _Chip(
+          label: 'Sedang buka',
+          background: AppColors.successContainer,
+          foreground: AppColors.success,
+        ),
+      // Chip oranye muda: sedang dalam perjalanan ke sini (FR-04)
+      if (isHeadingHere)
+        _Chip(
+          label: 'Menuju ke sini',
+          background: colorScheme.primaryContainer,
+          foreground: colorScheme.onPrimaryContainer,
+        ),
+      // Chip kuning: koordinat belum diambil lewat GPS (FR-02)
+      if (!location.hasCoordinate)
+        _Chip(
+          label: 'Koordinat belum ditandai',
+          background: AppColors.warningContainer,
+          foreground: colorScheme.onPrimaryContainer,
+        ),
+    ];
 
     return Card(
       child: InkWell(
@@ -75,29 +105,17 @@ class LocationCard extends StatelessWidget {
                       overflow: TextOverflow.ellipsis,
                     ),
                     const SizedBox(height: AppSpacing.xs),
-                    // Ringkasan sesi + chip status (Wrap: turun baris jika sempit)
-                    Wrap(
-                      spacing: AppSpacing.sm,
-                      runSpacing: AppSpacing.xs,
-                      crossAxisAlignment: WrapCrossAlignment.center,
-                      children: [
-                        Text(sessionSummary, style: textTheme.bodySmall),
-                        // Chip hijau: lapak sedang buka di sini (FR-03)
-                        if (isOpen)
-                          _Chip(
-                            label: 'Sedang buka',
-                            background: AppColors.successContainer,
-                            foreground: AppColors.success,
-                          ),
-                        // Chip kuning: koordinat belum diambil lewat GPS (FR-02)
-                        if (!location.hasCoordinate)
-                          _Chip(
-                            label: 'Koordinat belum ditandai',
-                            background: AppColors.warningContainer,
-                            foreground: colorScheme.onPrimaryContainer,
-                          ),
-                      ],
-                    ),
+                    // Ringkasan sesi, misal "4 sesi · terakhir hari ini"
+                    Text(sessionSummary, style: textTheme.bodySmall),
+                    // Chip status di baris bawahnya (Wrap: turun jika sempit)
+                    if (chips.isNotEmpty) ...[
+                      const SizedBox(height: AppSpacing.xs),
+                      Wrap(
+                        spacing: AppSpacing.sm,
+                        runSpacing: AppSpacing.xs,
+                        children: chips,
+                      ),
+                    ],
                   ],
                 ),
               ),

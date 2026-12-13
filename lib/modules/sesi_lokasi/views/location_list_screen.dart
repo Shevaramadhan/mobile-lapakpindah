@@ -10,6 +10,7 @@ import 'package:lapakpindah/modules/sesi_lokasi/views/session_format.dart';
 import 'package:lapakpindah/modules/sesi_lokasi/views/widgets/active_session_banner.dart';
 import 'package:lapakpindah/modules/sesi_lokasi/views/widgets/location_card.dart';
 import 'package:lapakpindah/modules/sesi_lokasi/views/widgets/session_times_sheet.dart';
+import 'package:lapakpindah/modules/sesi_lokasi/views/widgets/trip_route_panel.dart';
 import 'package:lapakpindah/routes/app_routes.dart';
 
 /// Layar Daftar Lokasi (Figma M1·1): banner sesi aktif + daftar lokasi.
@@ -139,6 +140,8 @@ class _LocationListScreenState extends State<LocationListScreen> {
     // watch: daftar ikut dibangun ulang saat sesi dibuka/ditutup
     final sessionVm = context.watch<SessionViewModel>();
     final active = sessionVm.activeSession;
+    // watch: chip "Menuju ke sini" ikut berubah saat perjalanan berubah
+    final trip = watchTrip(context);
     final now = DateTime.now();
 
     return Column(
@@ -200,6 +203,7 @@ class _LocationListScreenState extends State<LocationListScreen> {
                     ? '$count sesi'
                     : '$count sesi · ${formatLastSession(last.openTime, now)}',
                 isOpen: sessionVm.isOpenAt(location.id),
+                isHeadingHere: trip?.isHeadingTo(location.id) ?? false,
                 onTap: () => _openDetail(location),
               );
             },

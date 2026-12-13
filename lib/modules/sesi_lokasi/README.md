@@ -14,7 +14,7 @@ Penjualan (Modul 3) dan pengeluaran (Modul 2) selalu menempel ke sebuah sesi.
 | **FR-01** (CRUD) | Tambah, lihat, ubah, hapus lokasi (nama tempat & catatan). Lokasi yang sudah punya sesi **tidak dapat dihapus**. |
 | **FR-02** (Device GPS) | Menandai koordinat lokasi dengan GPS perangkat; koordinat tersimpan pada data lokasi. |
 | **FR-03** | Buka sesi (isi rencana jam tutup) lalu tutup sesi. Tanggal, jam buka, jam tutup tercatat otomatis dan bisa dikoreksi manual. **Hanya boleh ada satu sesi aktif.** |
-| **FR-04** | Membuka petunjuk arah ke lokasi di aplikasi Google Maps berdasarkan koordinat. |
+| **FR-04** | Menampilkan rute dari posisi pengguna ke lokasi lapak langsung di peta aplikasi (tanpa Google Maps). |
 | **FR-05** (Notifikasi) | Notifikasi lokal pada rencana jam tutup jika sesi belum ditutup. |
 
 Halaman pendukung (In Scope PRD): **riwayat sesi** dengan filter tanggal dan lokasi.
@@ -39,11 +39,12 @@ sesi_lokasi/
  ┃ ┣ remote_session_repository.dart (versi server sesi, REST API)
  ┃ ┗ sqlite_session_cache.dart      (salinan sesi di SQLite, offline)
  ┣ services/
- ┃ ┣ maps_service.dart              (FR-04 Rute Google Maps)
+ ┃ ┣ route_service.dart             (FR-04 rute jalan OSRM + garis lurus cadangan)
  ┃ ┗ session_reminder_service.dart  (FR-05 pengingat jam tutup)
  ┣ view_models/
  ┃ ┣ location_view_model.dart
- ┃ ┗ session_view_model.dart
+ ┃ ┣ session_view_model.dart
+ ┃ ┗ trip_view_model.dart           (FR-04 perjalanan ke lokasi: GPS, rute, sudah tiba)
  ┗ views/
    ┣ location_list_screen.dart      (Figma M1·1, 1a, 1b)
    ┣ location_form_screen.dart      (M1·2 — tambah)
@@ -57,7 +58,8 @@ sesi_lokasi/
      ┣ open_session_sheet.dart      (M1·4 Buka lapak)
      ┣ session_times_sheet.dart     (M1·5 Tutup lapak + koreksi jam)
      ┣ session_tile.dart            (kartu Riwayat Sesi)
-     ┗ time_field.dart
+     ┣ time_field.dart
+     ┗ trip_route_panel.dart        (FR-04 tombol/status Rute, dipakai juga Beranda)
 ```
 
 ## Hubungan dengan modul lain
@@ -148,16 +150,33 @@ memakai objek `SessionRepository` yang sama, jadi tidak ada yang perlu diubah di
 
 Test: `test/session_remote_test.dart` (server palsu dengan aturan yang sama seperti backend).
 
-## Rute ke lokasi lewat Google Maps (FR-04)
+## Rute ke lokasi di peta aplikasi (FR-04)
+Hanya ada **satu perjalanan** di seluruh aplikasi (`TripViewModel`, didaftarkan di `main.dart`).
+Detail Lokasi, Daftar Lokasi, dan Beranda membaca perjalanan yang sama.
+
+```
+[Tidak ada perjalanan] --"Rute ke lokasi"--> [Menghitung rute…]
+   izin lokasi + posisi sekarang + rute OSRM (gagal → garis lurus putus-putus)
+   ├─ izin ditolak / GPS mati → kembali + SnackBar (tombol Pengaturan / Coba lagi)
+   └─ sudah ≤ 60 m dari lapak → langsung [Sudah tiba]
+[Menuju lokasi]  titik biru ikut GPS (tiap 10 m); rute dihitung ulang jika ≥ 50 m DAN ≥ 30 detik
+   └─ jarak ≤ 60 m (lingkaran lapak di peta) → [Sudah tiba]: GPS berhenti, garis rute hilang
+[Sudah tiba] --"Buka lapak di sini"--> lapak buka, perjalanan selesai
+             --"Selesai"/"Hentikan rute"--> [Tidak ada perjalanan]
+```
+
 | Tahap | Yang terjadi | Kode |
 |---|---|---|
-| **Event** | Detail Lokasi → tombol **Rute ke lokasi** | `LocationDetailScreen._openRoute()` |
-| **Validation** | Tombol nonaktif jika lokasi belum punya koordinat (+ teks ajakan menandai lewat GPS) | `_InfoCard(onRoute: null)` |
-| **Proses** | `https://www.google.com/maps/dir/?api=1&destination=lat,lng` dibuka di aplikasi Google Maps (`url_launcher`, `LaunchMode.externalApplication`) | `services/maps_service.dart`, `LocationViewModel.openDirections()` |
-| **Feedback** | Gagal membuka Maps → SnackBar "Google Maps tidak dapat dibuka…" | `location_detail_screen.dart` |
+| **Event** | Detail Lokasi → **Rute ke lokasi** / **Hentikan rute** / **Selesai**; Beranda → **Lihat lokasi** / **Buka lapak** (ke Detail Lokasi) / **Hentikan rute** / **Selesai** | `TripRoutePanel`, `TripCard` (Beranda) |
+| **Validation** | Rute nonaktif jika lokasi belum punya koordinat, atau **selama lapak masih buka** ("Tutup lapak di … dulu."); disembunyikan di lokasi yang lapaknya sedang buka. Masih ada perjalanan ke lokasi lain → dialog **Ganti rute?** (Batal / Ganti) | `TripRoutePanel`, `startTripWithFeedback()`, `TripViewModel.start()` |
+| **Proses** | GPS lewat `LocationService` (izin diminta saat tombol ditekan). Rute: `GET router.project-osrm.org/route/v1/driving/{lng,lat};{lng,lat}` (gratis, tanpa API key, data OpenStreetMap). Gagal/lambat (8 detik)/offline → garis lurus yang jaraknya dihitung di HP | `services/route_service.dart`, `view_models/trip_view_model.dart` |
+| **Feedback** | Peta: titik biru + garis rute + pin lapak, otomatis memuat semuanya. Teks "3,2 km · ± 9 menit" / "Jarak garis lurus …". Chip **Menuju ke sini** di kartu lokasi tujuan. Beranda: kartu perjalanan menggantikan "Belum ada sesi jualan" | `LocationMap`, `TripSummaryRow`, `LocationCard`, `TripCard` |
 
-Butuh internet (NFR-01). Berbagi lokasi ke media sosial sengaja tidak dibuat (Out of Scope PRD v2).
-Test: `test/location_maps_test.dart` (pembuka Maps palsu).
+Aturan otomatis: lapak dibuka (dari mana pun) → perjalanan selesai; lokasi tujuan dihapus → selesai;
+koordinat tujuan diubah → rute dihitung ulang; keluar akun → selesai; aplikasi di latar belakang →
+GPS berhenti lalu lanjut saat dibuka lagi. Server umum OSRM hanya punya rute **mobil**, jadi waktu
+tempuh adalah perkiraan. Navigasi suara/belokan sengaja tidak dibuat.
+Test: `test/trip_test.dart` (OSRM & GPS palsu, alur perjalanan), `test/location_maps_test.dart` (tampilan).
 
 ## Ambil koordinat GPS (FR-02)
 | Tahap | Yang terjadi | Kode |

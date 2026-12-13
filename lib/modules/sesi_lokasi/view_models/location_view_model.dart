@@ -1,10 +1,8 @@
 import 'package:flutter/foundation.dart';
 import 'package:lapakpindah/core/services/location_service.dart';
-import 'package:lapakpindah/core/utils/app_logger.dart';
 import 'package:lapakpindah/core/utils/view_status.dart';
 import 'package:lapakpindah/modules/sesi_lokasi/models/location.dart';
 import 'package:lapakpindah/modules/sesi_lokasi/repositories/location_repository.dart';
-import 'package:lapakpindah/modules/sesi_lokasi/services/maps_service.dart';
 
 /// Menyimpan state daftar lokasi dan proses simpan, lalu memberi tahu View
 /// lewat `notifyListeners()` setiap kali state berubah.
@@ -13,17 +11,12 @@ class LocationViewModel extends ChangeNotifier {
   LocationViewModel({
     LocationRepository? repository,
     LocationService? locationService,
-    MapsService? mapsService,
   }) : _repository = repository ?? LocationRepository(),
-       _locationService = locationService ?? const LocationService(),
-       _mapsService = mapsService ?? const MapsService();
+       _locationService = locationService ?? const LocationService();
   final LocationRepository _repository;
 
   /// GPS perangkat (FR-02). Bisa diganti versi palsu saat testing.
   final LocationService _locationService;
-
-  /// Google Maps: petunjuk arah ke lokasi (FR-04).
-  final MapsService _mapsService;
 
   // ── State daftar lokasi ──
   ViewStatus _status = ViewStatus.loading;
@@ -234,19 +227,6 @@ class LocationViewModel extends ChangeNotifier {
 
   /// Membuka pengaturan aplikasi (saat izin lokasi ditolak permanen).
   Future<void> openAppSettings() => _locationService.openAppSettings();
-
-  // ── Google Maps (FR-04) ──
-
-  /// Membuka petunjuk arah ke [location] di Google Maps.
-  /// false jika gagal (misal tidak ada aplikasi peta/browser).
-  Future<bool> openDirections(Location location) async {
-    try {
-      return await _mapsService.openDirections(location);
-    } catch (e) {
-      AppLogger.error('Gagal membuka Google Maps', tag: 'lokasi', error: e);
-      return false;
-    }
-  }
 
   /// Menyiapkan form saat dibuka (dari tab Lokasi maupun modul lain):
   /// pesan gagal dikosongkan, koordinat diisi dari [editing] (mode Ubah)

@@ -17,6 +17,7 @@ import 'package:lapakpindah/modules/home/view_models/home_view_model.dart';
 import 'package:lapakpindah/modules/onboarding/services/onboarding_prefs.dart';
 import 'package:lapakpindah/modules/sesi_lokasi/view_models/location_view_model.dart';
 import 'package:lapakpindah/modules/sesi_lokasi/view_models/session_view_model.dart';
+import 'package:lapakpindah/modules/sesi_lokasi/view_models/trip_view_model.dart';
 import 'package:lapakpindah/modules/pengeluaran/repositories/pengeluaran_repository.dart';
 import 'package:lapakpindah/modules/pengeluaran/view_models/pengeluaran_view_model.dart';
 import 'package:lapakpindah/modules/penjualan/view_models/sale_view_model.dart';
@@ -154,6 +155,13 @@ class _LapakPindahAppState extends State<LapakPindahApp> {
         ChangeNotifierProvider(
           create: (_) => SessionViewModel(repository: _sessions),
         ), // Modul 1: sesi jualan
+        ChangeNotifierProvider(
+          create: (context) => TripViewModel(
+            sessions: context.read<SessionViewModel>(),
+            locations: context.read<LocationViewModel>(),
+            auth: context.read<AuthViewModel>(),
+          ),
+        ), // Modul 1: rute ke lokasi (FR-04)
         ChangeNotifierProvider(
           create: (_) => PengeluaranViewModel(
             repository: _expenses,
