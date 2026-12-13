@@ -35,7 +35,9 @@ sesi_lokasi/
  ┃ ┣ location_repository.dart       (versi lokal + LocationRepository.auto)
  ┃ ┣ remote_location_repository.dart (versi server, REST API)
  ┃ ┣ sqlite_location_cache.dart     (salinan lokasi di SQLite, offline)
- ┃ ┗ session_repository.dart        (dipakai bersama semua modul)
+ ┃ ┣ session_repository.dart        (dipakai bersama semua modul; versi lokal + .auto)
+ ┃ ┣ remote_session_repository.dart (versi server sesi, REST API)
+ ┃ ┗ sqlite_session_cache.dart      (salinan sesi di SQLite, offline)
  ┣ services/
  ┃ ┣ maps_service.dart              (FR-04 Rute Google Maps)
  ┃ ┗ session_reminder_service.dart  (FR-05 pengingat jam tutup)
@@ -126,8 +128,25 @@ ada (pola sama dengan `ProfitTargetRepository.auto()` Modul 4). ViewModel dan la
 | **Aman untuk modul lain** | Baris cache diperbarui satu per satu (update/insert), tidak dihapus semua, karena biaya tetap, harga lokasi, dan target laba di SQLite memakai `ON DELETE CASCADE` ke `locations` |
 | **Nama ganda** | Dicek di aplikasi (`checkRules`) sebelum request dikirim; server belum mengecek nama ganda |
 
-Sesi jualan masih mode lokal sampai endpoint `POST /sessions` dan `close` selesai di backend.
 Test: `test/location_remote_test.dart` (server palsu `MockClient` + SQLite di memori).
+
+## Sesi jualan di server + cache SQLite (dual-mode)
+`main.dart` memakai `SessionRepository.auto(...)`, cara memilih modenya sama dengan lokasi. Di mode
+server, sesi contoh (`session-cfd-01`) tidak dipakai. Beranda, Pengeluaran, dan Evaluasi tetap
+memakai objek `SessionRepository` yang sama, jadi tidak ada yang perlu diubah di modul mereka.
+
+| Hal | Cara kerja |
+|---|---|
+| **Endpoint** | `GET /sessions`, `GET /sessions/active`, `POST /sessions` (buka), `POST /sessions/:id/close` (tutup; `openedAt` ikut dikirim jika jam buka dikoreksi), `PUT /sessions/:id` (koreksi jam dari Riwayat) |
+| **Aturan** | Dicek server: satu sesi aktif (`409`), lokasi wajib punya koordinat (`422`), urutan jam & jam tidak di masa depan (`422`, toleransi 2 menit). Pesan server langsung tampil di lembar |
+| **Jam** | Dikirim sebagai teks ISO UTC (`toUtc().toIso8601String()`), dibaca kembali ke jam lokal HP |
+| **Biaya tetap (FR-08)** | Di mode server dicatat oleh backend saat `POST /sessions`, jadi `SessionViewModel` tidak mencatatnya lagi (tidak dobel) |
+| **Tutup lapak** | Koreksi jam buka + penutupan dikirim dalam satu request `close(id, jamTutup, openTime: ...)`, jadi tidak ada keadaan "jam buka sudah berubah tapi lapak belum tutup" |
+| **Offline** | Riwayat & sesi aktif disalin ke tabel `sales_sessions`; saat internet putus dibaca dari situ. Buka/tutup/koreksi tetap butuh internet |
+| **Aman untuk modul lain** | Baris sesi tidak pernah dihapus (pengeluaran & penjualan di SQLite memakai `ON DELETE CASCADE`), kolom `limit_notified`/`break_even_notified` tidak ditimpa, dan sesi aktif usang dari cache Modul 2 ditandai selesai agar tetap hanya satu yang aktif |
+| **Perangkat lain** | `fetchActive()` membandingkan sesi aktif server dengan salinan di memori; jika beda (misal ditutup dari HP lain), daftar dimuat ulang |
+
+Test: `test/session_remote_test.dart` (server palsu dengan aturan yang sama seperti backend).
 
 ## Rute ke lokasi lewat Google Maps (FR-04)
 | Tahap | Yang terjadi | Kode |

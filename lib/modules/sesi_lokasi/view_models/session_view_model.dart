@@ -110,10 +110,13 @@ class SessionViewModel extends ChangeNotifier {
         plannedCloseTime: plannedCloseTime,
       );
       // FR-08: biaya tetap lokasi otomatis dicatat sebagai pengeluaran sesi.
-      await _expenseRepository.applyLocationFixedCostsToSession(
-        sessionId: session.id,
-        locationId: location.id,
-      );
+      // Versi server sudah mencatatnya saat POST /sessions, jadi tidak dobel.
+      if (!_repository.isRemote) {
+        await _expenseRepository.applyLocationFixedCostsToSession(
+          sessionId: session.id,
+          locationId: location.id,
+        );
+      }
       return session;
     });
     // FR-05: pengingat dijadwalkan setelah sesi benar-benar tersimpan.
@@ -133,13 +136,15 @@ class SessionViewModel extends ChangeNotifier {
     required DateTime openTime,
     required DateTime closeTime,
   }) async {
-    final closed = await _save(() async {
-      // Jam buka ikut dikirim karena bisa dikoreksi di lembar Tutup Lapak.
-      if (openTime != session.openTime) {
-        await _repository.correctTimes(session.id, openTime: openTime);
-      }
-      return _repository.close(session.id, closeTime);
-    });
+    // Jam buka ikut dikirim jika dikoreksi di lembar Tutup Lapak, supaya
+    // koreksi dan penutupan tersimpan bersama.
+    final closed = await _save(
+      () => _repository.close(
+        session.id,
+        closeTime,
+        openTime: openTime == session.openTime ? null : openTime,
+      ),
+    );
     // FR-05: lapak sudah tutup, jadi pengingatnya tidak perlu berbunyi lagi.
     if (closed != null) {
       await _runReminder(

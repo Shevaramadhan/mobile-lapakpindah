@@ -109,9 +109,12 @@ class _LapakPindahAppState extends State<LapakPindahApp> {
   // menyusul, lihat docs/progress/INTEGRASI_SESI_MODUL1.md).
   // Data contoh: lapak sedang buka di CFD Jam Gadang. Id 'session-cfd-01' sama
   // dengan sesi data contoh Modul 2, jadi Beranda menampilkan pengeluarannya.
+  // Modul 1: server + cache SQLite jika API_BASE_URL diisi, selain itu lokal.
   late final _sessions =
       widget.sessionRepository ??
-      SessionRepository(initialSessions: _demo ? [_demoActiveSession()] : []);
+      SessionRepository.auto(
+        initialSessions: _demo ? [_demoActiveSession()] : [],
+      );
   late final _targets = ProfitTargetRepository.auto();
   late final _evaluation = EvaluationRepository.auto(demo: _demo);
 
