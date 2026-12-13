@@ -1,33 +1,41 @@
 import 'package:lapakpindah/modules/penjualan/models/sale.dart';
 
+/// Repository transaksi Modul 3. Satu instance state dipakai lintas layar.
+/// Penyimpanan saat ini in-memory; kontrak model sudah menyediakan serialisasi Map.
 class SaleRepository {
-  static const int demoSessionId = 1;
-  static const int demoLocationId = 1;
+  static const String demoSessionId = 'session-cfd-01';
+  static const String demoLocationId = 'demo-cfd';
   static const String demoLocationName = 'CFD Jam Gadang';
+  static const int demoSessionExpense = 160000;
 
-  /// Total pengeluaran sesi demo (Rp).
-  /// SEMENTARA: diganti total pengeluaran asli dari Modul 2 setelah terhubung.
-  static const int demoSessionExpense = 50000;
+  final List<Sale> _sales = [];
+  final Set<String> _breakEvenNotifiedSessions = {};
+  int _nextId = 1;
 
-  static final List<Sale> _sales = [];
-  static int _nextId = 1;
-
-  List<Sale> getSalesBySession(int sessionId) =>
-      List.unmodifiable(_sales.where((s) => s.sessionId == sessionId));
+  List<Sale> getSalesBySession(String sessionId) => List.unmodifiable(
+        _sales.where((sale) => sale.sessionId == sessionId),
+      );
 
   bool hasSalesForProduct(int productId) =>
-      _sales.any((s) => s.productId == productId);
+      _sales.any((sale) => sale.productId == productId);
 
-  int getTotalBySession(int sessionId) =>
-      _sales.where((s) => s.sessionId == sessionId).fold(0, (sum, s) => sum + s.total);
+  int getTotalBySession(String sessionId) => getSalesBySession(sessionId)
+      .fold(0, (sum, sale) => sum + sale.total);
+
+  bool hasBreakEvenNotification(String sessionId) =>
+      _breakEvenNotifiedSessions.contains(sessionId);
+
+  void markBreakEvenNotification(String sessionId) {
+    _breakEvenNotifiedSessions.add(sessionId);
+  }
 
   Sale addSale({
-    required int sessionId,
+    required String sessionId,
     required int productId,
     required int quantity,
     required int unitPrice,
   }) {
-    if (sessionId <= 0 || productId <= 0 || quantity <= 0 || unitPrice < 0) {
+    if (sessionId.trim().isEmpty || productId <= 0 || quantity <= 0 || unitPrice <= 0) {
       throw ArgumentError('Data transaksi tidak valid.');
     }
     final sale = Sale(
@@ -42,19 +50,23 @@ class SaleRepository {
     return sale;
   }
 
-  /// Mengubah jumlah terjual; harga satuan tetap seperti saat dicatat.
   Sale updateQuantity({required int id, required int quantity}) {
-    if (quantity <= 0) {
-      throw ArgumentError('Jumlah terjual harus lebih dari 0.');
-    }
-    final index = _sales.indexWhere((s) => s.id == id);
+    if (quantity <= 0) throw ArgumentError('Jumlah terjual harus lebih dari 0.');
+    final index = _sales.indexWhere((sale) => sale.id == id);
     if (index < 0) throw StateError('Catatan penjualan tidak ditemukan.');
     return _sales[index] = _sales[index].copyWith(quantity: quantity);
   }
 
   void deleteSale({required int id}) {
-    final index = _sales.indexWhere((s) => s.id == id);
+    final index = _sales.indexWhere((sale) => sale.id == id);
     if (index < 0) throw StateError('Catatan penjualan tidak ditemukan.');
     _sales.removeAt(index);
+  }
+
+  /// Mengisolasi data antar-unit-test.
+  void resetForTesting() {
+    _sales.clear();
+    _breakEvenNotifiedSessions.clear();
+    _nextId = 1;
   }
 }

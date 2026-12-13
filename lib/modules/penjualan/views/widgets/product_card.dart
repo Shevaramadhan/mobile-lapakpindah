@@ -27,10 +27,11 @@ class ProductCard extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final status = product.isActive ? 'Aktif' : 'Nonaktif';
+    final colorScheme = Theme.of(context).colorScheme;
     final special = specialPrice;
 
     return Card(
-      color: Colors.white,
+      color: colorScheme.surfaceContainerLow,
       child: Padding(
         padding: const EdgeInsets.all(12),
         child: Column(
@@ -68,7 +69,7 @@ class ProductCard extends StatelessWidget {
                 IconButton(
                   tooltip: 'Hapus produk',
                   onPressed: onDelete,
-                  icon: const Icon(Icons.delete_outline, color: Colors.red),
+                  icon: Icon(Icons.delete_outline, color: colorScheme.error),
                 ),
               ],
             ),
