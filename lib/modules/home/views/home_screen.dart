@@ -14,7 +14,10 @@ import 'package:lapakpindah/modules/home/views/widgets/greeting_header.dart';
 import 'package:lapakpindah/modules/home/views/widgets/module_grid.dart';
 import 'package:lapakpindah/modules/home/views/widgets/net_estimate_card.dart';
 import 'package:lapakpindah/modules/home/views/widgets/session_card.dart';
+import 'package:lapakpindah/modules/home/views/widgets/trip_card.dart';
+import 'package:lapakpindah/modules/sesi_lokasi/models/location.dart';
 import 'package:lapakpindah/modules/sesi_lokasi/views/widgets/session_times_sheet.dart';
+import 'package:lapakpindah/modules/sesi_lokasi/views/widgets/trip_route_panel.dart';
 import 'package:lapakpindah/routes/app_routes.dart';
 
 /// Screen Beranda LapakPindah (View pada MVVM).
@@ -183,6 +186,19 @@ class _HomeScreenState extends State<HomeScreen> {
     );
   }
 
+  // ── Aksi: kartu perjalanan → Detail Lokasi tujuan (FR-04) ──
+  // Lapak dibuka dari Detail Lokasi; setelah kembali, Beranda dimuat ulang
+  // agar kartu lapak aktif langsung tampil.
+  Future<void> _openTripLocation(Location location) async {
+    await Navigator.pushNamed(
+      context,
+      AppRoutes.locationDetail,
+      arguments: location,
+    );
+    if (!mounted) return;
+    await _loadDashboard();
+  }
+
   @override
   Widget build(BuildContext context) {
     // Warna latar layar dari tema (scaffoldBackgroundColor)
@@ -272,12 +288,18 @@ class _HomeScreenState extends State<HomeScreen> {
   Widget _buildContent(DashboardSummary summary) {
     // Nama pengguna dari sesi login global (AuthViewModel)
     final userName = context.watch<AuthViewModel>().userName ?? 'Pengguna';
+    // Perjalanan ke lokasi (Modul 1, FR-04); null jika tidak didaftarkan
+    final trip = watchTrip(context);
+    final tripTarget = trip != null && trip.isActive ? trip.target : null;
 
     return LayoutBuilder(
       builder: (context, constraints) {
         // Tinggi peta menyesuaikan sisa ruang layar: tidak menyisakan ruang kosong di HP tinggi,
         // namun tetap muat 1 layar penuh di HP standar (390x844) tanpa scroll berlebih.
         final mapHeight = (constraints.maxHeight - 590).clamp(124.0, 220.0);
+        // Saat perjalanan ke lokasi (FR-04) kartu estimasi bersih tidak tampil,
+        // jadi peta kartu perjalanan boleh lebih tinggi (tetap muat 1 layar).
+        final tripMapHeight = (constraints.maxHeight - 470).clamp(124.0, 400.0);
 
         return RefreshIndicator(
           // Tarik ke bawah untuk memuat ulang
@@ -296,17 +318,24 @@ class _HomeScreenState extends State<HomeScreen> {
                     isSessionActive: summary.isSessionActive,
                   ),
                   const SizedBox(height: AppSpacing.sm),
-                  summary.isSessionActive
-                      ? ActiveSessionCard(
-                          summary: summary,
-                          mapHeight: mapHeight,
-                          onClose: () => _closeSession(
-                            summary.locationName ?? 'lokasi ini',
-                          ),
-                        )
-                      : ClosedSessionCard(
-                          onOpen: () => widget.onNavigateToTab?.call(1),
-                        ),
+                  // Kartu atas: lapak aktif → perjalanan ke lokasi → belum ada sesi
+                  if (summary.isSessionActive)
+                    ActiveSessionCard(
+                      summary: summary,
+                      mapHeight: mapHeight,
+                      onClose: () =>
+                          _closeSession(summary.locationName ?? 'lokasi ini'),
+                    )
+                  else if (tripTarget != null)
+                    TripCard(
+                      trip: trip!,
+                      mapHeight: tripMapHeight,
+                      onOpenLocation: () => _openTripLocation(tripTarget),
+                    )
+                  else
+                    ClosedSessionCard(
+                      onOpen: () => widget.onNavigateToTab?.call(1),
+                    ),
                   // Estimasi bersih hanya relevan saat ada sesi aktif
                   if (summary.isSessionActive) ...[
                     const SizedBox(height: AppSpacing.sm),

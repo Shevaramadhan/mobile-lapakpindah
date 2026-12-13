@@ -12,14 +12,15 @@ import 'package:lapakpindah/modules/sesi_lokasi/views/widgets/active_session_ban
 import 'package:lapakpindah/modules/sesi_lokasi/views/widgets/open_session_sheet.dart';
 import 'package:lapakpindah/modules/sesi_lokasi/views/widgets/session_tile.dart';
 import 'package:lapakpindah/modules/sesi_lokasi/views/widgets/session_times_sheet.dart';
+import 'package:lapakpindah/modules/sesi_lokasi/views/widgets/trip_route_panel.dart';
 import 'package:lapakpindah/routes/app_routes.dart';
 
 /// Layar Detail Lokasi (Figma M1·3 & M1·3b): info lokasi, sesi aktif di sini,
 /// riwayat sesi di lokasi ini, dan tombol "Buka lapak di sini" / "Tutup lapak"
 /// (FR-03). Riwayat semua lokasi ada di layar Riwayat Sesi (tab Lokasi).
 ///
-/// Tombol "Rute" (FR-04) membuka petunjuk arah di Google Maps; nonaktif
-/// jika lokasi belum punya koordinat.
+/// Tombol "Rute ke lokasi" (FR-04) menampilkan rute dari posisi pengguna ke
+/// lokasi ini langsung di peta (lihat [TripRoutePanel]).
 /// Ikon pensil & tempat sampah di AppBar: ubah & hapus lokasi (FR-01).
 class LocationDetailScreen extends StatelessWidget {
   const LocationDetailScreen({super.key, required this.location});
@@ -114,22 +115,6 @@ class LocationDetailScreen extends StatelessWidget {
     }
   }
 
-  // ── Event: tombol "Rute" → petunjuk arah di Google Maps (FR-04) ──
-  Future<void> _openRoute(BuildContext context, Location current) async {
-    final opened = await context.read<LocationViewModel>().openDirections(
-      current,
-    );
-    if (opened || !context.mounted) return;
-    ScaffoldMessenger.of(context).showSnackBar(
-      const SnackBar(
-        content: Text(
-          'Google Maps tidak dapat dibuka. Pastikan Google Maps atau browser '
-          'terpasang di HP.',
-        ),
-      ),
-    );
-  }
-
   // ── Event: tombol bawah saat belum ada sesi → lembar Buka Lapak ──
   Future<void> _openSession(BuildContext context, Location current) async {
     final session = await showOpenSessionSheet(context, current);
@@ -198,10 +183,11 @@ class LocationDetailScreen extends StatelessWidget {
             children: [
               _InfoCard(
                 location: current,
-                // null = tombol nonaktif (koordinat belum ditandai)
-                onRoute: current.hasCoordinate
-                    ? () => _openRoute(context, current)
-                    : null,
+                isOpenHere: isOpenHere,
+                // Lapak buka di lokasi lain → tombol Rute nonaktif
+                openElsewhereName: active == null || isOpenHere
+                    ? null
+                    : _nameOf(context, active.locationId),
               ),
               const SizedBox(height: AppSpacing.lg),
 
@@ -284,29 +270,42 @@ class LocationDetailScreen extends StatelessWidget {
       context.read<LocationViewModel>().nameOf(locationId);
 }
 
-/// Kartu info lokasi: peta (jika ada koordinat), nama, catatan, koordinat.
+/// Kartu info lokasi: peta (jika ada koordinat), nama, catatan, koordinat,
+/// dan tombol/status rute (FR-04).
 class _InfoCard extends StatelessWidget {
-  const _InfoCard({required this.location, required this.onRoute});
+  const _InfoCard({
+    required this.location,
+    required this.isOpenHere,
+    required this.openElsewhereName,
+  });
   final Location location;
-  final VoidCallback? onRoute;
+  final bool isOpenHere;
+  final String? openElsewhereName;
 
   @override
   Widget build(BuildContext context) {
     final textTheme = Theme.of(context).textTheme;
     final colorScheme = Theme.of(context).colorScheme;
+    // Perjalanan ke lokasi ini: peta ikut menampilkan titik biru & rute
+    final trip = watchTrip(context);
+    final onTrip = trip != null && trip.isTargetOf(location.id);
 
     return Card(
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
           SizedBox(
-            height: 180, // peta sedikit lebih tinggi
+            height: 240, // peta lebih tinggi agar rute terlihat jelas
             child: location.hasCoordinate
                 ? LocationMap(
                     // Key ikut koordinat: setelah diubah, peta pindah ke titik baru
                     key: ValueKey('${location.latitude},${location.longitude}'),
                     latitude: location.latitude!,
                     longitude: location.longitude!,
+                    userPosition: onTrip ? trip.position : null,
+                    routePoints: onTrip ? trip.route?.points : null,
+                    routeIsStraight:
+                        onTrip && (trip.route?.isStraightLine ?? false),
                   )
                 : Container(
                     color: colorScheme.surfaceContainer,
@@ -346,24 +345,13 @@ class _InfoCard extends StatelessWidget {
                     ),
                   ],
                 ),
-                const SizedBox(height: AppSpacing.md),
 
-                // ── Tombol petunjuk arah Google Maps (FR-04), selebar kartu ──
-                SizedBox(
-                  width: double.infinity,
-                  child: FilledButton.icon(
-                    onPressed: onRoute,
-                    icon: const Icon(Icons.directions, size: 18),
-                    label: const Text('Rute ke lokasi'),
-                  ),
+                // ── Tombol & status rute ke lokasi (FR-04) ──
+                TripRoutePanel(
+                  location: location,
+                  isOpenHere: isOpenHere,
+                  openElsewhereName: openElsewhereName,
                 ),
-                if (!location.hasCoordinate) ...[
-                  const SizedBox(height: AppSpacing.xs),
-                  Text(
-                    'Tandai koordinat lewat GPS agar rute bisa dibuka.',
-                    style: textTheme.bodySmall,
-                  ),
-                ],
               ],
             ),
           ),

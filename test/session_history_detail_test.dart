@@ -122,6 +122,11 @@ void main() {
   testWidgets('Detail Lokasi menampilkan semua sesi di lokasi itu saja', (
     tester,
   ) async {
+    // Ukuran layar HP (390x844) agar riwayat di bawah peta ikut terlihat
+    tester.view.physicalSize = const Size(390, 844);
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.reset);
+
     await _pump(tester, const LocationDetailScreen(location: _pasar));
 
     expect(find.text('Riwayat sesi di sini (2)'), findsOneWidget);
