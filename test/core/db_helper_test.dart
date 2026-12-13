@@ -125,4 +125,38 @@ void main() {
       );
     },
   );
+
+  test(
+    'skema v2 menyediakan tabel cache remote Modul 3 (products, prices, sales)',
+    () async {
+      final db = await DbHelper.instance.openInMemoryForTest(
+        databaseFactoryFfi,
+      );
+
+      await db.insert(DbTables.remoteProducts, {
+        'id': 1,
+        'name': 'Es Teh',
+        'selling_price': 5000,
+        'is_active': 1,
+      });
+      await db.insert(DbTables.remoteLocationPrices, {
+        'id': 1,
+        'product_id': 1,
+        'location_id': '4',
+        'price': 6000,
+      });
+      await db.insert(DbTables.remoteSales, {
+        'id': 1,
+        'session_id': '8',
+        'product_id': 1,
+        'quantity': 2,
+        'unit_price': 6000,
+        'recorded_at': '2026-12-13T13:20:00.000Z',
+      });
+
+      expect((await db.query(DbTables.remoteProducts)).length, 1);
+      expect((await db.query(DbTables.remoteLocationPrices)).length, 1);
+      expect((await db.query(DbTables.remoteSales)).length, 1);
+    },
+  );
 }

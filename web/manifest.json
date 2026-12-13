@@ -1,11 +1,11 @@
 {
-    "name": "lapakpindah",
-    "short_name": "lapakpindah",
+    "name": "LapakPindah",
+    "short_name": "LapakPindah",
     "start_url": ".",
     "display": "standalone",
-    "background_color": "#0175C2",
-    "theme_color": "#0175C2",
-    "description": "A new Flutter project.",
+    "background_color": "#B15F00",
+    "theme_color": "#B15F00",
+    "description": "Aplikasi Mobile Evaluasi Keuntungan Lokasi Jualan bagi UMKM Keliling",
     "orientation": "portrait-primary",
     "prefer_related_applications": false,
     "icons": [

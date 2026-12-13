@@ -39,6 +39,7 @@ class DbHelper {
       version: DbSchema.version,
       onConfigure: _onConfigure,
       onCreate: _onCreate,
+      onUpgrade: _onUpgrade,
     );
   }
 
@@ -54,6 +55,16 @@ class DbHelper {
     await batch.commit(noResult: true);
   }
 
+  Future<void> _onUpgrade(Database db, int oldVersion, int newVersion) async {
+    if (oldVersion < 2) {
+      final batch = db.batch();
+      for (final statement in DbSchema.v2MigrationStatements) {
+        batch.execute(statement);
+      }
+      await batch.commit(noResult: true);
+    }
+  }
+
   /// Membuka database SQLite di memori (khusus unit test agar tidak menulis ke disk).
   @visibleForTesting
   Future<Database> openInMemoryForTest(DatabaseFactory factory) async {
@@ -64,6 +75,7 @@ class DbHelper {
         version: DbSchema.version,
         onConfigure: _onConfigure,
         onCreate: _onCreate,
+        onUpgrade: _onUpgrade,
       ),
     );
     return _database!;

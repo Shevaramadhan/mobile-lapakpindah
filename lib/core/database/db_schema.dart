@@ -13,6 +13,11 @@ class DbTables {
   static const String sales = 'sales';
   static const String profitTargets = 'profit_targets';
 
+  // Tabel cache mode server (REST API) yang dipakai RemotePenjualanRepository (Modul 3).
+  static const String remoteProducts = 'remote_products';
+  static const String remoteLocationPrices = 'remote_location_prices';
+  static const String remoteSales = 'remote_sales';
+
   static const List<String> all = [
     users,
     locations,
@@ -39,7 +44,37 @@ class DbSchema {
   DbSchema._();
 
   static const String dbFileName = 'lapakpindah.db';
-  static const int version = 1;
+  static const int version = 2;
+
+  /// Tabel cache khusus mode server untuk Modul 3 (Penjualan) yang ditambahkan pada v2.
+  static const List<String> v2MigrationStatements = [
+    '''
+    CREATE TABLE IF NOT EXISTS remote_products (
+      id            INTEGER PRIMARY KEY,
+      name          TEXT    NOT NULL,
+      selling_price INTEGER NOT NULL,
+      is_active     INTEGER NOT NULL DEFAULT 1
+    )
+    ''',
+    '''
+    CREATE TABLE IF NOT EXISTS remote_location_prices (
+      id          INTEGER PRIMARY KEY,
+      product_id  INTEGER NOT NULL,
+      location_id TEXT    NOT NULL,
+      price       INTEGER NOT NULL
+    )
+    ''',
+    '''
+    CREATE TABLE IF NOT EXISTS remote_sales (
+      id          INTEGER PRIMARY KEY,
+      session_id  TEXT    NOT NULL,
+      product_id  INTEGER NOT NULL,
+      quantity    INTEGER NOT NULL,
+      unit_price  INTEGER NOT NULL,
+      recorded_at TEXT    NOT NULL
+    )
+    ''',
+  ];
 
   static const List<String> createStatements = [
     // 00 — Auth (Koordinator)
@@ -166,5 +201,6 @@ class DbSchema {
       FOREIGN KEY (location_id) REFERENCES locations (id) ON DELETE CASCADE
     )
     ''',
+    ...v2MigrationStatements,
   ];
 }
