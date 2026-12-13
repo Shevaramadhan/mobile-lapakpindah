@@ -154,10 +154,17 @@ void main() {
         expect(find.text('Lapak sedang buka'), findsOneWidget);
         expect(find.text('Rp 400.000'), findsOneWidget);
 
-        // Status Perangkat FCM diakses lewat menu Profil di AppBar
+        // Panel Profil Akun terbuka dari ikon Profil di AppBar (tanpa menu debug Simulasikan error)
         await tester.tap(find.byTooltip('Profil'));
         await tester.pumpAndSettle();
-        await tester.tap(find.text('Status Perangkat FCM'));
+        expect(find.text('Pemilik Lapak'), findsOneWidget);
+        expect(find.text('Panduan Aplikasi'), findsOneWidget);
+        expect(find.text('Tentang LapakPindah'), findsOneWidget);
+        expect(find.text('Keluar dari Akun'), findsOneWidget);
+        expect(find.text('Simulasikan error'), findsNothing);
+
+        // Info perangkat FCM tetap dapat diakses rapi di dalam Tentang LapakPindah
+        await tester.tap(find.text('Tentang LapakPindah'));
         await tester.pumpAndSettle();
         expect(find.byType(FcmRegistrationCard), findsOneWidget);
         expect(tester.takeException(), isNull);
