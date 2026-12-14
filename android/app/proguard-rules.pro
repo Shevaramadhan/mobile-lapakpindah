@@ -1,4 +1,3 @@
-## Aturan Gson/R8 untuk flutter_local_notifications (zonedSchedule di build release)
 -keepattributes Signature
 -keepattributes *Annotation*
 -dontwarn sun.misc.**
