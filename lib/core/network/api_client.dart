@@ -77,9 +77,29 @@ class ApiClient {
     final request = http.MultipartRequest('POST', _uri(path))
       ..headers.addAll(_headers(json: false))
       ..fields.addAll(fields)
-      ..files.add(await http.MultipartFile.fromPath(field, filePath));
+      ..files.add(
+        await http.MultipartFile.fromPath(
+          field,
+          filePath,
+          contentType: _mediaTypeFor(filePath),
+        ),
+      );
     return http.Response.fromStream(await _http.send(request));
   });
+
+  http.MediaType? _mediaTypeFor(String filePath) {
+    final lower = filePath.toLowerCase();
+    if (lower.endsWith('.jpg') || lower.endsWith('.jpeg')) {
+      return http.MediaType('image', 'jpeg');
+    }
+    if (lower.endsWith('.png')) {
+      return http.MediaType('image', 'png');
+    }
+    if (lower.endsWith('.webp')) {
+      return http.MediaType('image', 'webp');
+    }
+    return null;
+  }
 
   Uri _uri(String path, [Map<String, String>? query]) {
     final relative = path.startsWith('/') ? path.substring(1) : path;

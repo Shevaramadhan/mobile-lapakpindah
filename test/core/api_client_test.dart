@@ -1,4 +1,5 @@
 import 'dart:convert';
+import 'dart:io';
 
 import 'package:flutter_test/flutter_test.dart';
 import 'package:http/http.dart' as http;
@@ -137,5 +138,36 @@ void main() {
         ),
       ),
     );
+  });
+
+  test('uploadFile mengirim contentType image/jpeg untuk berkas .jpg', () async {
+    final tmp = await Directory.systemTemp.createTemp('lapak_upload_test_');
+    addTearDown(() async {
+      if (await tmp.exists()) await tmp.delete(recursive: true);
+    });
+    final imgFile = File('${tmp.path}/nota.jpg');
+    await imgFile.writeAsBytes([0xFF, 0xD8, 0xFF, 0xE0]);
+
+    late String capturedBody;
+    final api = ApiClient(
+      baseUrl: 'http://test.local/api/v1',
+      httpClient: MockClient.streaming((request, bodyStream) async {
+        final bytes = await bodyStream.toBytes();
+        capturedBody = utf8.decode(bytes, allowMalformed: true);
+        return http.StreamedResponse(
+          Stream.value(utf8.encode(jsonEncode({'ok': true}))),
+          200,
+        );
+      }),
+    );
+
+    final res = await api.uploadFile(
+      'expenses/1/receipt',
+      field: 'receipt',
+      filePath: imgFile.path,
+    );
+
+    expect(res, {'ok': true});
+    expect(capturedBody.toLowerCase(), contains('content-type: image/jpeg'));
   });
 }

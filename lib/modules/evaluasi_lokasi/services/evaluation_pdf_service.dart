@@ -1,6 +1,7 @@
 import 'dart:io';
 
 import 'package:flutter/foundation.dart';
+import 'package:flutter/services.dart';
 import 'package:intl/intl.dart';
 import 'package:path/path.dart' as p;
 import 'package:path_provider/path_provider.dart';
@@ -13,6 +14,10 @@ import '../models/evaluation_models.dart';
 
 class EvaluationPdfService {
   const EvaluationPdfService();
+
+  static const MethodChannel _downloadsChannel = MethodChannel(
+    'com.example.lapakpindah/downloads',
+  );
 
   Future<Uint8List> buildReportPdf(
     EvaluationReport report, {
@@ -161,15 +166,24 @@ class EvaluationPdfService {
           else
             pw.TableHelper.fromTextArray(
               border: pw.TableBorder.all(color: border, width: 0.6),
+              columnWidths: const {
+                0: pw.FixedColumnWidth(22),
+                1: pw.FlexColumnWidth(2.1),
+                2: pw.FixedColumnWidth(32),
+                3: pw.FlexColumnWidth(1.5),
+                4: pw.FlexColumnWidth(1.5),
+                5: pw.FlexColumnWidth(1.5),
+                6: pw.FlexColumnWidth(1.7),
+              },
               headerStyle: pw.TextStyle(
-                fontSize: 9,
+                fontSize: 8.5,
                 fontWeight: pw.FontWeight.bold,
                 color: PdfColors.white,
               ),
               headerDecoration: const pw.BoxDecoration(color: ink),
-              cellStyle: const pw.TextStyle(fontSize: 9, color: ink),
+              cellStyle: const pw.TextStyle(fontSize: 8.5, color: ink),
               cellPadding: const pw.EdgeInsets.symmetric(
-                horizontal: 6,
+                horizontal: 5,
                 vertical: 6,
               ),
               cellAlignments: {
@@ -244,8 +258,23 @@ class EvaluationPdfService {
     }
 
     final stamp = DateFormat('yyyyMMdd_HHmmss').format(timestamp);
-    final file = File(p.join(reportsDir.path, 'laporan_evaluasi_$stamp.pdf'));
+    final fileName = 'laporan_evaluasi_$stamp.pdf';
+    final file = File(p.join(reportsDir.path, fileName));
     await file.writeAsBytes(bytes, flush: true);
+
+    if (directoryOverride == null && Platform.isAndroid) {
+      try {
+        await _downloadsChannel.invokeMethod<String>('savePdfToDownloads', {
+          'fileName': fileName,
+          'bytes': bytes,
+        });
+      } on PlatformException {
+        return file;
+      } on MissingPluginException {
+        return file;
+      }
+    }
+
     return file;
   }
 
